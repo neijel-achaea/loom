@@ -3,7 +3,7 @@
 *The Mnemosyne's wades, ripple by ripple: places, boons, affixes and runs, in the Ripples tab.*
 
 <!-- loom:version ripples -->
-*This page describes ripples 0.1.1.*
+*This page describes ripples 0.2.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -12,7 +12,7 @@ Ripples follows your wades in the Mnemosyne, the roguelike trials beside the whi
 
 The **Ripples** tab has five views:
 
-- **Wade**, the run under way: the ripple and its place, your lives, the objective and wave progress with a guess at the denizens left, the affixes (each with how often you've survived it), this ripple's and this run's time, kills, xp and gold an hour and damage taken, the damage by type, the boons you've claimed beside your **close calls** (lowest health in this ripple and in the run, the basher's flees, lives lost), and each ripple's time against your best run. Experience lost to a death comes off the xp and xp an hour (hover them for how much), and a death makes the ripple's lowest health 0%.
+- **Wade**, the run under way: the ripple and its place, your lives, the objective and wave progress with a guess at the denizens left, the affixes (each with how often you've survived it), this ripple's and this run's time, kills, xp and gold an hour and damage taken, the damage by type, the boons you've claimed (the four rarest, then the most stacked, then the latest; hover the heading for the rest) beside your **close calls** (lowest health in this ripple and in the run, the basher's flees, lives lost), and each ripple's time against your best run. Experience lost to a death comes off the xp and xp an hour (hover them for how much), and a death makes the ripple's lowest health 0%.
 - **Ripples**: the run ripple by ripple (with the lowest health and the basher's flees in each); every place you've met (click one to rename it) (depths, how often you came out without losing a life, xp an hour); and a chart of time and damage taken by depth.
 - **Boons**: what's on offer now, with what each option did for you before; every boon offered, taken and passed, and the median depth of runs that held it; how much of the codex you've met.
 - **Affixes**: each affix seen, from what depth, how often you survived it, and how that compares with every other ripple at the same depths, so a deep affix isn't blamed for the depth.
