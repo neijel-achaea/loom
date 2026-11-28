@@ -74,6 +74,8 @@ key follows however it was switched (typed, or dropped on its own).
 Abilities that break if anything is sent while they happen, such as a
 Sentinel's morph: `[/starts/, /finishes/]`. The first line sets
 `pauseTriggers` on, so other packages hold back; the second sets it off.
+When it can end more than one way (a Runewarden's empowerment completes or
+is ceased), the second pattern takes them all as alternatives.
 
 ```js
 pauses: [

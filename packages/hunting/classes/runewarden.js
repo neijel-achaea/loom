@@ -24,6 +24,13 @@ HU.classes["Runewarden"] = {
     ["Bulwark", huQ + "bulwark"],
     ["Shield", "touch shield"]
   ],
+  // EMPOWER (#535): a long inscription that anything sent while it lasts
+  // interrupts, so Loom pauses from its first line until it's complete or
+  // you cease it. Matched on its opening, whatever the weapon.
+  pauses: [
+    [/^Using an? .+?, you lightly inscribe a circle upon the ground around where you stand/,
+     /^(?:As the flames fade, you slowly rise to your feet and see your runeblade aglow, its empowerment complete|You cease your empowerment)\.$/]
+  ],
   rage: { Collide: 14, Onslaught: 36, Fragment: 17, Etch: 25, Safeguard: 35, Bulwark: 28, Provoke: 32 },
   // Shieldbreak: no cooldown, no global cooldown (see README, razes).
   razes: ["Fragment"],
