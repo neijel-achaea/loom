@@ -154,11 +154,18 @@ if (R.view === "wade") {
     // Boons claimed, beside the close calls.
     var held = "", claimedAll = [];
     for (var sj = 0; sj < run.screens.length; sj++) if (run.screens[sj].took) claimedAll.push(run.screens[sj]);
-    // The last four, so they line up with the four close calls; the rest are
-    // counted in the heading (hover it for their names).
-    var earlier = claimedAll.slice(0, Math.max(0, claimedAll.length - 4));
-    var heldHead = "Boons claimed" + (earlier.length ? ' <span title="' + esc(earlier.map(function (x) { return x.took; }).join(", ")) + '" style="color:' + MUTED + ';letter-spacing:0.04em;">&middot; +' + earlier.length + ' earlier</span>' : "");
-    var shownClaims = claimedAll.slice(-4);
+    // Four, so they line up with the four close calls (#536, Ricardo): the
+    // rarest first, then the most stacked, then the latest; the rest are
+    // counted in the heading (hover it for their names). Rarity is known
+    // once you've held a boon (BOON CLAIMED).
+    var RANK = { legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
+    var ranked = claimedAll.map(function (x, i) {
+      var cx = R.codex.boons[x.took] || {};
+      return { s: x, r: RANK[cx.r] || 0, e: (run.echo && run.echo[x.took]) || 1, i: i };
+    }).sort(function (p, q) { return (q.r - p.r) || (q.e - p.e) || (q.i - p.i); });
+    var shownClaims = ranked.slice(0, 4).map(function (x) { return x.s; });
+    var earlier = ranked.slice(4).sort(function (p, q) { return p.i - q.i; }).map(function (x) { return x.s; });
+    var heldHead = "Boons claimed" + (earlier.length ? ' <span title="' + esc(earlier.map(function (x) { return x.took; }).join(", ")) + '" style="color:' + MUTED + ';letter-spacing:0.04em;">&middot; +' + earlier.length + ' more</span>' : "");
     for (var si = 0; si < shownClaims.length; si++) {
       var sc = shownClaims[si];
       var bd = R.codex.boons[sc.took];
