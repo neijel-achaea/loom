@@ -3,7 +3,7 @@
 *The suite package: lists what's installed, checks for updates, holds every integration between packages, and a few shared helpers.*
 
 <!-- loom:version loom -->
-*This page describes loom 1.1.9.*
+*This page describes loom 1.1.10.*
 <!-- /loom:version -->
 
 ## What it is
@@ -97,6 +97,7 @@ Every link:
 | `atlas-waypoints` | [atlas](atlas.md) | [waypoints](waypoints.md) | With ATLAS WALK CUSTOM, waypoints walk Atlas's route (wormholes too, if on) instead of PATH FIND |
 | `atlas-room` | [atlas](atlas.md) | [room](room.md) | With ATLAS WALK CUSTOM, GO BACK walks Atlas's route instead of PATH FIND |
 | `atlas-questbook` | [atlas](atlas.md) | [questbook](questbook.md) | With ATLAS WALK CUSTOM, a quest's GO step walks Atlas's route instead of PATH FIND |
+| `atlas-numpad` | [atlas](atlas.md) | [numpad_movement](numpad_movement.md) | The number pad's look key stops walking Atlas's route |
 | `questbook-atlas` | [questbook](questbook.md) | [atlas](atlas.md) | The followed quest's steps and where ready quests start, on the Atlas map |
 | `partycomms-atlas` | [partycomms](partycomms.md) | [atlas](atlas.md) | Party members as coloured circles on their rooms in the Atlas map |
 | `huntstats-chronicle` | [huntstats](huntstats.md) | [chronicle](chronicle.md) | Each hunt you finish, as a line in the Chronicle's record of the day |
