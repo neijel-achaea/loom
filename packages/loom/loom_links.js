@@ -639,28 +639,68 @@ L.addLink({
   answers: { "notice.ledger": function (n) { var a = ledgerAbout(n); return a && a.length ? a : undefined; } }
 });
 
-// #40 huntstats -> standings (Ricardo): a hunt of 30 minutes or more with
-// someone in the party suggests the smallest friendly dealing (+) with each
-// of them, to review (STANDINGS OK / SKIP). Acted on only right after the
-// hunt is filed (within a minute) and once per hunt, so a reload or a later
-// notice never brings it back. The party is huntstats' own (HUNTSTATS PARTY,
-// later filled from follow lines, #188). A newer hunt with the same person
-// replaces their pending suggestion.
+// #40 huntstats -> standings (Ricardo): time hunted with someone suggests
+// the smallest friendly dealing (+) with them, to review (STANDINGS OK /
+// SKIP). Acted on only right after a hunt is filed (within a minute) and
+// once per hunt, so a reload or a later notice never brings it back. The
+// party is huntstats' own (HUNTSTATS PARTY, later filled from follow lines,
+// #188). A newer suggestion with the same person replaces the pending one.
+// #534 (Ricardo): the time adds up across hunts, areas and sessions over the
+// last L.huntNudgeDays days, so two 15-minute hunts count as one of 30. Once
+// a suggestion is made, that person's tally starts again.
+//   loom_hunt_tally  name -> [[filed at (ms), hunt length (ms)], ...], only
+//                    the last L.huntNudgeDays days
 L.huntNudgeMs = 30 * 60000;
+L.huntNudgeDays = 7;
+L.huntTally = function () {
+  var t = {};
+  try { t = JSON.parse(get_variable("loom_hunt_tally") || "{}") || {}; } catch (e) { t = {}; }
+  return (t && typeof t == "object" && !Array.isArray(t)) ? t : {};
+};
+L.huntTallySave = function (t) {
+  try { if (Object.keys(t).length) set_variable("loom_hunt_tally", JSON.stringify(t)); else delete_variable("loom_hunt_tally"); } catch (e) {}
+};
+// Adds a filed hunt to everyone in its party; returns the ones whose last
+// L.huntNudgeDays days now reach L.huntNudgeMs: [{ who, ms, hunts }].
+L.huntTallyAdd = function (f, now) {
+  var t = L.huntTally(), cut = now - L.huntNudgeDays * 86400000, due = [];
+  for (var k in t) {
+    if (!t.hasOwnProperty(k)) continue;
+    var kept = [];
+    if (Array.isArray(t[k])) for (var j = 0; j < t[k].length; j++) { var e = t[k][j]; if (Array.isArray(e) && e[0] >= cut && e[1] > 0) kept.push(e); }
+    if (kept.length) t[k] = kept; else delete t[k];
+  }
+  for (var i = 0; i < f.players.length; i++) {
+    var who = String(f.players[i]);
+    if (!/^[A-Z][a-z]+$/.test(who)) continue;
+    var r = t[who] || (t[who] = []);
+    r.push([f.at, f.ms]);
+    var ms = 0;
+    for (var q = 0; q < r.length; q++) ms += r[q][1];
+    if (ms >= L.huntNudgeMs) { due.push({ who: who, ms: ms, hunts: r.length }); delete t[who]; }
+  }
+  L.huntTallySave(t);
+  return due;
+};
+L.huntLen = function (ms) {
+  var mins = Math.round(ms / 60000);
+  return mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + "m";
+};
 L.addLink({
   id: "huntstats-standings", src: "huntstats", dst: "standings", issue: 40,
-  desc: "A small friendly dealing to review with people you hunted with for 30 minutes or more",
+  desc: "A small friendly dealing to review with people you hunted with for 30 minutes or more in the last 7 days",
   update: function () {
     var hs = client.loom.huntstats, st = client.loom.standings;
     if (!hs || !hs.look || !hs.look.filed || !st || !st.entry) return;
     var f = hs.look.filed();
     if (!f || !f.at || f.at === L.huntNudged || Date.now() - f.at > 60000) return;
     L.huntNudged = f.at;
-    if (!(f.ms >= L.huntNudgeMs) || !f.players || !f.players.length) return;
-    var mins = Math.round(f.ms / 60000);
-    var len = mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + "m";
-    for (var i = 0; i < f.players.length; i++) {
-      st.entry.suggest({ who: f.players[i], step: 1, why: "hunted together in " + f.area + " for " + len, source: "huntstats" });
+    if (!(f.ms > 0) || !f.players || !f.players.length) return;
+    var due = L.huntTallyAdd(f, Date.now());
+    for (var i = 0; i < due.length; i++) {
+      var d = due[i];
+      var why = d.hunts === 1 ? "hunted together in " + f.area + " for " + L.huntLen(d.ms) : "hunted together for " + L.huntLen(d.ms) + " over " + d.hunts + " hunts this week, the last in " + f.area;
+      st.entry.suggest({ who: d.who, step: 1, why: why, source: "huntstats" });
     }
   }
 });

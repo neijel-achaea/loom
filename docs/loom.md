@@ -3,7 +3,7 @@
 *The suite package: lists what's installed, checks for updates, holds every integration between packages, and a few shared helpers.*
 
 <!-- loom:version loom -->
-*This page describes loom 1.1.8.*
+*This page describes loom 1.1.9.*
 <!-- /loom:version -->
 
 ## What it is
@@ -76,7 +76,7 @@ Every link:
 | `dmgchart-huntstats` | [dmgchart](dmgchart.md) | [huntstats](huntstats.md) | Damage taken per combat second and the biggest hit, per hunt and per area |
 | `ledger-online` | [ledger](ledger.md) | [social](social.md) | A quill in the Online tab on people your open ledger items name |
 | `ledger-login` | [ledger](ledger.md) | [social](social.md) | Your open ledger items about someone in their 'has awoken' notice |
-| `huntstats-standings` | [huntstats](huntstats.md) | [standings](standings.md) | A small friendly dealing to review with people you hunted with for 30 minutes or more |
+| `huntstats-standings` | [huntstats](huntstats.md) | [standings](standings.md) | A small friendly dealing to review with people you hunted with for 30 minutes or more in the last 7 days |
 | `defcon-self` | [defcon](defcon.md) | [self](self.md) | The Self tab watches the defences DEFCON keeps up at its level |
 | `coffers-standings` | [coffers](coffers.md) | [standings](standings.md) | A small friendly dealing to review with whoever gives you 5,000 gold or more (party skipped, via huntstats) |
 | `room-social` | [room](room.md) | [social](social.md) | A green leaf in the Online tab on people last seen with a newbie title |

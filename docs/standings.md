@@ -130,7 +130,7 @@ Where suggestions come from:
 
 | Link | With | The suggestion |
 | --- | --- | --- |
-| `huntstats-standings` | huntstats | After a filed hunt of 30 minutes or more with a party, a small + with each member. |
+| `huntstats-standings` | huntstats | After 30 minutes or more hunted with someone over the last 7 days (added up across hunts), a small + with them. |
 | `coffers-standings` | coffers | When someone gives you 5,000 gold or more (not a party member settling the split), a small + with them. |
 
 Switching a link off takes back its pending suggestions.
