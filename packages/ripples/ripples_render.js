@@ -141,14 +141,14 @@ if (R.view === "wade") {
       html += quiet("Between ripples: choose a boon (Boons shows what each did for you before).");
     }
     var sec = shown ? R.secs(shown) : 0;
-    var rb = shown ? row("time", R.dur(sec * 1000)) + row("kills", shown.kills) + row("xp/h", R.n(perH(shown.xp, sec)), GOLD) + row("gold/h", R.n(perH(shown.gold, sec)), GOLD) + row("taken", dps(R.dmgTotal(shown) / sec)) : quiet("&hellip;");
-    var rt = { kills: 0, xp: 0, gold: 0, lost: 0, flees: 0, low: null };
+    var rb = shown ? row("time", R.dur(sec * 1000)) + row("kills", shown.kills) + row("xp/h", R.n(perH(shown.xp, sec)), shown.xp < 0 ? DOWN : GOLD, shown.xpLost ? R.n(shown.xpLost) + " xp lost to deaths, taken off" : "") + row("gold/h", R.n(perH(shown.gold, sec)), GOLD) + row("taken", dps(R.dmgTotal(shown) / sec)) : quiet("&hellip;");
+    var rt = { kills: 0, xp: 0, xpLost: 0, gold: 0, lost: 0, flees: 0, low: null };
     for (var ri = 0; ri < run.ripples.length; ri++) {
-      var rr = run.ripples[ri]; rt.kills += rr.kills; rt.xp += rr.xp; rt.gold += rr.gold; rt.lost += rr.lost || 0; rt.flees += R.fleesIn(rr);
+      var rr = run.ripples[ri]; rt.kills += rr.kills; rt.xp += rr.xp; rt.xpLost += rr.xpLost || 0; rt.gold += rr.gold; rt.lost += rr.lost || 0; rt.flees += R.fleesIn(rr);
       if (rr.minHp !== null && rr.minHp !== undefined && (!rt.low || rr.minHp < rt.low.minHp)) rt.low = rr;
     }
     var rs = (Date.now() - run.t0) / 1000;
-    var rbx = row("kills", rt.kills) + row("xp", R.n(rt.xp), GOLD) + row("xp/h", R.n(perH(rt.xp, rs)), GOLD) + row("renown", run.renown ? R.n(run.renown) : "0") + row("rerolls", run.rerolls === null ? "?" : run.rerolls);
+    var rbx = row("kills", rt.kills) + row("xp", R.n(rt.xp), rt.xp < 0 ? DOWN : GOLD, rt.xpLost ? R.n(rt.xpLost) + " lost to deaths, taken off" : "") + row("xp/h", R.n(perH(rt.xp, rs)), rt.xp < 0 ? DOWN : GOLD) + row("renown", run.renown ? R.n(run.renown) : "0") + row("rerolls", run.rerolls === null ? "?" : run.rerolls);
     html += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">' + box(caps(cur ? "This ripple" : "Last ripple") + rb) + box(caps("This run") + rbx) + '</div>';
     if (shown) html += section("Incoming damage &middot; " + (cur ? "this" : "last") + " ripple", dmgBar(shown));
     // Boons claimed, beside the close calls.

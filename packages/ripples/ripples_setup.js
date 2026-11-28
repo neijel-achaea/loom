@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.1.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.1.1", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -42,7 +42,7 @@ function rpRun(r) {
   for (var i = 0; i < r.ripples.length; i++) {
     var c = r.ripples[i];
     c.n = Number(c.n) || i + 1; c.t0 = Number(c.t0) || r.t0; c.t1 = Number(c.t1) || 0;
-    c.kills = Number(c.kills) || 0; c.xp = Number(c.xp) || 0; c.gold = Number(c.gold) || 0; c.lost = Number(c.lost) || 0;
+    c.kills = Number(c.kills) || 0; c.xp = Number(c.xp) || 0; c.gold = Number(c.gold) || 0; c.lost = Number(c.lost) || 0; c.xpLost = Number(c.xpLost) || 0;
     if (!c.dmg || typeof c.dmg != "object" || Array.isArray(c.dmg)) c.dmg = {};
     if (!Array.isArray(c.aff)) c.aff = [];
     if (c.wave === undefined) c.wave = null;
@@ -156,7 +156,7 @@ R.startRipple = function () {
   var c = R.cur();
   if (c) { c.flees = R.fleesIn(c); c.t1 = now; c.done = false; }
   var last = r.ripples.length ? r.ripples[r.ripples.length - 1].n : 0;
-  r.ripples.push({ n: last + 1, t0: now, t1: 0, done: false, intro: R.intro || "", kills: 0, xp: 0, gold: 0, dmg: {}, lost: 0, aff: [], obj: "", wave: null, lvl: null, spd: null, reroll: false, renown: 0, lives: r.lives, minHp: null, minPct: null, flees: 0, fleeBase: R.fleesNow() });
+  r.ripples.push({ n: last + 1, t0: now, t1: 0, done: false, intro: R.intro || "", kills: 0, xp: 0, xpLost: 0, gold: 0, dmg: {}, lost: 0, aff: [], obj: "", wave: null, lvl: null, spd: null, reroll: false, renown: 0, lives: r.lives, minHp: null, minPct: null, flees: 0, fleeBase: R.fleesNow() });
   R.intro = "";
   R.due = now + 1500;
   R.save();
@@ -348,7 +348,7 @@ R.statusDone = function () {
   if (!c && r.ripples.length === 0) { R.intro = ""; R.startRipple(); c = R.cur(); }
   var lives = parseInt(f["remaining lives"], 10);
   if (!isNaN(lives)) {
-    if (c && r.lives !== null && lives < r.lives) c.lost += r.lives - lives;
+    if (c && r.lives !== null && lives < r.lives) { c.lost += r.lives - lives; R.died(c); }
     r.lives = lives;
   }
   var rr = parseInt(f["rerolls"], 10);
@@ -410,7 +410,10 @@ R.line = function (raw) {
       if (c) { c.kills++; if (R.due - Date.now() > 10000 && Date.now() - (c.lastPoll || 0) > 10000) R.due = Date.now() + 800; R.draw(); }
       return false;
     }
-    if ((m = /^You have been slain by (.+?)\.$/.exec(t))) { if (c) c.killer = m[1]; R.run.killer = m[1]; R.due = Date.now() + 1500; return false; }
+    if ((m = /^You have been slain by (.+?)\.$/.exec(t))) { if (c) { c.killer = m[1]; R.died(c); } R.run.killer = m[1]; R.due = Date.now() + 1500; R.draw(); return false; }
+    // A death costs experience (#538, Ricardo's log): "You have lost 13125
+    // experience." It comes off the ripple's xp, so xp/h is what you kept.
+    if ((m = /^You have lost ([\d,]+) experience\.$/.exec(t))) { if (c) { var xl = parseInt(m[1].replace(/,/g, ""), 10); c.xp -= xl; c.xpLost = (c.xpLost || 0) + xl; R.draw(); } return false; }
     if (t === "You may once more wade the depths of the Mnemosyne.") { R.ready = Date.now(); R.draw(); return false; }
     if (/^You begin to seek a path free of the Mnemosyne's depths/.test(t)) { R.run.leaving = Date.now(); return false; }
     return false;
@@ -469,7 +472,9 @@ R.prompt = function () {
 };
 
 // ---- Health, flees, damage colour ---------------------------------------------
-// The lowest health in each ripple: how close you came to dying.
+// The lowest health in each ripple: how close you came to dying. A death
+// makes it 0 (#538), whatever the last health GMCP showed.
+R.died = function (c) { if (c) { c.minHp = 0; c.minPct = 0; c.minAt = Date.now(); } };
 R.vitals = function (g) {
   var hp = parseInt(g.hp, 10), mx = parseInt(g.maxhp, 10);
   if (isNaN(hp) || isNaN(mx) || mx <= 0) return;
