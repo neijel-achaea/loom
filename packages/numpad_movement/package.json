@@ -271,10 +271,9 @@
       "enabled": true,
       "actions": [
         {
-          "type": "command",
+          "type": "script",
           "enabled": true,
-          "command": "look",
-          "prefix_suffix": false
+          "script": "// #537: the look key also stops walking Atlas's route (link atlas-numpad).\nvar nmL = client.loom && client.loom.loom, nmS = (nmL && nmL.answer) ? nmL.answer(\"numpad_movement\", \"numpad.look\") : undefined;\nif (nmS && typeof nmS.stop == \"function\") nmS.stop();\nsend_command(\"look\");"
         }
       ],
       "key": 110,

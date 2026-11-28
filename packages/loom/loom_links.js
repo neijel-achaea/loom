@@ -1106,6 +1106,22 @@ L.addLink({
   answers: { "questbook.walk": function () { return L.atlasWalk(); } }
 });
 
+// #537 atlas -> numpad_movement (Ricardo): the number pad's look key (.)
+// stops a walk on Atlas's own route, then looks, an easy way to stop. Only
+// the key: a typed LOOK still doesn't. Answers numpad.look -> { stop } while
+// a walk is under way. (The game's PATH FIND walks aren't Atlas's to stop.)
+L.addLink({
+  id: "atlas-numpad", src: "atlas", dst: "numpad_movement", issue: 537,
+  desc: "The number pad's look key stops walking Atlas's route",
+  answers: {
+    "numpad.look": function () {
+      var a = client.loom.atlas;
+      if (!a || !a.walk || typeof a.walkEnd != "function") return undefined;
+      return { stop: function () { if (a.walk) a.walkEnd("you looked"); } };
+    }
+  }
+});
+
 // #451 questbook -> atlas: the followed quest's GO steps numbered on the map
 // (the current one highlighted) and a marker where each quest you can start
 // now begins (Ricardo). Answers atlas.quests -> questbook's look.marks().

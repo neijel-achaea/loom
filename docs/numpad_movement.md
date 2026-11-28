@@ -3,7 +3,7 @@
 *Walk with the number pad, and look, check your score and your inventory with one key.*
 
 <!-- loom:version numpad_movement -->
-*This page describes numpad_movement 1.0.0.*
+*This page describes numpad_movement 1.1.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -37,7 +37,7 @@ None: it's only the keys.
 
 ## Working with other packages
 
-Numpad movement reads nothing from other packages and nothing reads it.
+With [atlas](atlas.md) and loom installed, the **.** (look) key also stops a walk on Atlas's own route (`ATLAS WALK CUSTOM`) before it looks: an easy way to stop (link `atlas-numpad`, `LOOM LINK atlas-numpad off` to turn it off). Typing `LOOK` doesn't stop it.
 
 ## Troubleshooting
 
