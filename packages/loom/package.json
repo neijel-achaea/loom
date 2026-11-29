@@ -647,6 +647,86 @@
       "enabled": true,
       "actions": [
         {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_you_gather_together_the_inks_that_are.js"
+        }
+      ],
+      "text": "^You gather together the inks that are needed in order to create the .+ tattoo\\.$",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_as_the_tattoo_s_shape_is_codified_on.js"
+        }
+      ],
+      "text": "^As the .+ tattoo's shape is codified on .+, the last of the ink leaves the air and you pause for a moment to admire your handiwork\\.$",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_as_the_inking_process_is_ruined_the.js"
+        }
+      ],
+      "text": "^As the inking process is ruined, the ink dissipates into the surrounding air\\.$",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_nacreous_vapour_gathers_around_you.js"
+        }
+      ],
+      "text": "^Nacreous vapour gathers around you, drawing close until the world beyond it fades behind a pearlescent veil\\.$",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_the_nacreous_veil_thickens_around_you.js"
+        }
+      ],
+      "text": "^(?:The nacreous veil thickens around you, swallowing sight and sound|You are moved by a crystalline hourglass veiled in memorial mist\\.$|Your concentration falters, and the nacreous vapour surrounding you unravels into thin ribbons\\.$)",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
           "type": "highlight",
           "enabled": true,
           "highlight_fg": "#00d7ff",
