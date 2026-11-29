@@ -695,6 +695,38 @@
       "enabled": true,
       "actions": [
         {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_nacreous_vapour_gathers_around_you.js"
+        }
+      ],
+      "text": "^Nacreous vapour gathers around you, drawing close until the world beyond it fades behind a pearlescent veil\\.$",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_the_nacreous_veil_thickens_around_you.js"
+        }
+      ],
+      "text": "^(?:The nacreous veil thickens around you, swallowing sight and sound|You are moved by a crystalline hourglass veiled in memorial mist\\.$|Your concentration falters, and the nacreous vapour surrounding you unravels into thin ribbons\\.$)",
+      "matching": "regexp",
+      "whole_words": true,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "",
+      "enabled": true,
+      "actions": [
+        {
           "type": "highlight",
           "enabled": true,
           "highlight_fg": "#00d7ff",
