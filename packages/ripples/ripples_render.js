@@ -158,11 +158,13 @@ if (R.view === "wade") {
     var rbx = row("kills", rt.kills) + row("xp", R.n(rt.xp), rt.xp < 0 ? DOWN : GOLD, rt.xpLost ? R.n(rt.xpLost) + " lost to deaths, taken off" : "") + row("xp/h", R.n(perH(rt.xp, rs)), rt.xp < 0 ? DOWN : GOLD) + row("renown", run.renown ? R.n(run.renown) : "0") + row("rerolls", run.rerolls === null ? "?" : run.rerolls);
     html += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">' + box(caps(cur ? "This ripple" : "Last ripple") + rb) + box(caps("This run") + rbx) + '</div>';
     if (shown) {
-      // What this place dealt in earlier ripples (every run), to know what's
-      // coming before it comes (Ricardo).
-      var pd = R.placeDmg(R.place(shown), shown), pdTot = R.dmgTotal(pd);
-      var before = pd.n ? '<div style="margin-top:6px;color:' + MUTED + ';">' + esc(R.place(shown)) + ' before &middot; ' + pd.n + ' ripple' + (pd.n === 1 ? '' : 's') + (pdTot ? ' &middot; ' + dps(pdTot / Math.max(1, pd.secs)) : '') + '</div>' + (pdTot ? dmgBar(pd) : quiet("No damage taken there before.")) : "";
-      html += section("Incoming damage &middot; " + (cur ? "this" : "last") + " ripple", dmgBar(shown) + before);
+      // One bar (Ricardo): what this place dealt you in earlier ripples (every
+      // run), with this ripple's damage added as it comes, so you know what's
+      // coming before it comes.
+      var pd = R.placeDmg(R.place(shown), shown);
+      for (var dk in shown.dmg) if (shown.dmg.hasOwnProperty(dk)) pd.dmg[dk] = (pd.dmg[dk] || 0) + shown.dmg[dk];
+      var dHead = "Incoming damage &middot; " + (pd.n ? esc(R.place(shown)) + ", " + (cur ? "this" : "last") + " ripple + " + pd.n + " before" : (cur ? "this" : "last") + " ripple");
+      html += section(dHead, dmgBar(pd));
     }
     // Boons claimed, beside the close calls.
     var held = "", claimedAll = [];
