@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.3.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.4.0", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -589,6 +589,18 @@ R.ripplesAll = function (withLive) {
 R.placeSurv = function (name) {
   var all = R.ripplesAll(false), out = { done: 0, ok: 0 };
   for (var i = 0; i < all.length; i++) if (R.place(all[i]) === name) { out.done++; if (!all[i].lost) out.ok++; }
+  return out;
+};
+// Damage taken at a place before (Ricardo): every finished ripple there over
+// every run, the given one left out, summed per type -> { dmg, n, secs }.
+R.placeDmg = function (name, skip) {
+  var all = R.ripplesAll(false), out = { dmg: {}, n: 0, secs: 0 };
+  for (var i = 0; i < all.length; i++) {
+    var c = all[i];
+    if (c === skip || R.place(c) !== name) continue;
+    out.n++; out.secs += R.secs(c);
+    for (var k in c.dmg) if (c.dmg.hasOwnProperty(k)) out.dmg[k] = (out.dmg[k] || 0) + c.dmg[k];
+  }
   return out;
 };
 R.affixStats = function () {
