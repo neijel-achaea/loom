@@ -83,6 +83,10 @@ pauses: [
 ]
 ```
 
+A third field is a command sent once paused (the Monk's `ok` to a grading),
+a fourth one a command sent on resuming. The Runewarden's empowerment turns
+sipping off and back on: `[/starts/, /ends/, "curing sipping off", "curing sipping on"]`.
+
 For a morph, the second pattern is optional: the `Morph:` change in
 charstats also ends the pause. A third field is a command sent once paused:
 the Monk's Tekura grading answers the tutor with `"ok"`.

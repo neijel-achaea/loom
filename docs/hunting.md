@@ -75,7 +75,7 @@ Some classes have something a key switches on and off, such as the Serpent's sne
 
 `HUNTING AFTERFORM DEFCON INIT` sends a command whenever dragonform rises or falls, to raise the right defences for the new form; `OFF` sends nothing.
 
-While dragonform is rising, Loom is paused (anything sent would interrupt it), and it resumes at the roar. If you stop the change yourself ("You cease your transformation into Dragonform."), Loom resumes then. The same goes for other abilities anything sent would break: a Druid's or Sentinel's morph, a Monk's Tekura grading, and a Runewarden's **empowerment** (paused from "you lightly inscribe a circle…" until "…its empowerment complete." or "You cease your empowerment.").
+While dragonform is rising, Loom is paused (anything sent would interrupt it), and it resumes at the roar. If you stop the change yourself ("You cease your transformation into Dragonform."), Loom resumes then. The same goes for other abilities anything sent would break: a Druid's or Sentinel's morph, a Monk's Tekura grading, and a Runewarden's **empowerment** (paused, with curing's sipping off, from "you lightly inscribe a circle…" until "…its empowerment complete." or "You cease your empowerment.", which turn sipping back on).
 
 ### Gold
 
