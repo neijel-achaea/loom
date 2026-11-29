@@ -65,6 +65,13 @@ function dps(v, bare) {
   var t = R.tone(v);
   return '<span style="color:' + (t ? t.colour : DOWN) + ';"' + (t ? ' title="' + esc(R.n(v) + "/s taken, " + t.word) + '"' : '') + '>' + R.n(v) + (bare ? '' : '/s') + '</span>';
 }
+// The place's survival over every run, beside its name in Wade (Ricardo).
+function placeSurv(name) {
+  var ps = R.placeSurv(name);
+  if (!ps.done) return ' <span style="color:' + DIM + ';font-size:10px;" title="no finished ripple here yet">&middot; new here</span>';
+  var p = pct(ps.ok, ps.done);
+  return ' <span style="font-size:10px;color:' + MUTED + ';" title="' + ps.ok + ' of ' + ps.done + ' ripples here finished without losing a life, every run' + (ps.done < 3 ? ' (greyed under 3)' : '') + '">&middot; <span style="color:' + survCol(p, ps.done) + ';">' + p + '%</span> survived</span>';
+}
 function hpCol(p) { return p === null || p === undefined ? MUTED : (p < 25 ? DOWN : (p < 50 ? AIM : TXT)); }
 function lowTxt(c) { return c && c.minHp !== null && c.minHp !== undefined ? '<span style="color:' + hpCol(c.minPct) + ';">' + R.n(c.minHp) + ' &middot; ' + c.minPct + '%</span>' : '<span style="color:' + MUTED + ';">&ndash;</span>'; }
 function hearts(n) {
@@ -108,7 +115,7 @@ if (R.view === "wade") {
     var shown = cur || last;
     html += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 0;"><div>';
     html += '<span style="font-family:' + SERIF + ';font-size:26px;color:' + ACC + ';">' + (shown ? "Ripple " + shown.n : "Entering") + '</span> ';
-    html += '<span style="font-family:' + SERIF + ';font-style:italic;color:' + MUTED + ';font-size:12px;">' + (shown ? esc(R.place(shown)) : "choose a boon") + (shown && !cur ? " &middot; cleared" : "") + '</span></div>' + hearts(run.lives) + '</div>';
+    html += '<span style="font-family:' + SERIF + ';font-style:italic;color:' + MUTED + ';font-size:12px;">' + (shown ? esc(R.place(shown)) : "choose a boon") + (shown && !cur ? " &middot; cleared" : "") + '</span>' + (shown ? placeSurv(R.place(shown)) : "") + '</div>' + hearts(run.lives) + '</div>';
     if (cur) {
       var bst = R.best();
       var pace = "";
