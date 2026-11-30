@@ -437,12 +437,14 @@ R.line = function (raw) {
   }
   if (t === "The Mnemosyne relinquishes memory's grip upon you.") { R.endRun(); return false; }
   // The countdown, the place, GO!
-  // The countdown used to end on "0"; since 2026-11-30 it ends on "1" and the
-  // place comes straight after. So: once a number is seen, the last non-empty
-  // line before GO! is the place (other lines between numbers are overwritten).
+  // The countdown used to end on "0"; since 2026-11-30 it ends on "1", the
+  // place comes straight after, and sometimes a "Plus another N whose
+  // presence…" line follows it before GO!. So: the first non-empty line after
+  // the last number is the place, skipping "Plus another N" (lines between
+  // numbers are dropped by the next number).
   if (/^[0-5]$/.test(t)) { R.count = t; R.countAt = Date.now(); R.intro = ""; return false; }
   if (t === "GO!") { R.count = null; R.startRipple(); return false; }
-  if (R.count !== null && R.count !== undefined && t) { R.intro = t; return false; }
+  if (R.count !== null && R.count !== undefined && t && !R.intro && !/^Plus another \d+ /.test(t)) { R.intro = t; return false; }
   return false;
 };
 // A WADE STATUS being read comes first: its lines are hidden only when it
