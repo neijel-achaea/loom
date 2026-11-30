@@ -103,6 +103,14 @@ R.place = function (rip) {
   for (var i = 0; i < R.places.length; i++) if (R.places[i][0].test(intro)) return R.places[i][1];
   return intro ? intro.replace(/[.!]$/, "").slice(0, 32) : "ripple " + rip.n;
 };
+// Lines that can't be a ripple's place: QW's answer (social's own patterns
+// when it's loaded, else its "Plus another N" / "(M total)." last line).
+R.notPlace = function (t) {
+  var S = client.loom && client.loom.social;
+  if (S && S.capturing) return true;
+  if (S && S.reNames && S.reNames.test(t)) return true;
+  return /^Plus another \d+|\(\d+ total\)\.?\s*$/.test(t);
+};
 R.cur = function () {
   var r = R.run;
   if (!r || !r.ripples.length) return null;
@@ -438,13 +446,13 @@ R.line = function (raw) {
   if (t === "The Mnemosyne relinquishes memory's grip upon you.") { R.endRun(); return false; }
   // The countdown, the place, GO!
   // The countdown used to end on "0"; since 2026-11-30 it ends on "1", the
-  // place comes straight after, and sometimes a "Plus another N whose
-  // presence…" line follows it before GO!. So: the first non-empty line after
-  // the last number is the place, skipping "Plus another N" (lines between
-  // numbers are dropped by the next number).
+  // place comes straight after (some ripples print none). Social's quiet QW
+  // poll can answer mid-countdown (hidden, but every trigger still sees it).
+  // So: the first non-empty line after the last number that isn't QW output
+  // is the place (lines between numbers are dropped by the next number).
   if (/^[0-5]$/.test(t)) { R.count = t; R.countAt = Date.now(); R.intro = ""; return false; }
   if (t === "GO!") { R.count = null; R.startRipple(); return false; }
-  if (R.count !== null && R.count !== undefined && t && !R.intro && !/^Plus another \d+ /.test(t)) { R.intro = t; return false; }
+  if (R.count !== null && R.count !== undefined && t && !R.intro && !R.notPlace(t)) { R.intro = t; return false; }
   return false;
 };
 // A WADE STATUS being read comes first: its lines are hidden only when it
