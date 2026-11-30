@@ -8,7 +8,23 @@ var S = client.loom.social;
 var soHeaders = { cyrene: "thalassan empire" };
 var soHead = args[1].toLowerCase();
 var soMine = S.city && (soHead.indexOf(S.city) >= 0 || (soHeaders[S.city] && soHead.indexOf(soHeaders[S.city]) >= 0));
-var soHouse = !soMine && S.house && soHead.indexOf(S.house) >= 0;
+// Houses: the header's wording can differ from the name GMCP gives ("Enemies
+// of the Grand Merchant Collective:" for "Merchants"), so every word of the
+// house's name, plural s dropped, must appear in the header; "the", "of" and
+// "house" don't count.
+var soHouse = false;
+if (!soMine && S.house) {
+  var soHw = S.house.split(/[^a-z']+/);
+  var soHn = 0;
+  soHouse = true;
+  for (var soHi = 0; soHi < soHw.length; soHi++) {
+    var soWd = soHw[soHi].replace(/s$/, "");
+    if (!soWd || soWd === "the" || soWd === "of" || soWd === "house") continue;
+    soHn++;
+    if (soHead.indexOf(soWd) < 0) { soHouse = false; break; }
+  }
+  if (!soHn) soHouse = false;
+}
 var soSrc = soMine ? "city" : (soHouse ? "house" : "");
 S.loadEnemies = null;
 if (soSrc && (soSrc === "city" ? S.syncEnemies : S.syncHouse) === false) {
