@@ -5,10 +5,10 @@ var hlTitle = "[social] name highlighting by group, online/offline notices and t
 // [command, what it does]; a one-element row is a note or section line.
 var hlRows = [
   ["SOCIAL", "status: list sizes, polling, watched groups"],
-  ["SOCIAL ADD <group> <name>", "add a name to a group"],
+  ["SOCIAL ADD <group> <name>", "add a name to a group (an enemy added by hand stays through every sync)"],
   ["SOCIAL DEL <group> <name>", "remove it"],
   ["SOCIAL CLEAR <group> CONFIRM", "remove every name from a group"],
-  ["SOCIAL LIST [group]", "names in a group (no group: counts)"],
+  ["SOCIAL LIST [group]", "names in a group (no group: counts); enemies show where each came from"],
   ["SOCIAL COLOR <group|self> [#rrggbb]", "highlight colour (no colour: back to the default)"],
   ["SOCIAL COLOURS [GROUPS|STANDINGS]", "colour names by group (default) or by standing band"],
   ["SOCIAL TAG <tag> <name>", "mark someone with an icon after their name: novice, lead (org lead), loom (Loom user), kos (kill on sight)"],
@@ -19,11 +19,11 @@ var hlRows = [
   ["SOCIAL UNWATCH <group>", "stop announcing it"],
   ["SOCIAL POLL ON|OFF|NOW", "the QW poll behind the announcements"],
   ["SOCIAL POLL EVERY [seconds]", "time between polls, 3 to 600 (default 5; no number: show)"],
-  ["SOCIAL SYNC [ON|OFF]", "load the enemies group from your city's enemies list (default ON; no word: show)"],
+  ["SOCIAL SYNC [CITY|HOUSE] [ON|OFF]", "load enemies from your city's and house's enemies lists (both ON by default; no CITY/HOUSE: both; no word: show)"],
   ["SOCIAL RESET", "reload the lists, re-prime the watchlist"],
   ["SOCIAL DEBUG [ON|OFF]", "internal state; ON shows each poll"],
   ["Groups, highest priority first: family, order, house, city, enemies, friends, allies."],
-  ["With SYNC on, your city's enemies list replaces the enemies group whenever the game shows it (e.g. CITY ENEMIES)."]
+  ["With SYNC on, CITY ENEMIES and HOUSE ENEMIES each replace only the enemies they brought; enemies you add by hand are never touched."]
 ];
 var hlW = 0;
 for (var hlI = 0; hlI < hlRows.length; hlI++) {

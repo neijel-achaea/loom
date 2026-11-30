@@ -3,7 +3,7 @@
 *Names coloured by who they are to you, notices when the people you watch come and go, and the Online tab.*
 
 <!-- loom:version social -->
-*This page describes social 1.3.0.*
+*This page describes social 1.4.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -16,7 +16,7 @@ Social keeps your lists of people (family, order, house, city, enemies, friends,
 
 <img src="img/online.png" width="380" alt="The Online tab: watched people online in their group colours, standings icons, and one offline.">
 
-It finds out who's online by asking the game's `QW` every 5 seconds (`SOCIAL POLL EVERY` changes that) and hiding the reply, so the main window stays clean. Your city's enemies list fills itself from the game's own list (`SOCIAL SYNC` switches that).
+It finds out who's online by asking the game's `QW` every 5 seconds (`SOCIAL POLL EVERY` changes that) and hiding the reply, so the main window stays clean. Your city's and your house's enemies lists fill the enemies group from the game's own lists (`SOCIAL SYNC` switches that).
 
 ## Commands
 
@@ -24,10 +24,10 @@ It finds out who's online by asking the game's `QW` every 5 seconds (`SOCIAL POL
 | Command | What it does |
 |---|---|
 | `SOCIAL` | status: list sizes, polling, watched groups |
-| `SOCIAL ADD <group> <name>` | add a name to a group |
+| `SOCIAL ADD <group> <name>` | add a name to a group (an enemy added by hand stays through every sync) |
 | `SOCIAL DEL <group> <name>` | remove it |
 | `SOCIAL CLEAR <group> CONFIRM` | remove every name from a group |
-| `SOCIAL LIST [group]` | names in a group (no group: counts) |
+| `SOCIAL LIST [group]` | names in a group (no group: counts); enemies show where each came from |
 | `SOCIAL COLOR <group\|self> [#rrggbb]` | highlight colour (no colour: back to the default) |
 | `SOCIAL COLOURS [GROUPS\|STANDINGS]` | colour names by group (default) or by standing band |
 | `SOCIAL TAG <tag> <name>` | mark someone with an icon after their name: novice, lead (org lead), loom (Loom user), kos (kill on sight) |
@@ -38,11 +38,11 @@ It finds out who's online by asking the game's `QW` every 5 seconds (`SOCIAL POL
 | `SOCIAL UNWATCH <group>` | stop announcing it |
 | `SOCIAL POLL ON\|OFF\|NOW` | the QW poll behind the announcements |
 | `SOCIAL POLL EVERY [seconds]` | time between polls, 3 to 600 (default 5; no number: show) |
-| `SOCIAL SYNC [ON\|OFF]` | load the enemies group from your city's enemies list (default ON; no word: show) |
+| `SOCIAL SYNC [CITY\|HOUSE] [ON\|OFF]` | load enemies from your city's and house's enemies lists (both ON by default; no CITY/HOUSE: both; no word: show) |
 | `SOCIAL RESET` | reload the lists, re-prime the watchlist |
 | `SOCIAL DEBUG [ON\|OFF]` | internal state; ON shows each poll |
 | **Groups, highest priority first: family, order, house, city, enemies, friends, allies.** | |
-| **With SYNC on, your city's enemies list replaces the enemies group whenever the game shows it (e.g. CITY ENEMIES).** | |
+| **With SYNC on, CITY ENEMIES and HOUSE ENEMIES each replace only the enemies they brought; enemies you add by hand are never touched.** | |
 <!-- /loom:commands -->
 
 ### Lists
@@ -51,9 +51,19 @@ Names go in a group with `SOCIAL ADD <group> <name>`, for example `SOCIAL ADD fr
 
 `SOCIAL LIST` gives the size of each group; `SOCIAL LIST friends` lists its names.
 
-**The enemies list** is reloaded from the game whenever it shows your city's enemies (`CITY ENEMIES`, for instance): the list is replaced with what the game sent, and Social says how many it loaded. Only your own city's list counts; house, order and other cities' lists are left alone. `SOCIAL SYNC OFF` stops this, so the enemies group holds only the names you add yourself (`SOCIAL SYNC ON` brings it back; the setting is saved).
+**The enemies list** comes from three places, and Social remembers which one brought each name:
 
-**Emptying a group.** `SOCIAL CLEAR <group> CONFIRM` removes every name from it at once; without `CONFIRM` it only says how many names would go. Clearing enemies while sync is on lasts until the game next shows your city's list.
+- **city**: your city's enemies, reloaded whenever the game shows them (`CITY ENEMIES`, for instance);
+- **house**: your house's enemies, reloaded whenever the game shows them (`HOUSE ENEMIES`);
+- **hand**: the names you add yourself with `SOCIAL ADD enemies <name>`.
+
+When the game shows one of the lists, only the names that list brought are replaced: someone who's been dropped from your city's list leaves the enemies group unless your house's list or your own hand put them there too. Names you added by hand are never touched by a sync. Social says how many names it loaded, who's new and who's off the enemies list. `SOCIAL LIST enemies` shows where each enemy came from, e.g. `artanis (city, house)`. Only your own city's and house's lists count (the city and house the game names for you); order and other organisations' lists are left alone.
+
+`SOCIAL SYNC CITY OFF` or `SOCIAL SYNC HOUSE OFF` stops one list from changing the group (the names it already brought stay, frozen); `SOCIAL SYNC OFF` stops both, and `ON` brings them back. The settings are saved.
+
+`SOCIAL DEL enemies <name>` takes a name off whatever brought it; if it's still on your city's or house's list, it comes back the next time the game shows that list.
+
+**Emptying a group.** `SOCIAL CLEAR <group> CONFIRM` removes every name from it at once; without `CONFIRM` it only says how many names would go. Clearing enemies while sync is on lasts until the game next shows your city's or house's list.
 
 ### Colours
 
@@ -134,5 +144,6 @@ Social also feeds others:
 
 - **No login notices.** Check that polling is on (`SOCIAL`) and the person's group is watched (`SOCIAL WATCH`). The first poll after login only primes the list.
 - **`QW` output shows up in the main window.** The capture ends on `QW`'s last line ("Plus another N…"). If your game shows something else there, report it with `SOCIAL DEBUG ON` output.
-- **"city enemies loaded: 40 / 42 (count mismatch)".** Some names didn't match the shape Social expects. Report the list as the game showed it.
+- **"city enemies loaded: 40 / 42 (count mismatch)"** (or house). Some names didn't match the shape Social expects. Report the list as the game showed it.
+- **HOUSE ENEMIES loads nothing.** `SOCIAL DEBUG ON`, then `HOUSE ENEMIES`: Social says which header it saw and which house it knows you by. Report both.
 - **Standing colours don't show.** `SOCIAL COLOURS STANDINGS` needs standings installed and the `standings-social` link on (`LOOM LINKS`). Until then names stay plain.

@@ -15,13 +15,17 @@ if (soSub === "" || soSub === "status") {
   if (!soIsGroup) {
     display_notice("[social] no group '" + soGroup + "'. Groups: " + S.groups.join(", ") + ".", "orange");
   } else if (soSub === "add") {
-    S.lists[soGroup][soW[2]] = true;
+    // Enemies added by hand are never touched by a city or house sync.
+    if (soGroup === "enemies") { S.enemyAdd(soW[2], "manual"); S.saveEnemySrc(); }
+    else S.lists[soGroup][soW[2]] = true;
     run_function("social_save", [], "social");
     display_notice("[social] +" + soW[2] + " -> " + soGroup, S.color[soGroup]);
   } else if (S.lists[soGroup][soW[2]]) {
-    delete S.lists[soGroup][soW[2]];
+    var soWas = soGroup === "enemies" ? S.look.enemySources(soW[2]).filter(function (x) { return x !== "manual"; }) : [];
+    if (soGroup === "enemies") { S.enemyDrop(soW[2]); S.saveEnemySrc(); }
+    else delete S.lists[soGroup][soW[2]];
     run_function("social_save", [], "social");
-    display_notice("[social] -" + soW[2] + " from " + soGroup, "lime");
+    display_notice("[social] -" + soW[2] + " from " + soGroup + (soWas.length ? " (back the next time the game shows your " + soWas.join(" or ") + " list, if it's still on it)" : ""), "lime");
   } else {
     display_notice("[social] " + soW[2] + " is not in " + soGroup + ".", "orange");
   }
@@ -37,21 +41,29 @@ if (soSub === "" || soSub === "status") {
       display_notice("[social] this removes all " + soCnt + " names from " + soGroup + ". SOCIAL CLEAR " + soGroup.toUpperCase() + " CONFIRM to do it.", "orange");
     } else {
       for (var soCk in S.lists[soGroup]) delete S.lists[soGroup][soCk];
+      if (soGroup === "enemies") { S.enemySrc = {}; S.saveEnemySrc(); }
       run_function("social_save", [], "social");
-      display_notice("[social] cleared " + soGroup + " (" + soCnt + " names removed)." + (soGroup === "enemies" && S.syncEnemies ? " Your city's list refills it the next time the game shows it (SOCIAL SYNC OFF to stop that)." : ""), "lime");
+      var soRefill = soGroup !== "enemies" ? [] : (S.syncEnemies ? ["city"] : []).concat(S.syncHouse ? ["house"] : []);
+      display_notice("[social] cleared " + soGroup + " (" + soCnt + " names removed)." + (soRefill.length ? " Your " + soRefill.join(" and ") + " list" + (soRefill.length > 1 ? "s refill" : " refills") + " it the next time the game shows " + (soRefill.length > 1 ? "them" : "it") + " (SOCIAL SYNC OFF to stop that)." : ""), "lime");
     }
   }
 } else if (soSub === "sync") {
-  // SOCIAL SYNC [ON|OFF]: load the enemies group from your city's enemies
-  // list whenever the game shows it (saved; on by default).
-  if (soGroup === "on" || soGroup === "off") {
-    S.syncEnemies = soGroup === "on";
-    set_variable("social_sync_enemies", soGroup);
-    display_notice("[social] enemies sync " + soGroup.toUpperCase() + ": " + (S.syncEnemies ? "your city's enemies list replaces the enemies group whenever the game shows it." : "the enemies group is yours alone; CITY ENEMIES no longer changes it."), "lime");
-  } else if (soGroup === "") {
-    display_notice("[social] enemies sync is " + (S.syncEnemies ? "ON" : "OFF") + ". SOCIAL SYNC ON|OFF.", "cyan");
+  // SOCIAL SYNC [CITY|HOUSE] [ON|OFF]: load the enemies group from your
+  // city's and house's enemies lists whenever the game shows them (each
+  // saved, on by default). No CITY/HOUSE: both. Turning one off keeps the
+  // names it brought; they just stop changing.
+  var soSw = soGroup === "city" || soGroup === "house" ? [soGroup] : ["city", "house"];
+  var soVal = soGroup === "city" || soGroup === "house" ? (soW[2] || "") : soGroup;
+  if (soVal === "on" || soVal === "off") {
+    for (var soSi = 0; soSi < soSw.length; soSi++) {
+      if (soSw[soSi] === "city") { S.syncEnemies = soVal === "on"; set_variable("social_sync_enemies", soVal); }
+      else { S.syncHouse = soVal === "on"; set_variable("social_sync_house", soVal); }
+    }
+    display_notice("[social] enemies sync " + soSw.join(" and ") + " " + soVal.toUpperCase() + ": " + (soVal === "on" ? "the game's " + soSw.join(" and ") + " enemies list" + (soSw.length > 1 ? "s replace their" : " replaces its") + " share of the enemies group whenever shown." : "the names already loaded stay; " + soSw.map(function (x) { return x.toUpperCase() + " ENEMIES"; }).join(" and ") + " no longer change" + (soSw.length > 1 ? "" : "s") + " the group."), "lime");
+  } else if (soVal === "") {
+    display_notice("[social] enemies sync: city " + (S.syncEnemies ? "ON" : "OFF") + ", house " + (S.syncHouse ? "ON" : "OFF") + ". SOCIAL SYNC [CITY|HOUSE] ON|OFF.", "cyan");
   } else {
-    display_notice("[social] SOCIAL SYNC [ON|OFF].", "orange");
+    display_notice("[social] SOCIAL SYNC [CITY|HOUSE] [ON|OFF].", "orange");
   }
 } else if (soSub === "list") {
   if (soGroup === "") {
@@ -60,6 +72,10 @@ if (soSub === "" || soSub === "status") {
     display_notice("[social] no group '" + soGroup + "'.", "orange");
   } else {
     var soNames = Object.keys(S.lists[soGroup]).sort();
+    // Enemies show where each came from: city, house, hand (added by hand).
+    if (soGroup === "enemies") {
+      for (var soLi = 0; soLi < soNames.length; soLi++) soNames[soLi] += " (" + S.look.enemySources(soNames[soLi]).join(", ").replace("manual", "hand") + ")";
+    }
     display_notice("[social] " + soGroup + " (" + soNames.length + "): " + (soNames.length ? soNames.join(", ") : "empty"), S.color[soGroup]);
   }
 } else if (soSub === "color" || soSub === "colour") {
@@ -127,7 +143,7 @@ if (soSub === "" || soSub === "status") {
     S.debug = (soGroup === "on");
     set_variable("social_debug", soGroup);
   }
-  display_notice("[social] debug " + (S.debug ? "ON" : "OFF") + " | me " + S.me + " | city " + S.city + " | primed " + (S.prev ? Object.keys(S.prev).length : "no") + " | last count " + S.lastCount + " | timer " + (S.timer ? "set" : "none"), C);
+  display_notice("[social] debug " + (S.debug ? "ON" : "OFF") + " | me " + S.me + " | city " + S.city + " | house " + S.house + " | primed " + (S.prev ? Object.keys(S.prev).length : "no") + " | last count " + S.lastCount + " | timer " + (S.timer ? "set" : "none"), C);
 } else if (soSub === "reset") {
   S.prev = null;
   run_function("social_setup", [], "social");

@@ -10,7 +10,7 @@ if (!client.loom.social) client.loom.social = {};
 // colours (Here, Comms).
 // busy (#318): true while a QW poll's answer is still coming, so Here's
 // loyal probe waits its turn. A capture open for 5 s no longer counts.
-client.loom.registry.social = { version: "1.3.0", keyword: "SOCIAL", desc: "{{description}}", busy: function () {
+client.loom.registry.social = { version: "1.4.0", keyword: "SOCIAL", desc: "{{description}}", busy: function () {
   var Sq = client.loom.social;
   return !!(Sq && Sq.capturing && Date.now() - (Sq.capAt || 0) < 5000);
 }, redraw: function () {
@@ -118,9 +118,71 @@ if (!S.seen) {
 if (S.seenSaved === undefined) S.seenSaved = 0;
 // Offline section shown or folded (social_offline on/off, default on).
 S.showOffline = get_variable("social_offline") != "off";
-// Enemies sync (SOCIAL SYNC): your city's enemies list replaces the enemies
-// group whenever the game shows it. Saved; on unless set off.
+// Enemies sync (SOCIAL SYNC): your city's and your house's enemies lists
+// each refill their share of the enemies group whenever the game shows them
+// (CITY ENEMIES, HOUSE ENEMIES). Saved; each on unless set off.
 S.syncEnemies = get_variable("social_sync_enemies") != "off";
+S.syncHouse = get_variable("social_sync_house") != "off";
+// Where each enemy came from (Ricardo, 2026-11-30): the city's list, the
+// house's list, or added by hand. A list shown by the game replaces only the
+// names it brought; hand-added ones are never touched by a sync, and a name
+// on two lists stays an enemy until both have dropped it. S.lists.enemies is
+// still every enemy, so readers (look, vision, basher, links) are unchanged.
+// Saved as social_enemy_src { name: [sources] }. Before 1.4 the group was the
+// last city list whenever sync was on, so with no record yet those names
+// start as city (sync on) or hand-added (sync off); later strays, hand-added.
+S.enemySrcs = ["city", "house", "manual"];
+S.enemySrc = {};
+var soEs = null;
+try { soEs = get_variable("social_enemy_src"); if (typeof soEs == "string") soEs = JSON.parse(soEs); } catch (e) { soEs = null; }
+var soEsNew = !soEs || typeof soEs != "object" || Array.isArray(soEs);
+var soEsFix = soEsNew && Object.keys(S.lists.enemies).length > 0;
+for (var soEn in S.lists.enemies) {
+  var soEl = (!soEsNew && Array.isArray(soEs[soEn])) ? soEs[soEn].filter(function (x) { return S.enemySrcs.indexOf(x) >= 0; }) : [];
+  if (!soEl.length) { soEl = [soEsNew && S.syncEnemies ? "city" : "manual"]; soEsFix = true; }
+  S.enemySrc[soEn] = soEl;
+}
+S.saveEnemySrc = function () {
+  try { if (Object.keys(S.enemySrc).length) set_variable("social_enemy_src", JSON.stringify(S.enemySrc)); else delete_variable("social_enemy_src"); } catch (e) {}
+};
+if (soEsFix) S.saveEnemySrc();
+// Add a name to the enemies group from a source; true when it's new to the group.
+S.enemyAdd = function (name, src) {
+  var n = String(name || "").trim().toLowerCase();
+  if (!n) return false;
+  var fresh = !S.lists.enemies[n];
+  S.lists.enemies[n] = true;
+  var l = S.enemySrc[n] || (S.enemySrc[n] = []);
+  if (l.indexOf(src) < 0) l.push(src);
+  return fresh;
+};
+// Take one source off a name (all of them with no src); true when it leaves the group.
+S.enemyDrop = function (name, src) {
+  var n = String(name || "").trim().toLowerCase();
+  var l = S.enemySrc[n] || [];
+  if (src) l = l.filter(function (x) { return x !== src; });
+  else l = [];
+  if (l.length) { S.enemySrc[n] = l; return false; }
+  delete S.enemySrc[n];
+  var had = !!S.lists.enemies[n];
+  delete S.lists.enemies[n];
+  return had;
+};
+// The game showed a whole list (src city or house, names { lowercase: true }):
+// its share of the group becomes exactly those names. Saves and returns
+// { added: [...], gone: [...] } (names joining or leaving the group).
+S.enemyLoad = function (src, names) {
+  var out = { added: [], gone: [] };
+  for (var n in S.enemySrc) {
+    if (!names[n] && S.enemySrc[n].indexOf(src) >= 0 && S.enemyDrop(n, src)) out.gone.push(n);
+  }
+  for (var m in names) { if (S.enemyAdd(m, src)) out.added.push(m); }
+  out.added.sort(); out.gone.sort();
+  S.saveEnemySrc();
+  run_function("social_save", [], "social");
+  if (client.loom.notify) client.loom.notify("social");
+  return out;
+};
 if (S.lastPoll === undefined) S.lastPoll = 0;
 S.buf = [];
 if (!S.lastCount) S.lastCount = 0;
@@ -195,6 +257,12 @@ S.look = {
     return undefined;
   },
   colour: function (name) { return S.nameColour(name); },
+  // enemySources(name) -> where an enemy came from: [city, house, manual]
+  // (any of them, in that order); [] for someone not on the enemies list.
+  enemySources: function (name) {
+    var l = S.enemySrc[String(name || "").trim().toLowerCase()] || [];
+    return S.enemySrcs.filter(function (x) { return l.indexOf(x) >= 0; });
+  },
   // tags(name) -> [{ id, label, icon }] in S.tagDefs order; icon is a small
   // inline span (styles inline, so any tab can drop it after a name).
   tags: function (name) {
