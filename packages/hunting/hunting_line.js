@@ -93,13 +93,14 @@ client.loom.hooks.hunting.line = function (args) {
   // Interruptible abilities (Sentinel morph): a "pauses" row's first pattern
   // pauses every package that respects pauseTriggers, its second resumes them.
   // An optional third field is a command sent once paused (the Monk's "ok" to a
-  // Tekura grading).
+  // Tekura grading), an optional fourth one sent on resuming (sipping back on
+  // after a Runewarden's empowerment, #535).
   var huPs = huCls && huCls.pauses;
   if (huPs) {
     var huPl = String(args[1] || "");
     for (var huPi = 0; huPi < huPs.length; huPi++) {
       if (huPs[huPi][0].test(huPl)) { set_variable("pauseTriggers", "on"); HU.paused = true; if (huPs[huPi][2]) send_command(huPs[huPi][2]); }
-      else if (huPs[huPi][1] && huPs[huPi][1].test(huPl)) { set_variable("pauseTriggers", "off"); HU.paused = false; }
+      else if (huPs[huPi][1] && huPs[huPi][1].test(huPl)) { set_variable("pauseTriggers", "off"); HU.paused = false; if (huPs[huPi][3]) send_command(huPs[huPi][3]); }
     }
   }
 };

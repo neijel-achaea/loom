@@ -74,12 +74,18 @@ key follows however it was switched (typed, or dropped on its own).
 Abilities that break if anything is sent while they happen, such as a
 Sentinel's morph: `[/starts/, /finishes/]`. The first line sets
 `pauseTriggers` on, so other packages hold back; the second sets it off.
+When it can end more than one way (a Runewarden's empowerment completes or
+is ceased), the second pattern takes them all as alternatives.
 
 ```js
 pauses: [
   [/^You begin to morph/, /^You have finished morphing/]
 ]
 ```
+
+A third field is a command sent once paused (the Monk's `ok` to a grading),
+a fourth one a command sent on resuming. The Runewarden's empowerment turns
+sipping off and back on: `[/starts/, /ends/, "curing sipping off", "curing sipping on"]`.
 
 For a morph, the second pattern is optional: the `Morph:` change in
 charstats also ends the pause. A third field is a command sent once paused:
