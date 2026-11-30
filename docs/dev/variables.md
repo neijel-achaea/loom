@@ -519,7 +519,9 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `social_poll_every` | setting | 1.0 | seconds between polls |  |
 | `social_debug` | setting | 0.2 | debug notices | `wlDebug` |
 | `social_offline` | setting | 0.4 | offline section shown |  |
-| `social_sync_enemies` | setting | 1.0 | CITY ENEMIES replaces the enemies group |  |
+| `social_sync_enemies` | setting | 1.0 | CITY ENEMIES replaces the city's share of the enemies group |  |
+| `social_sync_house` | setting | 1.4 | HOUSE ENEMIES replaces the house's share of the enemies group |  |
+| `social_enemy_src` | data | 1.4 | where each enemy came from (`{ name: [city, house, manual] }`); absent when there are no enemies |  |
 | `social_colour_by` | setting | 0.5 | colour names by group or standing |  |
 | `social_seen` | data | 0.4 | when watched people were last seen |  |
 | `hlFamily` | legacy | 0.1 | old list, migrated into social_lists |  |
