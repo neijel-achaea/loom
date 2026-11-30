@@ -8,7 +8,7 @@
 //                ripple), a rule, one "Name:   description" line per option, a rule,
 //                "BOON CLAIM <boon name> ...", maybe "BOON REROLL ... (N remaining)."
 //   claim        "A fulgent eddy falls still." (no name: BOON CLAIMED is asked, quietly)
-//   ripple start countdown 5..0, one line naming the place, "GO!"
+//   ripple start countdown 5..1 (was ..0), one line naming the place, "GO!"
 //   WADE STATUS  "You wade N ripples deep into the tides of memory:" ... asked
 //                quietly after GO!, after kills and every RIPPLES POLL seconds
 //   run end      "The Mnemosyne relinquishes memory's grip upon you."
@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.4.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.4.1", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -87,7 +87,8 @@ R.places = [
   [/in defence of the Duchy/, "the Duchy"],
   [/secur\w+ the city streets/, "Arcadia"],
   [/minstrels of Tirfo Thuinn/, "Tirfo Thuinn"],
-  [/drowned pirates/, "the pirate ship"]
+  [/drowned pirates/, "the pirate ship"],
+  [/caves of Nuskuwe/, "Nuskuwe"]
 ];
 
 R.paused = function () { return get_variable("pauseTriggers") == "on"; };
@@ -436,9 +437,12 @@ R.line = function (raw) {
   }
   if (t === "The Mnemosyne relinquishes memory's grip upon you.") { R.endRun(); return false; }
   // The countdown, the place, GO!
-  if (/^[0-5]$/.test(t)) { R.count = t; R.intro = ""; return false; }
+  // The countdown used to end on "0"; since 2026-11-30 it ends on "1" and the
+  // place comes straight after. So: once a number is seen, the last non-empty
+  // line before GO! is the place (other lines between numbers are overwritten).
+  if (/^[0-5]$/.test(t)) { R.count = t; R.countAt = Date.now(); R.intro = ""; return false; }
   if (t === "GO!") { R.count = null; R.startRipple(); return false; }
-  if (R.count === "0") { R.intro = t; R.count = null; return false; }
+  if (R.count !== null && R.count !== undefined && t) { R.intro = t; return false; }
   return false;
 };
 // A WADE STATUS being read comes first: its lines are hidden only when it
@@ -459,7 +463,7 @@ R.line = function (raw) {
 R.prompt = function () {
   if (R.ccap && !R.ccap.on && Date.now() - R.ccap.at > 10000) R.claimDone();   // no answer: give up
   if (R.cap) R.statusDone();
-  if (R.count === "0") R.count = null;
+  if (R.count != null && Date.now() - (R.countAt || 0) > 15000) { R.count = null; R.intro = ""; }   // a countdown that never reached GO!
   var c = R.cur();
   var now = Date.now();
   if (c && R.poll > 0 && !R.cap && !R.ccap && !R.scr && now >= R.due && !R.paused() && !(R.run && R.run.leaving)) {
