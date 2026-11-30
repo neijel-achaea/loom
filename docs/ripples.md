@@ -3,7 +3,7 @@
 *The Mnemosyne's wades, ripple by ripple: places, boons, affixes and runs, in the Ripples tab.*
 
 <!-- loom:version ripples -->
-*This page describes ripples 0.4.0.*
+*This page describes ripples 0.4.1.*
 <!-- /loom:version -->
 
 ## What it is
