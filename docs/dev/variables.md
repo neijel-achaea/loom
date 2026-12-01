@@ -424,6 +424,7 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `ripples_runs` | data | 1.2 | finished runs, newest last (60 kept): ripples, boon screens, renown; class and race waded as (since ripples 0.5) |  |
 | `ripples_run` | data | 1.2 | the run under way, saved after each ripple, claim and status |  |
 | `ripples_codex` | data | 1.2 | every boon and affix seen, with what it does; the classes and races each boon was offered to, and every class and race waded as (since ripples 0.5) |  |
+| `ripples_who` | data | 1.2 | your class and race as Ripples keys them (Magi and Tsol'aa, joined by a bar; dragons are Dragon), kept as the game sends them only at login and on a change (since ripples 0.5.1) |  |
 
 ## room
 

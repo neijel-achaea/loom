@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.5.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.5.1", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -63,11 +63,12 @@ if (!R.codex) {
   R.codex = rpParse("ripples_codex") || {};
   if (!R.codex.boons || typeof R.codex.boons != "object") R.codex.boons = {};
   if (!R.codex.affixes || typeof R.codex.affixes != "object") R.codex.affixes = {};
-  // Every class and race you've waded as (0.5), for "only seen as X so far".
-  if (!R.codex.who || typeof R.codex.who != "object") R.codex.who = {};
-  if (!R.codex.who.c || typeof R.codex.who.c != "object") R.codex.who.c = {};
-  if (!R.codex.who.r || typeof R.codex.who.r != "object") R.codex.who.r = {};
 }
+// Every class and race you've waded as (0.5), for "only seen as X so far".
+// Outside the block above: a reimport keeps the codex already in memory.
+if (!R.codex.who || typeof R.codex.who != "object") R.codex.who = {};
+if (!R.codex.who.c || typeof R.codex.who.c != "object") R.codex.who.c = {};
+if (!R.codex.who.r || typeof R.codex.who.r != "object") R.codex.who.r = {};
 if (!R.names) R.names = rpParse("ripples_names") || {};
 if (R.poll === undefined) {
   var rpPoll = String(get_variable("ripples_poll") || "").trim().toLowerCase();
@@ -77,8 +78,13 @@ if (R.poll === undefined) {
 if (!R.view) R.view = "wade";
 if (!R.sort) R.sort = "taken";
 if (R.boonsAll === undefined) R.boonsAll = false;   // Boons view: yours (class and race now) or all
-if (R.cls === undefined) R.cls = "";                // from Char.Status, as Ripples keys it
-if (R.race === undefined) R.race = "";
+// From Char.Status, as Ripples keys it; saved, as the game sends them only at
+// login and on a change (a reimport would otherwise not know them).
+if (R.cls === undefined || R.race === undefined) {
+  var rpWho = String(get_variable("ripples_who") || "").split("|");
+  if (R.cls === undefined) R.cls = rpWho[0] || "";
+  if (R.race === undefined) R.race = rpWho[1] || "";
+}
 if (R.cap === undefined) R.cap = null;      // a WADE STATUS being read
 if (R.ccap === undefined) R.ccap = null;    // a BOON CLAIMED being read
 if (R.scr === undefined) R.scr = null;      // a boon screen being read
@@ -154,6 +160,7 @@ R.status = function (g) {
   if (!g || typeof g != "object") return;
   if (g["class"] !== undefined) R.cls = R.whoKey(g["class"]);
   if (g.race !== undefined) R.race = R.whoKey(g.race);
+  if (g["class"] !== undefined || g.race !== undefined) { try { set_variable("ripples_who", R.cls + "|" + R.race); } catch (e) {} }
   // A run started before the game said who you are takes the first answer.
   var r = R.run;
   if (r && (!r.cls || !r.race)) { R.stamp(r); R.save(); }
