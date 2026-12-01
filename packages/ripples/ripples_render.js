@@ -24,6 +24,8 @@ var MONO = "Consolas,'DejaVu Sans Mono',monospace";
 var RAR = { common: "#a9b4b0", uncommon: "#93cf8a", rare: "#7fb2d6", epic: "#c9a0dc", legendary: "#e2bd5a" };
 var TYPES = { cutting: "#de8a72", blunt: "#7fb2d6", magical: "#c9a0dc", psychic: "#e0b45a", fire: "#f0883e", cold: "#5bc0de", poison: "#93cf8a", unblockable: "#d8d8d8", raw: "#8c8c8c", electricity: "#f2d43d", asphyxiation: "#7f8fa6" };
 
+// A place you can click to rename (window.loomRipples.rename).
+function nameable(nm) { return '<span onclick="window.loomRipples&&window.loomRipples.rename(\'' + esc(nm).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + '\')" title="click to rename" style="cursor:pointer;border-bottom:1px dotted ' + EDGE + ';">' + esc(nm) + '</span>'; }
 function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function caps(t, c) { return '<div style="font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.12em;color:' + (c || DEEP) + ';font-size:11px;margin:0 0 3px;">' + t + '</div>'; }
 function row(l, v, c, tip) { return '<div style="display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted ' + RULE + ';padding:1px 0;"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span style="color:' + MUTED + ';white-space:nowrap;">' + l + '</span><span style="color:' + (c || TXT) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + v + '</span></div>'; }
@@ -115,7 +117,7 @@ if (R.view === "wade") {
     var shown = cur || last;
     html += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 0;"><div>';
     html += '<span style="font-family:' + SERIF + ';font-size:26px;color:' + ACC + ';">' + (shown ? "Ripple " + shown.n : "Entering") + '</span> ';
-    html += '<span style="font-family:' + SERIF + ';font-style:italic;color:' + MUTED + ';font-size:12px;">' + (shown ? esc(R.place(shown)) : "choose a boon") + (shown && !cur ? " &middot; cleared" : "") + '</span>' + (shown ? placeSurv(R.place(shown)) : "") + '</div>' + hearts(run.lives) + '</div>';
+    html += '<span style="font-family:' + SERIF + ';font-style:italic;color:' + MUTED + ';font-size:12px;">' + (shown ? nameable(R.place(shown)) : "choose a boon") + (shown && !cur ? " &middot; cleared" : "") + '</span>' + (shown ? placeSurv(R.place(shown)) : "") + '</div>' + hearts(run.lives) + '</div>';
     if (cur) {
       var bst = R.best();
       var pace = "";
@@ -220,7 +222,7 @@ if (R.view === "ripples") {
     for (var li = 0; li < lr.ripples.length; li++) {
       var c = lr.ripples[li], s2 = R.secs(c), tt = topTypes(c);
       var top = tt.list.length ? tt.list[0][0] + " " + pct(tt.list[0][1], tt.tot) + "%" : "-";
-      rows += '<tr>' + td(c.n, (c.lost ? DOWN : TXT)) + td(esc(R.place(c)) + (c.reroll ? " &#9733;" : ""), TXT, true, c.intro) + td(R.dur(s2 * 1000)) + td(c.kills) + td(R.k(perH(c.xp, s2)), GOLD) + td(R.k(perH(c.gold, s2))) + td(dps(tt.tot / s2, true)) + td(c.minPct === null || c.minPct === undefined ? "-" : c.minPct + "%", hpCol(c.minPct), false, c.minHp !== null && c.minHp !== undefined ? "lowest health " + R.n(c.minHp) : "") + td(R.fleesIn(c) || "-", R.fleesIn(c) ? AIM : MUTED) + td(esc(top), MUTED, true) + td(c.lvl === null ? "-" : "+" + c.lvl, MUTED) + td(esc((c.aff || []).join(", ") || "-"), MUTED, true) + '</tr>';
+      rows += '<tr>' + td(c.n, (c.lost ? DOWN : TXT)) + td(nameable(R.place(c)) + (c.reroll ? " &#9733;" : ""), TXT, true, c.intro || "no place line: click to name it") + td(R.dur(s2 * 1000)) + td(c.kills) + td(R.k(perH(c.xp, s2)), GOLD) + td(R.k(perH(c.gold, s2))) + td(dps(tt.tot / s2, true)) + td(c.minPct === null || c.minPct === undefined ? "-" : c.minPct + "%", hpCol(c.minPct), false, c.minHp !== null && c.minHp !== undefined ? "lowest health " + R.n(c.minHp) : "") + td(R.fleesIn(c) || "-", R.fleesIn(c) ? AIM : MUTED) + td(esc(top), MUTED, true) + td(c.lvl === null ? "-" : "+" + c.lvl, MUTED) + td(esc((c.aff || []).join(", ") || "-"), MUTED, true) + '</tr>';
     }
     html += section((lr === R.run ? "This run" : "Last run") + ", ripple by ripple", scroller("last", table(th("#") + th("place", true) + th("time") + th("kills") + th("xp/h") + th("gold/h") + th("in/s", false, "damage taken per second, coloured as the Stats tab colours it") + th("low", false, "lowest health in the ripple") + th("fled", false, "the basher's flees") + th("top dmg", true) + th("lvl", false, "denizen levels added") + th("affixes", true), rows)) + note("&#9733; boss ripple (it gave a reroll) &middot; hover a place for the game's line"), true);
   }
@@ -234,9 +236,9 @@ if (R.view === "ripples") {
   var pr = "";
   for (var pq = 0; pq < pk.length; pq++) {
     var pp = PL[pk[pq]], sp2 = pp.done ? pct(pp.ok, pp.done) : null;
-    pr += '<tr>' + td('<span onclick="window.loomRipples&&window.loomRipples.rename(\'' + esc(pk[pq]).replace(/'/g, "\\'") + '\')" style="cursor:pointer;border-bottom:1px dotted ' + EDGE + ';">' + esc(pk[pq]) + '</span>', TXT, true, "click to rename") + td(pp.lo === pp.hi ? pp.lo : pp.lo + "&ndash;" + pp.hi, MUTED) + td(pp.seen) + td(sp2 === null ? "-" : sp2 + "%", sp2 === null ? MUTED : survCol(sp2, pp.done)) + td(R.k(perH(pp.xp, pp.s)), GOLD) + '</tr>';
+    pr += '<tr>' + td(nameable(pk[pq]), TXT, true, "click to rename") + td(pp.lo === pp.hi ? pp.lo : pp.lo + "&ndash;" + pp.hi, MUTED) + td(pp.seen) + td(sp2 === null ? "-" : sp2 + "%", sp2 === null ? MUTED : survCol(sp2, pp.done)) + td(R.k(perH(pp.xp, pp.s)), GOLD) + '</tr>';
   }
-  if (pr) html += section("Places &middot; every run", scroller("places", table(th("place", true) + th("depths") + th("seen") + th("survived", false, "ripples finished without losing a life") + th("xp/h"), pr)) + note("Click a place to rename it, for every ripple there from now on (or RIPPLES NAME &lt;place&gt; = &lt;name&gt;)."));
+  if (pr) html += section("Places &middot; every run", scroller("places", table(th("place", true) + th("depths") + th("seen") + th("survived", false, "ripples finished without losing a life") + th("xp/h"), pr)) + note("Click a place to rename it, for every ripple there from now on (or RIPPLES NAME &lt;place&gt; = &lt;name&gt;). A ripple with no place line is \"unnamed\" with its depth and time: name it and it counts with that place."));
   // By depth: median minutes and damage per second
   var DP = {};
   for (var dq = 0; dq < allR.length; dq++) {

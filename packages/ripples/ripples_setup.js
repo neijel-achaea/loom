@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.5.1", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.5.2", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -116,7 +116,12 @@ R.place = function (rip) {
   var intro = rip.intro || "";
   if (R.names[intro]) return R.names[intro];
   for (var i = 0; i < R.places.length; i++) if (R.places[i][0].test(intro)) return R.places[i][1];
-  return intro ? intro.replace(/[.!]$/, "").slice(0, 32) : "ripple " + rip.n;
+  if (intro) return intro.replace(/[.!]$/, "").slice(0, 32);
+  // No place line (some ripples print none): a name of its own, set by
+  // clicking it or RIPPLES NAME, else one no other ripple shares.
+  if (rip.name) return rip.name;
+  var d = new Date(Number(rip.t0) || 0);
+  return "unnamed (R" + rip.n + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ")";
 };
 // Lines that can't be a ripple's place: QW's answer (social's own patterns
 // when it's loaded, else its "Plus another N" / "(M total)." last line).
@@ -627,14 +632,21 @@ R.left = function (c) {
 };
 // Renaming a place everywhere it shows: every place line now shown under
 // that name gets the new one, kept for the ripples to come.
+// Ripples with no place line carry the name themselves (c.name), so naming
+// one "Nuskuwe" counts it with Nuskuwe from then on.
 R.rename = function (from, to) {
-  var intros = {}, all = R.ripplesAll(true), n = 0;
-  for (var i = 0; i < all.length; i++) if (all[i].intro && R.place(all[i]).toLowerCase() === String(from).toLowerCase()) intros[all[i].intro] = 1;
+  var intros = {}, own = [], all = R.ripplesAll(true), n = 0;
+  from = String(from).toLowerCase();
+  for (var i = 0; i < all.length; i++) {
+    if (R.place(all[i]).toLowerCase() !== from) continue;
+    if (all[i].intro) intros[all[i].intro] = 1; else own.push(all[i]);
+  }
   for (var k in intros) if (intros.hasOwnProperty(k)) {
     if (to) R.names[k] = String(to).slice(0, 40); else delete R.names[k];
     n++;
   }
-  if (n) { try { set_variable("ripples_names", JSON.stringify(R.names)); } catch (e) {} R.draw(); }
+  for (var j = 0; j < own.length; j++) { if (to) own[j].name = String(to).slice(0, 40); else delete own[j].name; n++; }
+  if (n) { try { set_variable("ripples_names", JSON.stringify(R.names)); } catch (e) {} if (own.length) R.saveAll(); R.draw(); }
   return n;
 };
 

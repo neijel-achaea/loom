@@ -3,7 +3,7 @@
 *The Mnemosyne's wades, ripple by ripple: places, boons, affixes and runs, in the Ripples tab.*
 
 <!-- loom:version ripples -->
-*This page describes ripples 0.5.1.*
+*This page describes ripples 0.5.2.*
 <!-- /loom:version -->
 
 ## What it is
@@ -55,7 +55,7 @@ Only the answers themselves are hidden (the status from its first line to its la
 | **Create a UI tab named 'Ripples'. While you wade it asks WADE STATUS after GO!, after kills and every POLL seconds, and BOON CLAIMED after each claim, and hides only those answers. It sends nothing while Loom is paused.** | |
 <!-- /loom:commands -->
 
-`RIPPLES NAME the old monastery` names the place of the ripple you're in (or the last one); `RIPPLES NAME the fey lake = Fey Lake` renames any place as it's shown, and clicking a place in the Ripples view does the same. Names are kept by the line the game prints before `GO!`, so every later ripple there takes the name. The places met so far already have names. `RIPPLES TOOK Paean` fixes a claim it couldn't tell. `RIPPLES END` closes a run by hand, if the way out was missed.
+`RIPPLES NAME the old monastery` names the place of the ripple you're in (or the last one); `RIPPLES NAME the fey lake = Fey Lake` renames any place as it's shown, and clicking a place in the Ripples view does the same. Names are kept by the line the game prints before `GO!`, so every later ripple there takes the name. Some ripples print no such line: they show as "unnamed" with their depth and start time, and a name you give one (by clicking it in the Wade header, the run's ripples or Places, or `RIPPLES NAME` while you're in it) stays with that ripple alone. Name it after a place you know and it counts with that place from then on. The places met so far already have names. `RIPPLES TOOK Paean` fixes a claim it couldn't tell. `RIPPLES END` closes a run by hand, if the way out was missed.
 
 ## Setting it up
 
@@ -80,3 +80,4 @@ Ripples works on its own. Two of loom's links add to it, each on as soon as both
 - **A boon shows as "?".** The `BOON CLAIMED` table didn't show which option grew: `RIPPLES TOOK <boon>`, and please report the table.
 - **A run never ended.** `RIPPLES END` (or `RIPPLES END DIED`) closes it.
 - **A place shows as the game's line.** It's a place not met before: `RIPPLES NAME <name>`.
+- **A ripple shows as "unnamed (R2, 16:20)".** The game printed no place line for it (or it couldn't be told from other lines): click it, or `RIPPLES NAME <name>` while you're in it.
