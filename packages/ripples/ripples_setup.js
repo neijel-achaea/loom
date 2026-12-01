@@ -338,7 +338,9 @@ R.annotate = function (s) {
     else txt = "taken " + b.taken + " of " + b.offered + (b.reach !== null ? ", runs with it reached " + b.reach : "") + (held ? " (held: taking it again echoes it)" : "");
     lines.push("  " + nm + ": " + txt);
   }
-  if (lines.length) { R.say("these offers, from your past runs:", "cyan"); for (var j = 0; j < lines.length; j++) display_notice(lines[j], "cyan"); }
+  // Written after the screen's lines are done: notices from inside the line
+  // trigger came out upside down (each one went right under the game's line).
+  if (lines.length) setTimeout(function () { R.say("these offers, from your past runs:", "cyan"); for (var j = 0; j < lines.length; j++) display_notice(lines[j], "cyan"); }, 0);
   R.draw();
 };
 R.claimed = function () {
