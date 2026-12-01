@@ -75,7 +75,7 @@ if (rpA[0] === "" || rpA[0] === "status") {
   run_function("ripples_render", [], "ripples");
 } else if (rpA[0] === "debug") {
   var rpC = R.cur();
-  R.say("run=" + (R.run ? "open, " + R.run.ripples.length + " ripples, " + R.run.screens.length + " screens, lives " + R.run.lives : "none") + " cur=" + (rpC ? JSON.stringify(rpC) : "-") + " cap=" + (R.cap ? JSON.stringify(R.cap) : "-") + " ccap=" + (R.ccap ? R.ccap.text.length + " lines" : "-") + " scr=" + (R.scr ? JSON.stringify(R.scr) : "-") + " count=" + R.count + " poll=" + R.poll + " due in " + Math.round((R.due - Date.now()) / 1000) + "s runs=" + R.runs.length + " boons=" + Object.keys(R.codex.boons).length + " affixes=" + Object.keys(R.codex.affixes).length, "cyan");
+  R.say("who=" + (R.cls || "?") + "/" + (R.race || "?") + (R.run ? " run as " + (R.run.cls || "?") + "/" + (R.run.race || "?") : "") + " run=" + (R.run ? "open, " + R.run.ripples.length + " ripples, " + R.run.screens.length + " screens, lives " + R.run.lives : "none") + " cur=" + (rpC ? JSON.stringify(rpC) : "-") + " cap=" + (R.cap ? JSON.stringify(R.cap) : "-") + " ccap=" + (R.ccap ? R.ccap.rows.length + " rows" : "-") + " scr=" + (R.scr ? JSON.stringify(R.scr) : "-") + " count=" + R.count + " poll=" + R.poll + " due in " + Math.round((R.due - Date.now()) / 1000) + "s runs=" + R.runs.length + " boons=" + Object.keys(R.codex.boons).length + " affixes=" + Object.keys(R.codex.affixes).length, "cyan");
 } else {
   R.say("unknown command '" + rpA[0] + "'. RIPPLES HELP for commands.", "orange");
 }

@@ -279,7 +279,12 @@ if (R.view === "boons") {
     }
     html += '<div style="border:1px solid ' + EDGE + ';background:#111b1b;margin-top:7px;padding:5px 6px;">' + caps("On offer now", ACC) + off + '</div>';
   }
-  var names = Object.keys(BS).filter(function (n) { return n !== "Restoration"; });
+  var allNames = Object.keys(BS).filter(function (n) { return n !== "Restoration"; });
+  // Yours: boons that could be offered to the class and race you are now
+  // (dragons share one set). All: every boon met.
+  var who = [R.cls, R.race !== R.cls ? R.race : ""].filter(function (x) { return x; }).join(" ");
+  var mine = !R.boonsAll && who;
+  var names = mine ? allNames.filter(function (n) { return R.forYou(n); }) : allNames.slice();
   var S = R.sort;
   names.sort(function (a, b) {
     if (S === "az") return a < b ? -1 : 1;
@@ -290,18 +295,22 @@ if (R.view === "boons") {
   var SO = [["taken", "taken"], ["offered", "offered"], ["reach", "depth"], ["az", "a&ndash;z"]];
   var sl = '<div style="display:flex;gap:12px;margin-top:7px;font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.1em;font-size:11px;color:' + MUTED + ';"><span>sort:</span>';
   for (var so = 0; so < SO.length; so++) sl += '<span onclick="window.loomRipples&&window.loomRipples.sort(\'' + SO[so][0] + '\')" style="cursor:pointer;user-select:none;color:' + (S === SO[so][0] ? ACC : MUTED) + ';">' + SO[so][1] + '</span>';
+  sl += '<span style="margin-left:auto;">show:</span>';
+  var SW = [[false, who ? esc(who) : "yours"], [true, "all"]];
+  for (var sw = 0; sw < SW.length; sw++) sl += '<span onclick="window.loomRipples&&window.loomRipples.boonsAll(' + SW[sw][0] + ')" title="' + (SW[sw][0] ? "every boon met, whoever you were" : "boons that could be offered to your class and race now") + '" style="cursor:pointer;user-select:none;color:' + ((!!R.boonsAll === SW[sw][0]) ? ACC : MUTED) + ';">' + SW[sw][1] + '</span>';
   html += sl + '</div>';
-  if (!names.length) html += quiet("No boons offered yet: they're noted from each boon screen you see.");
+  if (!names.length) html += quiet(allNames.length ? "No boons met yet as " + esc(who) + ": the other " + allNames.length + " show under all." : "No boons offered yet: they're noted from each boon screen you see.");
   else {
     var br = "";
     for (var bi = 0; bi < names.length; bi++) {
       var bn = names[bi], b = BS[bn], cdx = R.codex.boons[bn] || {};
-      br += '<tr>' + td(esc(bn), b.taken ? TXT : MUTED, true, cdx.d) + td(cdx.r ? esc(cdx.r) : "", RAR[cdx.r] || MUTED, true) + td(b.offered) + td(b.taken) + td(b.offered - b.taken, MUTED) + td(b.reach === null ? "&ndash;" : b.reach, b.depths.length < 3 ? DIM : TXT, false, b.depths.length + " finished runs held it") + '</tr>';
+      var tie = R.tieOf(bn);
+      br += '<tr>' + td(esc(bn) + (tie ? ' <span style="color:' + DIM + ';font-size:10px;">' + esc(tie) + '</span>' : ''), b.taken ? TXT : MUTED, true, cdx.d) + td(cdx.r ? esc(cdx.r) : "", RAR[cdx.r] || MUTED, true) + td(b.offered) + td(b.taken) + td(b.offered - b.taken, MUTED) + td(b.reach === null ? "&ndash;" : b.reach, b.depths.length < 3 ? DIM : TXT, false, b.depths.length + " finished runs held it") + '</tr>';
     }
-    html += section("Every boon offered", scroller("boons", table(th("boon", true) + th("rarity", true, "from BOON CLAIMED, once you've held it") + th("offered") + th("taken") + th("passed") + th("reach", false, "median depth of finished runs that held it"), br)) + note("reach is greyed under 3 runs. It shows how far runs went, not what the boon did: early picks ride along in every run."), true);
+    html += section(mine ? "Boons for " + esc(who) : "Every boon offered", scroller("boons", table(th("boon", true) + th("rarity", true, "from BOON CLAIMED, once you've held it") + th("offered") + th("taken") + th("passed") + th("reach", false, "median depth of finished runs that held it"), br)) + note("reach is greyed under 3 runs. It shows how far runs went, not what the boon did: early picks ride along in every run." + (mine && allNames.length > names.length ? " " + (allNames.length - names.length) + " more for other classes or races under all." : "")), true);
     var takenOnce = 0;
     for (var tq = 0; tq < names.length; tq++) if (BS[names[tq]].taken) takenOnce++;
-    html += section("Codex", '<div style="display:flex;justify-content:space-between;color:' + MUTED + ';"><span>met <span style="color:' + TXT + ';">' + names.length + '</span> &middot; taken at least once <span style="color:' + TXT + ';">' + takenOnce + '</span></span></div>' + bar(pct(takenOnce, names.length), ACC, 6));
+    html += section("Codex", '<div style="display:flex;justify-content:space-between;color:' + MUTED + ';"><span>' + (mine ? esc(who) + ': ' : '') + 'met <span style="color:' + TXT + ';">' + names.length + '</span> &middot; taken at least once <span style="color:' + TXT + ';">' + takenOnce + '</span></span></div>' + bar(pct(takenOnce, names.length), ACC, 6));
   }
 }
 

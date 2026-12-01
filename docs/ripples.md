@@ -3,7 +3,7 @@
 *The Mnemosyne's wades, ripple by ripple: places, boons, affixes and runs, in the Ripples tab.*
 
 <!-- loom:version ripples -->
-*This page describes ripples 0.4.1.*
+*This page describes ripples 0.5.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -14,7 +14,7 @@ The **Ripples** tab has five views:
 
 - **Wade**, the run under way: the ripple and its place with how often you've survived ripples there (every run, greyed under 3), your lives, the objective and wave progress with a guess at the denizens left, the affixes (each with how often you've survived it), this ripple's and this run's time, kills, xp and gold an hour and damage taken, the damage by type at this place (what it dealt you in earlier ripples, every run, with this ripple's added as it comes, so you know what's coming), the boons you've claimed (the four rarest, then the most stacked, then the latest; hover the heading for the rest) beside your **close calls** (lowest health in this ripple and in the run, the basher's flees, lives lost), and each ripple's time against your best run. Experience lost to a death comes off the xp and xp an hour (hover them for how much), and a death makes the ripple's lowest health 0%.
 - **Ripples**: the run ripple by ripple (with the lowest health and the basher's flees in each); every place you've met (click one to rename it) (depths, how often you came out without losing a life, xp an hour); and a chart of time and damage taken by depth.
-- **Boons**: what's on offer now, with what each option did for you before; every boon offered, taken and passed, and the median depth of runs that held it; how much of the codex you've met.
+- **Boons**: what's on offer now, with what each option did for you before; every boon offered, taken and passed, and the median depth of runs that held it; how much of the codex you've met. The boons on offer depend on the class and race you wade as (every dragon shares one set, whatever its colour), so the list shows by default only the boons that could be offered to you now: ones met with your class and race, or with two or more classes (or races). **show: all** lists every boon. A boon met with only one class so far is tagged "Magi only so far" (a race tag, "Tsol'aa only so far", once two classes have met it): a guess from what you've seen, not read from the boon's text. Runs from before 0.5 don't know who you were, so their boons are never filtered out.
 - **Affixes**: each affix seen, from what depth, how often you survived it, and how that compares with every other ripple at the same depths, so a deep affix isn't blamed for the depth.
 - **Runs**: your deepest ripple, totals, renown and threads (from the message that comes a minute or so after you leave, credited to the last run), how far runs get (the share that reached each ripple), and the list of runs and how they ended.
 
