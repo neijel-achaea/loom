@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.4.1", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.5.0", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -38,6 +38,8 @@ function rpRun(r) {
   if (r.lives === undefined) r.lives = null;
   if (r.rerolls === undefined) r.rerolls = null;
   if (typeof r.threads != "number") r.threads = null;
+  if (typeof r.cls != "string") r.cls = "";      // class and race you waded as (0.5): "" before
+  if (typeof r.race != "string") r.race = "";
   r.ripples = r.ripples.filter(function (c) { return c && typeof c == "object" && !Array.isArray(c); });
   for (var i = 0; i < r.ripples.length; i++) {
     var c = r.ripples[i];
@@ -61,6 +63,10 @@ if (!R.codex) {
   R.codex = rpParse("ripples_codex") || {};
   if (!R.codex.boons || typeof R.codex.boons != "object") R.codex.boons = {};
   if (!R.codex.affixes || typeof R.codex.affixes != "object") R.codex.affixes = {};
+  // Every class and race you've waded as (0.5), for "only seen as X so far".
+  if (!R.codex.who || typeof R.codex.who != "object") R.codex.who = {};
+  if (!R.codex.who.c || typeof R.codex.who.c != "object") R.codex.who.c = {};
+  if (!R.codex.who.r || typeof R.codex.who.r != "object") R.codex.who.r = {};
 }
 if (!R.names) R.names = rpParse("ripples_names") || {};
 if (R.poll === undefined) {
@@ -70,6 +76,9 @@ if (R.poll === undefined) {
 }
 if (!R.view) R.view = "wade";
 if (!R.sort) R.sort = "taken";
+if (R.boonsAll === undefined) R.boonsAll = false;   // Boons view: yours (class and race now) or all
+if (R.cls === undefined) R.cls = "";                // from Char.Status, as Ripples keys it
+if (R.race === undefined) R.race = "";
 if (R.cap === undefined) R.cap = null;      // a WADE STATUS being read
 if (R.ccap === undefined) R.ccap = null;    // a BOON CLAIMED being read
 if (R.scr === undefined) R.scr = null;      // a boon screen being read
@@ -103,6 +112,14 @@ R.place = function (rip) {
   for (var i = 0; i < R.places.length; i++) if (R.places[i][0].test(intro)) return R.places[i][1];
   return intro ? intro.replace(/[.!]$/, "").slice(0, 32) : "ripple " + rip.n;
 };
+// Lines that can't be a ripple's place: QW's answer (social's own patterns
+// when it's loaded, else its "Plus another N" / "(M total)." last line).
+R.notPlace = function (t) {
+  var S = client.loom && client.loom.social;
+  if (S && S.capturing) return true;
+  if (S && S.reNames && S.reNames.test(t)) return true;
+  return /^Plus another \d+|\(\d+ total\)\.?\s*$/.test(t);
+};
 R.cur = function () {
   var r = R.run;
   if (!r || !r.ripples.length) return null;
@@ -123,11 +140,84 @@ R.draw = function () {
   R.drawT = setTimeout(function () { R.drawT = null; run_function("ripples_render", [], "ripples"); }, 60);
 };
 
+// ---- Class and race ---------------------------------------------------------
+// Boons on offer depend on the class and race you wade as (Ricardo,
+// 2026-12-01: as a Tsol'aa Magi he was offered Sapwise, Hot Springs, Wild
+// Magic). Every dragon shares one set, whatever its colour, so any class or
+// race with "dragon" in it is "Dragon".
+R.whoKey = function (v) {
+  v = String(v || "").trim();
+  if (/dragon/i.test(v)) return "Dragon";
+  return v ? v.charAt(0).toUpperCase() + v.slice(1) : "";
+};
+R.status = function (g) {
+  if (!g || typeof g != "object") return;
+  if (g["class"] !== undefined) R.cls = R.whoKey(g["class"]);
+  if (g.race !== undefined) R.race = R.whoKey(g.race);
+  // A run started before the game said who you are takes the first answer.
+  var r = R.run;
+  if (r && (!r.cls || !r.race)) { R.stamp(r); R.save(); }
+};
+R.stamp = function (r) {
+  if (!r.cls && R.cls) r.cls = R.cls;
+  if (!r.race && R.race) r.race = R.race;
+  if (r.cls) R.codex.who.c[r.cls] = 1;
+  if (r.race) R.codex.who.r[r.race] = 1;
+  // Boons already on this run's screens learn who saw them.
+  for (var i = 0; i < r.screens.length; i++) R.seenBy(r.screens[i].opts, r);
+};
+// The classes and races each boon has been offered to, kept in the codex
+// (runs are capped at 60; this isn't).
+R.seenBy = function (opts, r) {
+  if (!r || (!r.cls && !r.race)) return;
+  for (var i = 0; i < opts.length; i++) {
+    var cb = R.codex.boons[opts[i]] || (R.codex.boons[opts[i]] = {});
+    if (r.cls) { if (!cb.c || typeof cb.c != "object") cb.c = {}; cb.c[r.cls] = 1; }
+    if (r.race) { if (!cb.rc || typeof cb.rc != "object") cb.rc = {}; cb.rc[r.race] = 1; }
+  }
+};
+// Could this boon be offered to you now? Seen with your class, or with two or
+// more classes (so not tied to one); the same for race. A boon never seen
+// with a known class or race (runs from before 0.5) can't be ruled out.
+R.forYou = function (nm) {
+  if (nm === "Restoration") return true;
+  var cb = R.codex.boons[nm] || {};
+  function ok(set, now) {
+    var ks = set && typeof set == "object" ? Object.keys(set) : [];
+    return !ks.length || !now || ks.length >= 2 || set[now] === 1;
+  }
+  return ok(cb.c, R.cls) && ok(cb.rc, R.race);
+};
+// "Magi only so far" / "Tsol'aa only so far": seen with one class (race) and
+// you've waded as more than one. Empty when nothing sets it apart. A guess
+// from what you've met, never read from the boon's text.
+R.tieOf = function (nm) {
+  var cb = R.codex.boons[nm] || {}, out = [];
+  var cs = cb.c ? Object.keys(cb.c) : [], rs = cb.rc ? Object.keys(cb.rc) : [];
+  if (cs.length === 1 && Object.keys(R.codex.who.c).length >= 2) out.push(cs[0]);
+  // A race tag only once two classes have seen it: you're mostly one race,
+  // so every boon would carry it otherwise (Sapwise: Magi and Druid, Tsol'aa).
+  if (rs.length === 1 && cs.length >= 2 && Object.keys(R.codex.who.r).length >= 2) out.push(rs[0]);
+  return out.length ? out.join(" ") + " only so far" : "";
+};
+
+// On load: what the saved runs say about who saw which boon (the codex is
+// saved at a run's end; a run still going is in ripples_run).
+(function () {
+  var rs = R.runs.concat(R.run ? [R.run] : []);
+  for (var i = 0; i < rs.length; i++) {
+    if (rs[i].cls) R.codex.who.c[rs[i].cls] = 1;
+    if (rs[i].race) R.codex.who.r[rs[i].race] = 1;
+    for (var j = 0; j < rs[i].screens.length; j++) R.seenBy(rs[i].screens[j].opts, rs[i]);
+  }
+})();
+
 // ---- Runs and ripples ----------------------------------------------------
 R.startRun = function () {
   if (R.run) R.endRun("?");
   var now = Date.now();
-  R.run = { id: now, t0: now, t1: 0, end: "", lives: null, rerolls: null, renown: 0, threads: null, ripples: [], screens: [], held: [] };
+  R.run = { id: now, t0: now, t1: 0, end: "", lives: null, rerolls: null, renown: 0, threads: null, ripples: [], screens: [], held: [], cls: "", race: "" };
+  R.stamp(R.run);
   R.ready = 0;
   R.save();
   R.draw();
@@ -196,6 +286,7 @@ R.finishScreen = function (s) {
   }
   delete s.rule;
   r.screens.push(s);
+  R.seenBy(s.opts, r);
   R.save();
   R.annotate(s);
 };
@@ -437,12 +528,14 @@ R.line = function (raw) {
   }
   if (t === "The Mnemosyne relinquishes memory's grip upon you.") { R.endRun(); return false; }
   // The countdown, the place, GO!
-  // The countdown used to end on "0"; since 2026-11-30 it ends on "1" and the
-  // place comes straight after. So: once a number is seen, the last non-empty
-  // line before GO! is the place (other lines between numbers are overwritten).
+  // The countdown used to end on "0"; since 2026-11-30 it ends on "1", the
+  // place comes straight after (some ripples print none). Social's quiet QW
+  // poll can answer mid-countdown (hidden, but every trigger still sees it).
+  // So: the first non-empty line after the last number that isn't QW output
+  // is the place (lines between numbers are dropped by the next number).
   if (/^[0-5]$/.test(t)) { R.count = t; R.countAt = Date.now(); R.intro = ""; return false; }
   if (t === "GO!") { R.count = null; R.startRipple(); return false; }
-  if (R.count !== null && R.count !== undefined && t) { R.intro = t; return false; }
+  if (R.count !== null && R.count !== undefined && t && !R.intro && !R.notPlace(t)) { R.intro = t; return false; }
   return false;
 };
 // A WADE STATUS being read comes first: its lines are hidden only when it
@@ -655,6 +748,7 @@ window.loomRipples = {
     if (X.rename(from, to)) X.say(to ? from + " is now " + to + "." : from + " is back to its default name.", "lime");
   },
   sort: function (k) { var X = client.loom && client.loom.ripples; if (X) { X.sort = k; run_function("ripples_render", [], "ripples"); } },
+  boonsAll: function (v) { var X = client.loom && client.loom.ripples; if (X) { X.boonsAll = !!v; run_function("ripples_render", [], "ripples"); } },
   keep: function (el) { try { window.loomRipplesSx[el.getAttribute("data-rp-sx")] = el.scrollLeft; } catch (e) {} }
 };
 // Wide tables scroll sideways; a redraw puts each back where you left it.
