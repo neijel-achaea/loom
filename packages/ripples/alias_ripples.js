@@ -35,7 +35,12 @@ if (rpA[0] === "" || rpA[0] === "status") {
   // Names the place of the ripple you're in, or the last one.
   var rpSrc = R.run && R.run.ripples.length ? R.run : (R.runs.length ? R.runs[R.runs.length - 1] : null);
   var rpRip = rpSrc && rpSrc.ripples.length ? rpSrc.ripples[rpSrc.ripples.length - 1] : null;
-  if (!rpRip || !rpRip.intro) R.say("no ripple with a place line to name yet.", "orange");
+  if (!rpRip) R.say("no ripple to name yet.", "orange");
+  else if (!rpRip.intro) {
+    // No place line: the name goes on this ripple.
+    if (!rpRest) R.say("RIPPLES NAME <name>: names this ripple (now " + R.place(rpRip) + "; it had no place line).", "orange");
+    else { if (rpA[1] === "default") delete rpRip.name; else rpRip.name = rpRest.slice(0, 40); R.saveAll(); R.say("this ripple is " + R.place(rpRip) + ".", "lime"); run_function("ripples_render", [], "ripples"); }
+  }
   else if (!rpRest) R.say("RIPPLES NAME <name>: names \"" + rpRip.intro + "\" (now " + R.place(rpRip) + ").", "orange");
   else if (rpA[1] === "default") { delete R.names[rpRip.intro]; set_variable("ripples_names", JSON.stringify(R.names)); R.say("that place is " + R.place(rpRip) + " again.", "lime"); run_function("ripples_render", [], "ripples"); }
   else { R.names[rpRip.intro] = rpRest.slice(0, 40); set_variable("ripples_names", JSON.stringify(R.names)); R.say("that place is now " + R.names[rpRip.intro] + ".", "lime"); run_function("ripples_render", [], "ripples"); }

@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.5.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.5.2", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -63,11 +63,12 @@ if (!R.codex) {
   R.codex = rpParse("ripples_codex") || {};
   if (!R.codex.boons || typeof R.codex.boons != "object") R.codex.boons = {};
   if (!R.codex.affixes || typeof R.codex.affixes != "object") R.codex.affixes = {};
-  // Every class and race you've waded as (0.5), for "only seen as X so far".
-  if (!R.codex.who || typeof R.codex.who != "object") R.codex.who = {};
-  if (!R.codex.who.c || typeof R.codex.who.c != "object") R.codex.who.c = {};
-  if (!R.codex.who.r || typeof R.codex.who.r != "object") R.codex.who.r = {};
 }
+// Every class and race you've waded as (0.5), for "only seen as X so far".
+// Outside the block above: a reimport keeps the codex already in memory.
+if (!R.codex.who || typeof R.codex.who != "object") R.codex.who = {};
+if (!R.codex.who.c || typeof R.codex.who.c != "object") R.codex.who.c = {};
+if (!R.codex.who.r || typeof R.codex.who.r != "object") R.codex.who.r = {};
 if (!R.names) R.names = rpParse("ripples_names") || {};
 if (R.poll === undefined) {
   var rpPoll = String(get_variable("ripples_poll") || "").trim().toLowerCase();
@@ -77,8 +78,13 @@ if (R.poll === undefined) {
 if (!R.view) R.view = "wade";
 if (!R.sort) R.sort = "taken";
 if (R.boonsAll === undefined) R.boonsAll = false;   // Boons view: yours (class and race now) or all
-if (R.cls === undefined) R.cls = "";                // from Char.Status, as Ripples keys it
-if (R.race === undefined) R.race = "";
+// From Char.Status, as Ripples keys it; saved, as the game sends them only at
+// login and on a change (a reimport would otherwise not know them).
+if (R.cls === undefined || R.race === undefined) {
+  var rpWho = String(get_variable("ripples_who") || "").split("|");
+  if (R.cls === undefined) R.cls = rpWho[0] || "";
+  if (R.race === undefined) R.race = rpWho[1] || "";
+}
 if (R.cap === undefined) R.cap = null;      // a WADE STATUS being read
 if (R.ccap === undefined) R.ccap = null;    // a BOON CLAIMED being read
 if (R.scr === undefined) R.scr = null;      // a boon screen being read
@@ -110,7 +116,12 @@ R.place = function (rip) {
   var intro = rip.intro || "";
   if (R.names[intro]) return R.names[intro];
   for (var i = 0; i < R.places.length; i++) if (R.places[i][0].test(intro)) return R.places[i][1];
-  return intro ? intro.replace(/[.!]$/, "").slice(0, 32) : "ripple " + rip.n;
+  if (intro) return intro.replace(/[.!]$/, "").slice(0, 32);
+  // No place line (some ripples print none): a name of its own, set by
+  // clicking it or RIPPLES NAME, else one no other ripple shares.
+  if (rip.name) return rip.name;
+  var d = new Date(Number(rip.t0) || 0);
+  return "unnamed (R" + rip.n + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ")";
 };
 // Lines that can't be a ripple's place: QW's answer (social's own patterns
 // when it's loaded, else its "Plus another N" / "(M total)." last line).
@@ -154,6 +165,7 @@ R.status = function (g) {
   if (!g || typeof g != "object") return;
   if (g["class"] !== undefined) R.cls = R.whoKey(g["class"]);
   if (g.race !== undefined) R.race = R.whoKey(g.race);
+  if (g["class"] !== undefined || g.race !== undefined) { try { set_variable("ripples_who", R.cls + "|" + R.race); } catch (e) {} }
   // A run started before the game said who you are takes the first answer.
   var r = R.run;
   if (r && (!r.cls || !r.race)) { R.stamp(r); R.save(); }
@@ -331,7 +343,9 @@ R.annotate = function (s) {
     else txt = "taken " + b.taken + " of " + b.offered + (b.reach !== null ? ", runs with it reached " + b.reach : "") + (held ? " (held: taking it again echoes it)" : "");
     lines.push("  " + nm + ": " + txt);
   }
-  if (lines.length) { R.say("these offers, from your past runs:", "cyan"); for (var j = 0; j < lines.length; j++) display_notice(lines[j], "cyan"); }
+  // Written after the screen's lines are done: notices from inside the line
+  // trigger came out upside down (each one went right under the game's line).
+  if (lines.length) setTimeout(function () { R.say("these offers, from your past runs:", "cyan"); for (var j = 0; j < lines.length; j++) display_notice(lines[j], "cyan"); }, 0);
   R.draw();
 };
 R.claimed = function () {
@@ -618,14 +632,21 @@ R.left = function (c) {
 };
 // Renaming a place everywhere it shows: every place line now shown under
 // that name gets the new one, kept for the ripples to come.
+// Ripples with no place line carry the name themselves (c.name), so naming
+// one "Nuskuwe" counts it with Nuskuwe from then on.
 R.rename = function (from, to) {
-  var intros = {}, all = R.ripplesAll(true), n = 0;
-  for (var i = 0; i < all.length; i++) if (all[i].intro && R.place(all[i]).toLowerCase() === String(from).toLowerCase()) intros[all[i].intro] = 1;
+  var intros = {}, own = [], all = R.ripplesAll(true), n = 0;
+  from = String(from).toLowerCase();
+  for (var i = 0; i < all.length; i++) {
+    if (R.place(all[i]).toLowerCase() !== from) continue;
+    if (all[i].intro) intros[all[i].intro] = 1; else own.push(all[i]);
+  }
   for (var k in intros) if (intros.hasOwnProperty(k)) {
     if (to) R.names[k] = String(to).slice(0, 40); else delete R.names[k];
     n++;
   }
-  if (n) { try { set_variable("ripples_names", JSON.stringify(R.names)); } catch (e) {} R.draw(); }
+  for (var j = 0; j < own.length; j++) { if (to) own[j].name = String(to).slice(0, 40); else delete own[j].name; n++; }
+  if (n) { try { set_variable("ripples_names", JSON.stringify(R.names)); } catch (e) {} if (own.length) R.saveAll(); R.draw(); }
   return n;
 };
 
