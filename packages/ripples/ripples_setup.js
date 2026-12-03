@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.5.2", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.6.0", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -272,6 +272,10 @@ R.endRipple = function () {
   c.flees = R.fleesIn(c);
   c.t1 = Date.now();
   c.done = true;
+  // A new personal best for this place at this depth (Ricardo), in the main
+  // window as you clear it.
+  var pb = R.pb(R.place(c), c.n, c);
+  if (pb && R.secs(c) < pb.secs) R.say("personal best at " + R.place(c) + ", ripple " + c.n + ": " + R.dur(R.secs(c) * 1000) + " (was " + R.dur(pb.secs * 1000) + ").", "green");
   R.save();
   if (client.loom.notify) client.loom.notify("ripples");
 };
@@ -720,6 +724,29 @@ R.placeDmg = function (name, skip) {
     for (var k in c.dmg) if (c.dmg.hasOwnProperty(k)) out.dmg[k] = (out.dmg[k] || 0) + c.dmg[k];
   }
   return out;
+};
+// Personal bests (Ricardo): the same place at the same depth is the same race,
+// so a ripple's time is set against the fastest one cleared there before.
+// Only cleared ripples count (a boon screen ended them): leaving or dying
+// mid-ripple isn't a time. Lives lost on the way don't disqualify it.
+// R.pb(place, depth, skip) -> { secs, rip, tries } or null; R.pbs() ->
+// { place: { depth: { secs, rip, tries, times } } } for the Ripples view.
+R.pbs = function (skip) {
+  var all = R.ripplesAll(false), out = {};
+  for (var i = 0; i < all.length; i++) {
+    var c = all[i];
+    if (c === skip || !c.done || !c.t1) continue;
+    var p = out[R.place(c)] || (out[R.place(c)] = {});
+    var d = p[c.n] || (p[c.n] = { secs: 0, rip: null, tries: 0, times: [] });
+    var s = R.secs(c);
+    d.tries++; d.times.push(s);
+    if (!d.rip || s < d.secs) { d.secs = s; d.rip = c; }
+  }
+  return out;
+};
+R.pb = function (name, n, skip) {
+  var p = R.pbs(skip)[name];
+  return p && p[n] ? p[n] : null;
 };
 R.affixStats = function () {
   var all = R.ripplesAll(false), byDepth = {}, out = {};

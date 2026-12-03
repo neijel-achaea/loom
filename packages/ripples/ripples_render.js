@@ -119,17 +119,13 @@ if (R.view === "wade") {
     html += '<span style="font-family:' + SERIF + ';font-size:26px;color:' + ACC + ';">' + (shown ? "Ripple " + shown.n : "Entering") + '</span> ';
     html += '<span style="font-family:' + SERIF + ';font-style:italic;color:' + MUTED + ';font-size:12px;">' + (shown ? nameable(R.place(shown)) : "choose a boon") + (shown && !cur ? " &middot; cleared" : "") + '</span>' + (shown ? placeSurv(R.place(shown)) : "") + '</div>' + hearts(run.lives) + '</div>';
     if (cur) {
-      var bst = R.best();
-      var pace = "";
-      if (bst && bst.run !== run) {
-        var mine = 0, theirs = 0, ok = true;
-        for (var pi = 0; pi < run.ripples.length; pi++) {
-          var bx = null;
-          for (var pj = 0; pj < bst.run.ripples.length; pj++) if (bst.run.ripples[pj].n === run.ripples[pi].n) bx = bst.run.ripples[pj];
-          if (!bx) { ok = false; break; }
-          mine += R.secs(run.ripples[pi]); theirs += R.secs(bx);
-        }
-        if (ok) { var dd = Math.round(mine - theirs); pace = 'best pace <span style="color:' + (dd > 0 ? DOWN : UP) + ';">' + (dd > 0 ? "+" : "-") + R.dur(Math.abs(dd) * 1000) + '</span>'; }
+      // Against your best here, at this depth (Ricardo): the time left to
+      // beat it, or how far over it you are.
+      var cpb = R.pb(R.place(cur), cur.n, cur), pace;
+      if (!cpb) pace = '<span style="color:' + ACC + ';" title="no ripple cleared at this place and depth before: this one sets the time">first time here at R' + cur.n + '</span>';
+      else {
+        var togo = Math.round(cpb.secs - R.secs(cur));
+        pace = '<span title="your fastest clear here at ripple ' + cur.n + ', ' + new Date(cpb.rip.t0).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + ' (' + cpb.tries + ' cleared)">PB ' + R.dur(cpb.secs * 1000) + '</span> &middot; ' + (togo > 0 ? '<span style="color:' + UP + ';">' + R.dur(togo * 1000) + ' to beat it</span>' : '<span style="color:' + DOWN + ';">+' + R.dur(-togo * 1000) + ' over</span>');
       }
       html += '<div style="display:flex;justify-content:space-between;color:' + MUTED + ';gap:8px;"><span>objective: <span style="color:' + TXT + ';">' + (cur.obj ? esc(cur.obj) : "&hellip;") + '</span></span><span style="white-space:nowrap;">' + pace + '</span></div>';
       html += bar(cur.wave || 0, ACC, 6);
@@ -195,20 +191,26 @@ if (R.view === "wade") {
       row("flees", fl ? (shown ? R.fleesIn(shown) : 0) + ' <span style="color:' + MUTED + ';">/ ' + rt.flees + ' run</span>' : '<span style="color:' + DIM + ';">no basher</span>', TXT, fl ? "the basher's flees, this ripple / this run" : "counted when the basher (and loom) are installed") +
       row("lives lost", (shown ? shown.lost || 0 : 0) + ' <span style="color:' + MUTED + ';">/ ' + rt.lost + ' run</span>', rt.lost ? DOWN : TXT);
     html += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">' + box(caps(heldHead) + (held || quiet("None yet."))) + box(caps("Close calls") + close) + '</div>';
-    // Splits against the best run
-    var best = R.best();
+    // Splits, each ripple against your personal best at that place and depth
+    // (Ricardo: the best run's ripples were other places, so the deltas meant
+    // little). Gold: a new personal best.
     if (run.ripples.length) {
       var cells = "", maxS = 1;
       for (var mi = 0; mi < run.ripples.length; mi++) maxS = Math.max(maxS, R.secs(run.ripples[mi]));
       for (var ci = 0; ci < run.ripples.length; ci++) {
         var rp = run.ripples[ci], s1 = R.secs(rp), hb = Math.max(3, Math.round(s1 / maxS * 18));
-        var bm = null;
-        if (best && best.run !== run) for (var bj = 0; bj < best.run.ripples.length; bj++) if (best.run.ripples[bj].n === rp.n) bm = best.run.ripples[bj];
-        var dlt = bm && rp.t1 ? Math.round(s1 - R.secs(bm)) : null;
+        var bm = R.pb(R.place(rp), rp.n, rp);
+        var dlt = bm && rp.t1 ? Math.round(s1 - bm.secs) : null;
         var colr = !rp.t1 ? ACC : (rp.lost ? DOWN : "#2c4a46");
-        cells += '<div style="flex:1 1 0;min-width:30px;text-align:center;" title="' + esc(R.place(rp)) + '"><div style="height:18px;display:flex;align-items:flex-end;"><div style="width:100%;height:' + hb + 'px;background:' + colr + ';"></div></div>' + R.dur(s1 * 1000) + '<br><span style="color:' + (dlt === null ? MUTED : (dlt > 0 ? DOWN : UP)) + ';">' + (!rp.t1 ? "live" : (dlt === null ? "R" + rp.n : (dlt > 0 ? "+" : "-") + R.dur(Math.abs(dlt) * 1000))) + '</span></div>';
+        var lab, lc, tip2 = R.place(rp) + ", ripple " + rp.n;
+        if (!rp.t1) { lab = "live"; lc = MUTED; }
+        else if (!rp.done) { lab = "&ndash;"; lc = MUTED; tip2 += ": not cleared, no time"; }
+        else if (!bm) { lab = "first"; lc = ACC; tip2 += ": first clear here at this depth"; }
+        else if (dlt < 0) { lab = "-" + R.dur(-dlt * 1000); lc = GOLD; tip2 += ": new personal best (was " + R.dur(bm.secs * 1000) + ")"; }
+        else { lab = "+" + R.dur(dlt * 1000); lc = DOWN; tip2 += ": personal best " + R.dur(bm.secs * 1000); }
+        cells += '<div style="flex:1 1 0;min-width:30px;text-align:center;" title="' + esc(tip2) + '"><div style="height:18px;display:flex;align-items:flex-end;"><div style="width:100%;height:' + hb + 'px;background:' + colr + ';"></div></div>' + R.dur(s1 * 1000) + '<br><span style="color:' + lc + ';">' + lab + '</span></div>';
       }
-      html += section("Splits &middot; this run" + (best && best.run !== run ? " vs your best" : ""), '<div style="display:flex;gap:3px;">' + cells + '</div>' + note("one bar per ripple; orange: a life lost there"));
+      html += section("Splits &middot; this run vs your bests", '<div style="display:flex;gap:3px;">' + cells + '</div>' + note('each ripple against your fastest clear at that place and depth; <span style="color:' + GOLD + ';">gold</span>: a new best; orange bar: a life lost there'));
     }
   }
 }
@@ -239,6 +241,29 @@ if (R.view === "ripples") {
     pr += '<tr>' + td(nameable(pk[pq]), TXT, true, "click to rename") + td(pp.lo === pp.hi ? pp.lo : pp.lo + "&ndash;" + pp.hi, MUTED) + td(pp.seen) + td(sp2 === null ? "-" : sp2 + "%", sp2 === null ? MUTED : survCol(sp2, pp.done)) + td(R.k(perH(pp.xp, pp.s)), GOLD) + '</tr>';
   }
   if (pr) html += section("Places &middot; every run", scroller("places", table(th("place", true) + th("depths") + th("seen") + th("survived", false, "ripples finished without losing a life") + th("xp/h"), pr)) + note("Click a place to rename it, for every ripple there from now on (or RIPPLES NAME &lt;place&gt; = &lt;name&gt;). A ripple with no place line is \"unnamed\" with its depth and time: name it and it counts with that place."));
+  // Personal bests, place by depth (Ricardo): the time to beat when a place
+  // comes up again at that depth. Gold: set in the run shown above.
+  var PB = R.pbs(), pbPl = Object.keys(PB), pbD = [];
+  for (var pa = 0; pa < pbPl.length; pa++) for (var pdk in PB[pbPl[pa]]) if (PB[pbPl[pa]].hasOwnProperty(pdk) && pbD.indexOf(Number(pdk)) < 0) pbD.push(Number(pdk));
+  if (pbPl.length) {
+    pbD.sort(function (a, b) { return a - b; });
+    var lowOf = function (nm) { var m = 999; for (var x in PB[nm]) if (PB[nm].hasOwnProperty(x)) m = Math.min(m, Number(x)); return m; };
+    pbPl.sort(function (a, b) { return lowOf(a) - lowOf(b) || (a < b ? -1 : 1); });
+    var pbh = th("place", true);
+    for (var ph = 0; ph < pbD.length; ph++) pbh += th("R" + pbD[ph]);
+    var pbr = "";
+    for (var pw = 0; pw < pbPl.length; pw++) {
+      var pnm = pbPl[pw], line = td(nameable(pnm), TXT, true, "click to rename");
+      for (var pc = 0; pc < pbD.length; pc++) {
+        var cell = PB[pnm][pbD[pc]];
+        if (!cell) { line += td("&middot;", DIM); continue; }
+        var fresh = lr && lr.ripples.indexOf(cell.rip) >= 0;
+        line += td(R.dur(cell.secs * 1000), fresh ? GOLD : TXT, false, pnm + ", ripple " + pbD[pc] + ": best " + R.dur(cell.secs * 1000) + " on " + new Date(cell.rip.t0).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + (cell.tries > 1 ? ", median " + R.dur(R.median(cell.times) * 1000) + " over " + cell.tries + " clears" : ", cleared once") + (fresh ? " (set in the " + (lr === R.run ? "run under way" : "last run") + ")" : ""));
+      }
+      pbr += '<tr>' + line + '</tr>';
+    }
+    html += section("Personal bests &middot; place by depth", scroller("pbs", table(pbh, pbr)) + note('your fastest clear of each place at each depth; <span style="color:' + GOLD + ';">gold</span>: set in the ' + (lr === R.run ? "run under way" : "last run") + '. Ripples you left or died in don\'t count; hover a time for the date and your median there.'));
+  }
   // By depth: median minutes and damage per second
   var DP = {};
   for (var dq = 0; dq < allR.length; dq++) {
