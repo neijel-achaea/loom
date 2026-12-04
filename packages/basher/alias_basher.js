@@ -58,6 +58,15 @@ if (bsSub === "" || bsSub === "status") {
   } else {
     display_notice("[basher] raze " + String(get_variable("basher_raze")).toUpperCase() + (bsRz ? " with " + bsRz.name + (bsRz.cost ? " (" + bsRz.cost + " rage)" : "") : " (no raze key for this class)") + ". BASHER RAZE ON|OFF.", "cyan");
   }
+} else if (bsSub === "heal") {
+  var bsHl = bsW[1];
+  var bsHt = "DRAGONHEAL in dragonform when cracked ribs or a skull fracture outlast your curing by " + Math.round(B.healAfterMs / 1000) + "s, with at least " + Math.round(B.healMinMana * 100) + "% mana";
+  if (bsHl === "on" || bsHl === "off") {
+    set_variable("basher_heal", bsHl);
+    display_notice("[basher] heal " + bsHl.toUpperCase() + (bsHl === "on" ? ": " + bsHt + "." : ": no DRAGONHEAL from the basher; your F11 still works."), "lime");
+  } else {
+    display_notice("[basher] heal " + String(get_variable("basher_heal")).toUpperCase() + ": " + bsHt + ". BASHER HEAL ON|OFF.", "cyan");
+  }
 } else if (bsSub === "interrupt" || bsSub === "interruptions") {
   var bsI = bsW[1];
   if (bsI === "on" || bsI === "off") {
@@ -85,6 +94,7 @@ if (bsSub === "" || bsSub === "status") {
     + " misses=" + B.misses + " fleeing=" + (B.fleeing ? JSON.stringify(B.fleeing) : "none") + " pause=" + (get_variable("pauseTriggers") === "on" ? "on" : "off"), "cyan");
   display_notice("[basher] area=" + (B.area || "?") + " room=" + (B.roomNum || "?") + (B.roomKnown ? "" : " (unknown)") + " players=" + bsN(B.players || {})
     + " shields=" + bsN(B.shields) + " affs=" + JSON.stringify(B.affs) + " rageSent=" + (B.rageSent ? JSON.stringify(B.rageSent) : "none")
+    + " fracs=" + JSON.stringify(B.fracs || {}) + " healAt=" + (B.healAt ? Math.round((Date.now() - B.healAt) / 1000) + "s ago" : "never")
     + " razeAt=" + (B.razeAt ? Math.round((Date.now() - B.razeAt) / 1000) + "s ago" : "never") + " game=" + (B.game ? B.game.id + " " + B.game.name : "none") + " autoTop='" + (B.autoTop || "") + "'", "cyan");
 } else {
   display_notice("[basher] unknown command '" + bsW.join(" ") + "'. BASHER HELP for commands.", "orange");

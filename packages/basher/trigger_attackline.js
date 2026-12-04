@@ -7,6 +7,9 @@ var B = client.loom && client.loom.basher;
 if (B && B.on) {
   var bsLine = String(args[1] || "");
   if (bsLine === B.TRIUMPH) B.triumphAt = Date.now();
+  // DRAGONHEAL's cooldown, whoever sent it (F11 too), and its end.
+  if (bsLine === B.HEALLINE) B.healAt = Date.now();
+  else if (bsLine === B.HEALREADY) B.healAt = 0;
   B.armLine(bsLine);
   // Stunned or knocked down (Ricardo's log 2026-10-28): the attack never went
   // out, so it isn't a miss; it goes again on the next recovery.
