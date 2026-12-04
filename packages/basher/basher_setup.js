@@ -9,7 +9,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.basher) client.loom.basher = {};
-client.loom.registry.basher = { version: "1.4.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
+client.loom.registry.basher = { version: "1.5.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
 var B = client.loom.basher;
 
 // Wimpy (#121, Ricardo): during a run, flee one room back the way you came
@@ -91,6 +91,7 @@ B.rageSent = B.rageSent || null;   // { name, at }: a rage ability sent, not yet
 if (!get_variable("basher_rage")) set_variable("basher_rage", "on");
 // Raze shielded targets (#125) on by default; BASHER RAZE OFF waits for fades.
 if (!get_variable("basher_raze")) set_variable("basher_raze", "on");
+if (!get_variable("basher_heal")) set_variable("basher_heal", "on");
 // Interruptions (#278, Ricardo): one switch for all three (a player arriving,
 // a tell, ct naming you), remembered across loads (basher_interrupt). Enemies
 // keep their own switch: LOOM LINK social-basher.
@@ -145,6 +146,34 @@ B.boundBy = function () {
   for (var k in B.bindings) { if (B.bindings.hasOwnProperty(k)) return k; }
   return "";
 };
+// DRAGONHEAL on lingering fractures (Ricardo, 2026-12-04). Cracked ribs and
+// skull fractures keep making new afflictions while you carry them (his
+// Murai assassin logs: the stinging came back every 2-4s and deafness was
+// stripped until the ribs were cured), and they're cured by applying health,
+// which loses to sipping health or mana. Conservative first version: a
+// dragon on the basher sends DRAGONHEAL only once one of them has lasted
+// healAfterMs, with balance, equilibrium and healMinMana of your mana, at
+// most once per healCdMs. It costs 1500 mana and equilibrium, and in that
+// log cleared three afflictions, not all of them. BASHER HEAL ON|OFF.
+// GMCP's names, matched as a prefix in case a stack count follows.
+B.healAffs = /^(crackedribs|skullfractures)\b/;
+if (!B.fracs) B.fracs = {};        // { crackedribs: first seen at }
+B.healAfterMs = 6000;              // a fracture held this long gets a DRAGONHEAL
+B.healCdMs = 21000;                // the purge's own cooldown (20s seen) and a little
+B.healMinMana = 0.5;               // of max mana, before it goes out
+B.healAt = B.healAt || 0;          // the last DRAGONHEAL (yours or the basher's)
+B.HEALLINE = "You let out a great keening, and cast the impurities from your form.";
+B.HEALREADY = "You may purge your great form of afflictions once again.";
+// The fracture to heal now, or "".
+B.healDue = function () {
+  if (get_variable("basher_heal") == "off" || !B.dragon()) return "";
+  var now = Date.now();
+  if (now - B.healAt < B.healCdMs) return "";
+  if (!B.maxmp || B.mp < B.maxmp * B.healMinMana) return "";
+  for (var k in B.fracs) { if (B.fracs.hasOwnProperty(k) && now - B.fracs[k] >= B.healAfterMs) return k; }
+  return "";
+};
+
 // Your arms, from the game's lines (Ricardo's wade log, 2026-11-15): GUT
 // needs both whole ("You cannot do that because both of your arms must be
 // whole and unbound."), so in AUTO dragon mode a broken or damaged arm
@@ -781,6 +810,16 @@ B.tick = function () {
     if (get_variable("debug") == "on") display_notice("[debug][basher] diagnose", "cyan");
   }
   if (B.fleeing) { B.fleeTick(); return; }
+  // A fracture that has outlasted the curing (B.healDue): DRAGONHEAL, primed
+  // or running, and nothing else this recovery (it takes equilibrium). Not
+  // in the breath of a DIAGNOSE, and never ahead of wimpy's flight.
+  var heal = (B.bal && B.eq && get_variable("pauseTriggers") != "on" && Date.now() - B.diagAt > 1000 && !(B.run && B.wimpy())) ? B.healDue() : "";
+  if (heal) {
+    send_command("dragonheal", 1);
+    B.healAt = Date.now();
+    display_notice("[basher] DRAGONHEAL: " + heal + " for " + Math.round((Date.now() - B.fracs[heal]) / 1000) + "s.", "cyan");
+    return;
+  }
   if (!B.run) { B.autoTarget(); return; }
   // Wimpy: health or mana too low, leave the room (before anything else).
   var wimp = B.wimpy();

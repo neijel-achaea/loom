@@ -3,7 +3,7 @@
 *An attended basher: you start each fight, it keeps attacking on balance and equilibrium, fires battlerage, breaks shields and steps back when you're hurt.*
 
 <!-- loom:version basher -->
-*This page describes basher 1.4.0.*
+*This page describes basher 1.5.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -20,7 +20,7 @@ It is **attended by design**:
 - It stands down when someone turns up: another player arriving, a tell to you, or your city channel naming you makes the fight in progress the last one. `BASHER INTERRUPT OFF` turns that off (remembered across loads); enemies still count while the `social-basher` link is on.
 - It always loads switched off, and `BASHER STOP` stops it at once.
 
-Along the way it fires battlerage on its own clock, razes a shielded target, asks for a `DIAGNOSE` when a venom confuses you, snaps a dragon free of bindings with `DRAGONFLEX`, and keeps a kill order for each area in the **Basher** tab.
+Along the way it fires battlerage on its own clock, razes a shielded target, asks for a `DIAGNOSE` when a venom confuses you, snaps a dragon free of bindings with `DRAGONFLEX`, purges lingering fractures with `DRAGONHEAL`, and keeps a kill order for each area in the **Basher** tab.
 
 **Basher needs the [hunting](hunting.md) package**: it uses hunting's class data for your main attack, battlerage and shieldbreak, and sends nothing without it.
 
@@ -40,6 +40,7 @@ Along the way it fires battlerage on its own clock, razes a shielded target, ask
 | `BASHER WIMPY DIR <direction\|OFF>` | where to flee when the way back isn't known |
 | `BASHER RAZE [ON\|OFF]` | raze a shielded target with your class's shieldbreak (default ON); no word: show it |
 | `BASHER RAGE [ON\|OFF]` | battlerage during a run (default ON), in the class's order; no word: show it |
+| `BASHER HEAL [ON\|OFF]` | dragons: DRAGONHEAL when cracked ribs or a skull fracture last 6s, with half your mana or more (default ON); no word: show it |
 | `BASHER INTERRUPT [ON\|OFF]` | players arriving, tells and your city channel end the run after this fight (default ON, remembered); no word: show it |
 | `BASHER DEBUG` | internal state: the run, its target and why, the room |
 | **The Basher tab (create a custom tab named Basher) keeps a kill order per area: new mob types join ignored; ACTIVE ones are targeted by priority, then room order. While primed the basher sets your target to the top one whenever that changes; in a run it takes the next after each kill and ends when none are left. With no active types in an area it follows your own target as before.** | |
@@ -97,6 +98,8 @@ Some classes have no shieldbreak key yet: Alchemist (Caustic), Runewarden (Fragm
 ### Venom confusion
 
 While the basher is on, "You are confused as to the effects of the venom." sends `DIAGNOSE` on the next recovery, once per confusion, so your curing can see what to cure. With [self](self.md) installed, only self's notice shows ("a venom's effects are unknown"); the basher sends the `DIAGNOSE` all the same.
+
+In dragonform, cracked ribs or a skull fracture that your curing hasn't cured within 6 seconds send `DRAGONHEAL` on the next recovery (`BASHER HEAL`, on by default). Both keep making new afflictions while you carry them, and their cure (applying health to the torso or head) loses to sipping health or mana, so they can linger. To keep it conservative, it goes out only with half your mana or more, at most once every 21 seconds, and never while paused. `DRAGONHEAL` costs equilibrium and 1500 mana and clears a few afflictions, not all of them. Your own F11 counts toward the wait. A server-side curing scenario that runs `PRIOAFF` on these fractures (`CURING SCENARIO`) helps first; this is the backstop.
 
 In dragonform, being entangled, webbed or bound sends `DRAGONFLEX` on the next recovery, before anything else (fleeing included): it frees you at once, where the curing's `WRITHE` takes a while. If two don't free you, the basher says so and leaves the binding to your curing.
 

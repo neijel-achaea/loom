@@ -11,7 +11,7 @@ client.loom.hooks.basher.gmcp = function (args) {
   // of room's): balance, equilibrium, health and mana from Char.Vitals; the
   // room and its exits from Room.Info; mobs and items here from Char.Items;
   // players here from Room.Players; a dragon's breath from Char.Defences;
-  // your own bindings from Char.Afflictions.
+  // your own bindings and fractures from Char.Afflictions.
   if (!client.loom || !client.loom.basher) run_function("basher_setup", [], "basher");
   var B = client.loom.basher;
   var bsM = args.gmcp_method;
@@ -130,6 +130,18 @@ client.loom.hooks.basher.gmcp = function (args) {
     } else {
       var bsX = [].concat(bsA);
       for (var bsG = 0; bsG < bsX.length; bsG++) delete B.bindings[String(typeof bsX[bsG] === "object" ? bsX[bsG].name : bsX[bsG]).toLowerCase()];
+    }
+    // Fractures for DRAGONHEAL (B.healAffs): when each was first seen.
+    var bsHf = function (n) { var hm = B.healAffs.exec(String(n || "").toLowerCase()); return hm ? hm[1] : ""; };
+    if (bsM === "Char.Afflictions.List") {
+      var bsHo = B.fracs; B.fracs = {};
+      for (var bsH = 0; bsH < bsA.length; bsH++) { var bsHn = bsHf(bsA[bsH].name); if (bsHn) B.fracs[bsHn] = bsHo[bsHn] || Date.now(); }
+    } else if (bsM === "Char.Afflictions.Add") {
+      var bsHa = bsHf(bsA.name);
+      if (bsHa && !B.fracs[bsHa]) B.fracs[bsHa] = Date.now();
+    } else {
+      var bsHr = [].concat(bsA);
+      for (var bsHi = 0; bsHi < bsHr.length; bsHi++) { var bsHx = bsHf(typeof bsHr[bsHi] === "object" ? bsHr[bsHi].name : bsHr[bsHi]); if (bsHx) delete B.fracs[bsHx]; }
     }
     // Free again: the next binding gets its own tries.
     if (!B.boundBy()) { B.flexTries = 0; B.flexAt = 0; }

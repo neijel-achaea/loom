@@ -13,6 +13,7 @@ var hlRows = [
   ["BASHER WIMPY DIR <direction|OFF>", "where to flee when the way back isn't known"],
   ["BASHER RAZE [ON|OFF]", "raze a shielded target with your class's shieldbreak (default ON); no word: show it"],
   ["BASHER RAGE [ON|OFF]", "battlerage during a run (default ON), in the class's order; no word: show it"],
+  ["BASHER HEAL [ON|OFF]", "dragons: DRAGONHEAL when cracked ribs or a skull fracture last 6s, with half your mana or more (default ON); no word: show it"],
   ["BASHER INTERRUPT [ON|OFF]", "players arriving, tells and your city channel end the run after this fight (default ON, remembered); no word: show it"],
   ["BASHER DEBUG", "internal state: the run, its target and why, the room"],
   ["The Basher tab (create a custom tab named Basher) keeps a kill order per area: new mob types join ignored; ACTIVE ones are targeted by priority, then room order. While primed the basher sets your target to the top one whenever that changes; in a run it takes the next after each kill and ends when none are left. With no active types in an area it follows your own target as before."],
