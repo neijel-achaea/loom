@@ -3,7 +3,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.hunting) client.loom.hunting = {};
-client.loom.registry.hunting = { version: "1.4.3", keyword: "HUNTING", desc: "{{description}}" };
+client.loom.registry.hunting = { version: "1.4.4", keyword: "HUNTING", desc: "{{description}}" };
 
 var HU = client.loom.hunting;
 
@@ -51,7 +51,11 @@ if (typeof HU.pkKeys != "object" || Array.isArray(HU.pkKeys)) HU.pkKeys = {};
 // crack.") and skull fractures went through, so only the damage line counts.
 // The limb being parried is tracked from the game's confirmation, not from the
 // defence list (#486: switching leaves the old one in GMCP).
-HU.LIMBS = { "head": "head", "torso": "torso", "left arm": "leftarm", "right arm": "rightarm", "left leg": "leftleg", "right leg": "rightleg" };
+// CLAWPARRY wants the limb as the game writes it, with the space (Ricardo's
+// log 2026-12-04: "clawparry rightarm" got "That is not a valid body part to
+// parry. Choose from head, torso, left arm, right arm, left leg, right leg and
+// nothing."), so each limb maps to itself.
+HU.LIMBS = { "head": "head", "torso": "torso", "left arm": "left arm", "right arm": "right arm", "left leg": "left leg", "right leg": "right leg" };
 if (HU.parryLimb === undefined) HU.parryLimb = "";  // the limb the game says you parry ("left leg"), "" none known
 if (!HU.parryDmg) HU.parryDmg = {};                // { "left leg": [[pct, at], ...] }
 HU.parrySent = HU.parrySent || null;               // { limb, at }: a parry sent, not yet confirmed
@@ -98,7 +102,9 @@ HU.parryLine = function (line) {
     HU.parryPick(pct);
     return;
   }
-  m = new RegExp("^(?:You will now attempt to parry attacks to your " + L + "|You parry the assault to your " + L + " with a deft manoeuvre)\\.$").exec(line);
+  // Dragonform confirms as "You will now use your razor-sharp talons to parry
+  // attacks to your torso." (Ricardo's log 2026-12-04).
+  m = new RegExp("^(?:You will now (?:attempt to|use your razor-sharp talons to) parry attacks to your " + L + "|You parry the assault to your " + L + " with a deft manoeuvre)\\.$").exec(line);
   if (m) { HU.parryLimb = m[1] || m[2]; HU.parrySent = null; return; }
   m = new RegExp("^Your " + L + " feels stronger and healthier\\.$").exec(line);
   if (m) HU.parryDmg[m[1]] = [];

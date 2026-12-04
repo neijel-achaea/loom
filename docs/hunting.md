@@ -3,7 +3,7 @@
 *Your class's attacks on the F-keys, lit when they're ready, with battlerage cooldowns, attack lines tagged, dragon attacks and gold pickup.*
 
 <!-- loom:version hunting -->
-*This page describes hunting 1.4.3.*
+*This page describes hunting 1.4.4.*
 <!-- /loom:version -->
 
 ## What it is
@@ -90,7 +90,7 @@ While dragonform is rising, Loom is paused (anything sent would interrupt it), a
 `HUNTING PARRY ON` guards your limbs as a fight goes. When a blow damages a limb, the game says so ("As a wraith of the admiralty's blow crunches into you, you perceive that he has dealt 30.0% damage to your left leg."), and hunting parries the limb that has taken the most damage over the last minute. Dragons parry with `CLAWPARRY`, which takes no balance, so no attack is lost. Other classes have no parry yet, so nothing is sent for them.
 
 - It switches only when another limb has taken at least one blow's worth more than the one you're parrying, so a mob that hits two limbs makes it change every other blow, not on every hit.
-- It goes by the game's own lines ("You will now attempt to parry attacks to your left leg.", "You parry the assault to your left leg..."), so it never sends the parry you already have. A restored limb ("Your left leg feels stronger and healthier.") starts again from nothing.
+- It goes by the game's own lines ("You will now attempt to parry attacks to your left leg." or, in dragonform, "You will now use your razor-sharp talons to parry attacks to your left leg.", "You parry the assault to your left leg..."), so it never sends the parry you already have. A restored limb ("Your left leg feels stronger and healthier.") starts again from nothing.
 - A parry only stops blows that damage a limb. Instant breaks ("Your right leg breaks with a loud crack.") and skull fractures get through.
 - Off by default. It works whenever it's on, hunting or in PK MODE; `HUNTING` shows it and the limb being parried.
 
