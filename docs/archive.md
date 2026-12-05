@@ -3,7 +3,7 @@
 *Your organisations' logs (READLOG), read when you log in and kept for good.*
 
 <!-- loom:version archive -->
-*This page describes archive 0.2.1.*
+*This page describes archive 0.3.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -26,6 +26,7 @@ What you get:
 - **Last 14 days**: one row per organisation, one cell per day. Filled cells had entries (the brighter, the busier), outlined ones were quiet, hatched orange ones are missed (older than the game kept when Archive got there), and the dashed one is today so far. Hover a cell for its count. Click the heading to fold the strip away on a small screen; folded, it still says how many days are missed. It's open on a new install, and stays as you leave it.
 - **Filters**: an organisation dropdown, and **find**: clicking it puts `archive search ` in your input line, so you type the words there and press Enter (× clears the search). Nexus redraws tabs as new lines arrive, which would close an ordinary dropdown or wipe what you were typing in the tab; the dropdowns here stay open, and the typing happens where nothing redraws. A kind dropdown (donations, credit sales, promotions…) appears once entries are sorted into kinds (#558).
 - **Entries**: your own name in yellow wherever it appears; newest first, grouped by day, with each day's count per organisation and how many were quiet. 200 at a time; **more** shows the next 200.
+- **Times** are shown as the game prints them (its clock runs on GMT). `ARCHIVE TIME LOCAL`, or a click on the time-zone note at the bottom, shows them in your computer's time zone instead, summer time included; entries then group by your days. If the game's clock turns out not to be GMT, `ARCHIVE TIME OFFSET <hours>` corrects it. What's kept and exported always stays in the game's time.
 - **export** and **import** at the bottom do what `ARCHIVE EXPORT` and `ARCHIVE IMPORT` do; with one organisation picked in the dropdown, **export** exports only that one.
 
 ### Reading a log yourself
@@ -62,6 +63,8 @@ Everything goes through one command, `ARCHIVE`. Commands aren't case-sensitive. 
 | `ARCHIVE EXPORT [JSON\|CSV] [org]` | download it all, or one organisation's: JSON for IMPORT, CSV for reading |
 | `ARCHIVE IMPORT` | pick a file: an export (yours or another member's), READLOG text or a Nexus log |
 | `READLOG <org> [0 <n>]` | the game's command, shown as always; what it shows is kept too |
+| `ARCHIVE TIME [LOCAL\|GAME]` | times in your computer's time zone, or as the game prints them (default) |
+| `ARCHIVE TIME OFFSET <hours>` | the game clock's hours from GMT, if it isn't on GMT (default 0) |
 | `ARCHIVE PERSIST` | ask the browser again to keep the archive even when the disk runs low |
 | `ARCHIVE DEBUG` | internal state |
 | `ARCHIVE RESET` | stop a read in progress and rebuild the helpers (nothing kept is lost) |

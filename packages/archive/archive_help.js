@@ -16,6 +16,8 @@ var hlRows = [
   ["ARCHIVE EXPORT [JSON|CSV] [org]", "download it all, or one organisation's: JSON for IMPORT, CSV for reading"],
   ["ARCHIVE IMPORT", "pick a file: an export (yours or another member's), READLOG text or a Nexus log"],
   ["READLOG <org> [0 <n>]", "the game's command, shown as always; what it shows is kept too"],
+  ["ARCHIVE TIME [LOCAL|GAME]", "times in your computer's time zone, or as the game prints them (default)"],
+  ["ARCHIVE TIME OFFSET <hours>", "the game clock's hours from GMT, if it isn't on GMT (default 0)"],
   ["ARCHIVE PERSIST", "ask the browser again to keep the archive even when the disk runs low"],
   ["ARCHIVE DEBUG", "internal state"],
   ["ARCHIVE RESET", "stop a read in progress and rebuild the helpers (nothing kept is lost)"],

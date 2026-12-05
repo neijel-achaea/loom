@@ -40,6 +40,8 @@ The archive itself is kept in the browser's IndexedDB (`loom_archive`: entries a
 | `archive_strip` | setting | 1.2 | "closed" when the Archive tab's day strip is folded (open by default) |  |
 | `archive_repair` | state | 1.2 | "1" once entries kept with HTML entities ("&amp;gt;") were rewritten as plain text |  |
 | `archive_name` | state | 1.2 | your name, from GMCP (shown in yellow in the tab) |  |
+| `archive_time` | setting | 1.2 | "local" when the tab shows times in the computer's time zone (default: as the game prints them) |  |
+| `archive_offset` | setting | 1.2 | the game clock's hours from UTC, for ARCHIVE TIME LOCAL (default 0) |  |
 | `archive_names` | state | 1.2 | per organisation, its full name from READLOG's header |  |
 | `archive_export` | data | 1.2 | when the archive was last exported as JSON (ms) |  |
 | `archive_persist` | state | 1.2 | "yes"/"no": whether the browser agreed to keep the archive through disk pressure |  |

@@ -1,7 +1,8 @@
 // archive_gmcp -- the work behind onGMCP, as a function made once per load
 // (client.loom.hooks.archive.gmcp): onGMCP runs on every message, so the
 // script itself stays short (#136). Run from onLoad and onInstall.
-//   Char.Name    you've logged in: the logs are read a little later (AUTO)
+//   Char.Name    you've logged in: the logs are read a little later (AUTO),
+//                at every login, not only the page's first
 //   Char.Name, Char.Status  your name (yellow in the tab)
 //   Char.Vitals  once per packet: health and mana (to know the prompt line),
 //                ends an answer when prompts aren't recognised, and lets a
@@ -26,11 +27,13 @@ client.loom.hooks.archive.gmcp = function (args) {
     set_variable("archive_name", A.me);
     if (A.tab) run_function("archive_render", [], "archive");
   }
-  if (m === "Char.Name" && g.name && !A.loggedIn) {
-    // Once per page: a reimport or a second Char.Name doesn't read again.
-    A.loggedIn = true;
-    if (A.auto && A.orgs.length) {
-      A.loginT = setTimeout(function () { A.loginT = null; if (client.loom.archive) client.loom.archive.start("login"); }, A.loginMs);
-    }
+  // Every login reads, a fresh page or logging in again in the same one
+  // (Ricardo: a second login in the same page read nothing while this was
+  // once per page). A Char.Name within 10 minutes of the last login read
+  // (the game sending it twice) doesn't read again.
+  if (m === "Char.Name" && g.name && A.auto && A.orgs.length && !A.loginT && !A.run &&
+      !(A.loginAt && Date.now() - A.loginAt < 600000)) {
+    A.loginAt = Date.now();
+    A.loginT = setTimeout(function () { var a = client.loom.archive; if (!a) return; a.loginT = null; a.start("login"); }, A.loginMs);
   }
 };
