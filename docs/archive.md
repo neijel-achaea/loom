@@ -84,7 +84,13 @@ Nothing: it reads when you log in, and the tab shows what came in. `ARCHIVE` sho
 
 ## Working with other packages
 
-Archive works on its own and reads nothing from other packages. Links to chronicle, standings, ledger and achievements are planned (#559).
+Archive works on its own. Loom's integrations add to it; each is a link, on as soon as both packages are installed; `LOOM LINKS` lists them, `LOOM LINK <id> OFF` switches one off.
+
+| Link | With | What it does |
+| --- | --- | --- |
+| `social-archive` | social | Names in the Archive tab's entries in their social group's colour (or their standing's colour, with `SOCIAL COLOURS STANDINGS`). |
+
+Links to chronicle, standings, ledger and achievements are planned (#559).
 
 ## Troubleshooting
 

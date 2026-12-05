@@ -33,6 +33,19 @@ var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 function caps(t, col, extra) { return '<span style="font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.12em;color:' + (col || DEEP) + ';' + (extra || '') + '">' + t + '</span>'; }
 function call(fn, arg) { return "window.loomArchive&&window.loomArchive." + fn + "(" + (arg || "") + ")"; }
+// With social (link social-archive, #562): every capitalised word social
+// knows, in that person's colour, as Comms does. Answers kept for this draw.
+var LL = client.loom && client.loom.loom;
+var nameCache = {};
+function names(tx) {
+  if (!LL || !LL.answer) return esc(tx);
+  return String(tx).split(/\b([A-Z][a-z]+)\b/).map(function (p, i) {
+    if (i % 2 === 0) return esc(p);
+    var k = p.toLowerCase();
+    if (!nameCache.hasOwnProperty(k)) nameCache[k] = LL.answer("archive", "person.colour", p) || "";
+    return nameCache[k] ? '<span style="color:' + esc(nameCache[k]) + ';">' + esc(p) + '</span>' : esc(p);
+  }).join("");
+}
 function kindOf(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i]; return null; }
 
 var html = '<div id="loom-archive" style="box-sizing:border-box;min-height:100%;padding:8px 10px 14px;background:' + BG + ';color:' + TXT + ';font:12px/1.45 ' + SERIF + ';">';
@@ -146,7 +159,7 @@ if (!A.orgs.length && (!T || !T.total)) {
     var kd = kindOf(e.kind);
     block += '<div class="ar-row"><span class="ar-t">' + e.ts.slice(11, 16) + '</span>' +
       (T.kinds ? '<span class="ar-dot" style="background:' + (kd ? kd[2] : DIM) + ';" title="' + (kd ? kd[1] : "not sorted") + '"></span>' : '') +
-      '<span class="ar-x">' + (oneOrg ? '' : '<span class="ar-org">' + esc(A.orgName(e.org)) + '</span>') + esc(e.text) + '</span></div>';
+      '<span class="ar-x">' + (oneOrg ? '' : '<span class="ar-org">' + esc(A.orgName(e.org)) + '</span>') + names(e.text) + '</span></div>';
   }
   flush();
   html += '</div>';
