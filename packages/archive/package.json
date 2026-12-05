@@ -46,6 +46,12 @@
       "code": "@file:archive_help.js"
     },
     {
+      "type": "function",
+      "name": "archive_render",
+      "enabled": true,
+      "code": "@file:archive_render.js"
+    },
+    {
       "type": "alias",
       "name": "Archive control",
       "enabled": true,
@@ -57,6 +63,23 @@
         }
       ],
       "text": "^archive(?:\\s+(.*))?$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": false,
+      "prefix_suffix": true
+    },
+    {
+      "type": "alias",
+      "name": "Archive readlog",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:alias_readlog.js"
+        }
+      ],
+      "text": "^readlog\\s+([a-z0-9]+)(?:\\s+0\\s+(\\d+))?\\s*$",
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": false,

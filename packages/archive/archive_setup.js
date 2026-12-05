@@ -27,7 +27,8 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.archive) client.loom.archive = {};
 var A = client.loom.archive;
-client.loom.registry.archive = { version: "0.1.0", keyword: "ARCHIVE", desc: "{{description}}",
+client.loom.registry.archive = { version: "0.2.0", keyword: "ARCHIVE", desc: "{{description}}",
+  redraw: function () { run_function("archive_render", [], "archive"); },
   // #318: true while an answer to a READLOG archive sent is still coming.
   busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
 
@@ -83,6 +84,13 @@ A.fromMs = function (ms) { var d = new Date(ms); return d.getUTCFullYear() + "-"
 A.addDays = function (s, n) { return A.fromMs(A.toMs(s) + n * A.dayMs); };
 A.between = function (a, b) { return Math.round((A.toMs(b) - A.toMs(a)) / A.dayMs); };
 A.localToday = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+// Nexus hands triggers the line as HTML: "Neijel &gt; FIRE REPORT" for
+// "Neijel > FIRE REPORT" (Ricardo, 2026-12-05). Entries keep the plain text.
+A.unent = function (t) {
+  return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(?:#0*39|apos);/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/&amp;/g, "&");
+};
 A.short = function (s) { return (+s.slice(8, 10)) + " " + A.months[+s.slice(5, 7) - 1]; };
 A.span = function (a, b) {
   if (a === b) return A.short(a);
@@ -152,6 +160,12 @@ A.write = function (puts, adds) {
     for (i = 0; i < puts.length; i++) tx.objectStore(puts[i].store).put(puts[i].rec);
     for (i = 0; i < adds.length; i++) {
       (function (a) {
+        // A day someone else read replaces one missed here, never one read here.
+        if (a.upgrade) {
+          var st = tx.objectStore(a.store), g = st.get(a.rec.k);
+          g.onsuccess = function () { if (!g.result || g.result.state === "missed") { st.put(a.rec); if (g.result) got.filled = (got.filled || 0) + 1; } };
+          return;
+        }
         var r = tx.objectStore(a.store).add(a.rec);
         r.onsuccess = function () { if (a.store === "entries") got[a.rec.org] = (got[a.rec.org] || 0) + 1; };
         r.onerror = function (ev) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); };  // already kept
@@ -174,6 +188,34 @@ A.scan = function (store, each) {
 // line in one answer (two identical transfers in the same second).
 A.entry = function (org, e, dup) {
   return { k: org + "|" + e.ts + "|" + e.text + (dup > 1 ? "|" + dup : ""), org: org, date: e.date, ts: e.ts, text: e.text, kind: null, who: [], at: Date.now() };
+};
+// Entries kept before 0.2.0 may hold "&gt;" and the like: once, they're
+// rewritten as plain text (new key; one already there under the plain text
+// just loses its twin). archive_repair = 1 once done.
+A.repair = function () {
+  var done; try { done = get_variable("archive_repair"); } catch (e) { done = ""; }
+  if (String(done) === "1") return Promise.resolve(0);
+  return A.idb().then(function (db) {
+    var tx = db.transaction("entries", "readwrite"), st = tx.objectStore("entries"), fixed = 0;
+    var c = st.openCursor();
+    c.onsuccess = function () {
+      var cur = c.result;
+      if (!cur) return;
+      var e = cur.value, plain = A.unent(e.text);
+      if (plain !== e.text) {
+        var dup = /\|(\d+)$/.exec(e.k.slice((e.org + "|" + e.ts + "|" + e.text).length));
+        var nk = e.org + "|" + e.ts + "|" + plain + (dup ? "|" + dup[1] : "");
+        var ne = {}; for (var f in e) if (e.hasOwnProperty(f)) ne[f] = e[f];
+        ne.text = plain; ne.k = nk;
+        cur.delete();
+        var a = st.add(ne);
+        a.onerror = function (ev) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); };
+        fixed++;
+      }
+      cur.continue();
+    };
+    return A.txDone(tx).then(function () { set_variable("archive_repair", "1"); return fixed; });
+  }).catch(function () { return 0; });
 };
 // Ask the browser to keep the archive through disk pressure (#555: storage
 // is best effort until granted). Asked once; ARCHIVE PERSIST asks again.
@@ -214,26 +256,32 @@ if (A.run === undefined) A.run = null;
 A.line = function (line) {
   var c = A.cap;
   if (!c) return;
-  line = String(line == null ? "" : line);
+  line = A.unent(line == null ? "" : line);
+  // A READLOG the player typed (A.manual) is read the same way, but shown.
+  var hide = c.manual ? function () {} : A.gag;
   if (!c.head) {
-    if (line.trim().toLowerCase() === c.cmd) { A.gag(); return; }   // the command's echo
+    if (line.trim().toLowerCase() === c.cmd) { hide(); return; }   // the command's echo
     // The prompt closing the answer before (a not-an-organisation line ends
     // its answer before its prompt comes).
-    if (c.eatPrompt && A.isPrompt(line)) { c.eatPrompt = false; A.gag(); return; }
-    if (A.reBad.test(line)) { A.gag(); c.bad = true; A.capEnd(); return; }
+    if (c.eatPrompt && A.isPrompt(line)) { c.eatPrompt = false; hide(); return; }
+    if (A.reBad.test(line)) { hide(); c.bad = true; A.capEnd(); return; }
+    // A typed READLOG the game answered with something else (a day past
+    // what it keeps, say): a prompt before any header ends the wait, so the
+    // next answer can't be taken for this one.
+    if (c.manual && A.isPrompt(line)) { A.cap = null; if (A.capT) { clearTimeout(A.capT); A.capT = null; } return; }
     var h = A.reHead.exec(line);
-    if (h) { A.gag(); c.head = true; c.name = h[1]; return; }
+    if (h) { hide(); c.head = true; c.name = h[1]; return; }
     return;
   }
-  if (A.isPrompt(line)) { A.promptText = true; A.gag(); A.capEnd(); return; }
+  if (A.isPrompt(line)) { A.promptText = true; hide(); A.capEnd(); return; }
   var m = A.reEntry.exec(line);
   if (m) {
-    A.gag();
+    hide();
     c.ents.push({ ts: m[1] + "/" + m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] + ":" + m[6], date: m[1] + "-" + m[2] + "-" + m[3], text: m[7] });
     return;
   }
-  if (A.reNone.test(line)) { A.gag(); c.none = true; return; }
-  A.gag();
+  if (A.reNone.test(line)) { hide(); c.none = true; return; }
+  hide();
   // A wrapped entry's next line; blank lines are part of the answer.
   if (line.trim() && c.ents.length && !c.none) c.ents[c.ents.length - 1].text += " " + line.trim();
 };
@@ -247,6 +295,7 @@ A.capEnd = function () {
   var c = A.cap;
   A.cap = null;
   if (A.capT) { clearTimeout(A.capT); A.capT = null; }
+  if (c && c.manual) { A.keepManual(c); return; }
   if (!c || !A.run) return;
   if (c.bad) {
     A.eatPrompt = true;
@@ -263,7 +312,7 @@ A.capTimeout = function () {
   A.capT = null;
   var c = A.cap;
   A.cap = null;
-  if (!c || !A.run) return;
+  if (!c || c.manual || !A.run) return;
   A.run.fail[c.org] = true;
   A.run.fails++;
   if (A.run.fails >= 3) {
@@ -318,7 +367,48 @@ A.next = function () {
   A.cap = { org: it.org, n: it.n, cmd: cmd, head: false, ents: [], at: Date.now(), eatPrompt: !!A.eatPrompt };
   A.eatPrompt = false;
   A.capT = setTimeout(A.capTimeout, A.capMs);
-  send_command(cmd, 1);
+  A.send(cmd);
+};
+// READLOG typed by the player (the readlog alias): sent as typed and shown
+// in full, and what it shows is kept too. While archive is reading by
+// itself, it just goes to the game.
+// Archive's own sends go out with send_command's no-expansion flag, so they
+// never reach this alias; A.depth stops a loop if a Nexus ever ignored it.
+A.send = function (cmd) {
+  A.depth = (A.depth || 0) + 1;
+  try { send_command(cmd, 1); } finally { A.depth--; }
+};
+A.manual = function (raw, org, n) {
+  if (A.depth) { A.loopSeen = true; return; }
+  if (A.run || A.cap || A.paused()) { A.send(raw); return; }
+  A.cap = { manual: true, org: String(org).toUpperCase(), n: n, cmd: String(raw).trim().toLowerCase(), head: false, ents: [], at: Date.now() };
+  A.capT = setTimeout(A.capTimeout, A.capMs);
+  A.send(raw);
+};
+A.keepManual = function (c) {
+  if (c.bad || !c.head) return;
+  // The organisation by the header's full name when archive knows it (a
+  // typed abbreviation still lands under the word in your list).
+  var org = c.org;
+  for (var k in A.names) { if (A.names.hasOwnProperty(k) && c.name && A.names[k] === c.name) { org = k; break; } }
+  if (c.name) A.names[org] = c.name;
+  if (c.ents.length && c.n !== null) A.today = A.addDays(A.mainDate(c.ents), c.n);
+  var adds = [], puts = [], seen = {};
+  for (var i = 0; i < c.ents.length; i++) {
+    var key = c.ents[i].ts + "|" + c.ents[i].text;
+    seen[key] = (seen[key] || 0) + 1;
+    adds.push({ store: "entries", rec: A.entry(org, c.ents[i], seen[key]) });
+  }
+  // A whole past day read: it counts as read (quiet, or filling a missed day).
+  if (c.n > 0) {
+    var date = c.ents.length ? A.mainDate(c.ents) : (A.today ? A.addDays(A.today, -c.n) : null);
+    if (date) puts.push({ store: "days", rec: { k: org + "|" + date, org: org, date: date, state: "fetched", n: c.ents.length } });
+  }
+  if (!adds.length && !puts.length) return;
+  A.write(puts, adds).then(function (got) {
+    if (got[org]) A.say("kept " + A.n(got[org]) + " new from " + A.orgName(org) + (A.orgs.indexOf(org) < 0 ? " (not in your list: ARCHIVE ADD " + org + " to read it at login)" : "") + ".");
+    A.notify();
+  }).catch(function (e) { A.say("couldn't keep that log (" + A.errText(e) + ").", "orange"); });
 };
 A.stop = function () {
   if (A.capT) { clearTimeout(A.capT); A.capT = null; }
@@ -421,9 +511,144 @@ A.prune = function (today) {
     return A.txDone(tx).then(function () { if (gone) A.say("let go of " + A.plural(gone, "entry", "entries") + " older than " + A.short(cut) + " (ARCHIVE KEEP " + A.keep + ")."); });
   }).catch(function (e) { A.say("couldn't let old entries go (" + A.errText(e) + ").", "orange"); });
 };
-// Tells loom (and, later, the tab) that the archive changed.
+// Tells loom and the tab that the archive changed.
 A.notify = function () {
+  A.reload();
   if (client.loom && typeof client.loom.notify == "function") { try { client.loom.notify("archive"); } catch (e) {} }
+};
+
+// --- the tab (#557) ----------------------------------------------------------------------
+// What the tab shows: filters, a page of 200, the strip open or folded
+// (archive_strip, open on a new install: Ricardo).
+A.pageSize = 200;
+if (!A.view || typeof A.view != "object") A.view = { org: "all", kind: "all", q: "", page: 1 };
+if (A.stripClosed === undefined) { var arS; try { arS = get_variable("archive_strip"); } catch (e) { arS = ""; } A.stripClosed = arS === "closed"; }
+if (A.tab === undefined) A.tab = null;
+// One pass over every entry (newest first, by the date index) and the day
+// records: totals, the strip's counts, and the page of entries that match.
+// #555: a scan of 20,000 takes 0.16 s. Draws when done; a change asked for
+// meanwhile runs once more after.
+A.reload = function () {
+  if (A.loading) { A.reloadAgain = true; return; }
+  A.loading = true;
+  A.reloadAgain = false;
+  var after = A.afterLoad;   // ARCHIVE SEARCH's notice, for this load's view
+  A.afterLoad = null;
+  var v = A.view, q = String(v.q || "").toLowerCase(), lim = v.page * A.pageSize;
+  var today = A.today || A.localToday(), from = A.addDays(today, -13);
+  var d = { today: today, total: 0, bytes: 0, first: null, match: 0, rows: [], cells: {}, kinds: 0, days: {}, quiet: {}, orgCount: {} };
+  var lastDate = null;
+  var done = function (err) {
+    A.loading = false;
+    if (err) { A.tab = null; A.tabError = "Can't open the archive in this browser (" + A.errText(err) + ")."; }
+    else { A.tab = d; A.tabError = ""; if (after) after(d); }
+    run_function("archive_render", [], "archive");
+    if (A.reloadAgain) A.reload();
+  };
+  A.idb().then(function (db) {
+    return new Promise(function (res, rej) {
+      var c = db.transaction("entries").objectStore("entries").index("date").openCursor(null, "prev");
+      c.onsuccess = function () {
+        var cur = c.result;
+        if (!cur) { res(); return; }
+        var e = cur.value;
+        d.total++;
+        d.bytes += (e.text ? e.text.length : 0) + 60;
+        d.orgCount[e.org] = (d.orgCount[e.org] || 0) + 1;
+        if (!d.first || e.date < d.first) d.first = e.date;
+        if (e.date >= from) d.cells[e.org + "|" + e.date] = (d.cells[e.org + "|" + e.date] || 0) + 1;
+        if (e.kind) d.kinds++;
+        if ((v.org === "all" || e.org === v.org) && (v.kind === "all" || e.kind === v.kind) &&
+            (!q || String(e.text).toLowerCase().indexOf(q) >= 0 || A.orgName(e.org).toLowerCase().indexOf(q) >= 0)) {
+          d.match++;
+          // Within a date the index runs by organisation, not time: the
+          // page takes whole days, sorted afterwards.
+          if (d.rows.length < lim || e.date === lastDate) { d.rows.push(e); lastDate = e.date; }
+        }
+        cur.continue();
+      };
+      c.onerror = function () { rej(c.error); };
+    }).then(function () {
+      return new Promise(function (res, rej) {
+        var r = db.transaction("days").objectStore("days").getAll();
+        r.onsuccess = function () {
+          var all = r.result || [];
+          for (var i = 0; i < all.length; i++) {
+            var x = all[i];
+            if (x.date >= from) d.days[x.org + "|" + x.date] = x;
+            if (x.state === "fetched" && !x.n) d.quiet[x.date] = (d.quiet[x.date] || 0) + 1;
+          }
+          res();
+        };
+        r.onerror = function () { rej(r.error); };
+      });
+    });
+  }).then(function () {
+    d.rows.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : (a.org < b.org ? -1 : 1)); });
+    done(null);
+  }).catch(done);
+};
+A.setView = function (k, val) {
+  A.view[k] = val;
+  if (k !== "page") A.view.page = 1;
+  A.reload();
+};
+A.fold = function () {
+  A.stripClosed = !A.stripClosed;
+  set_variable("archive_strip", A.stripClosed ? "closed" : "open");
+  try { document.body.classList.toggle("loom-ar-fold", A.stripClosed); } catch (e) {}
+};
+// The tab's controls call these (inline handlers, as chronicle's and atlas's).
+// The tab's dropdowns: open/closed is a body class, so Nexus redrawing the
+// tab from its HTML (it does when output arrives) leaves a list open.
+A.menu = function (id) {
+  try {
+    var b = document.body.classList, open = b.contains("loom-ar-open-" + id);
+    b.remove("loom-ar-open-org"); b.remove("loom-ar-open-kind");
+    if (!open) b.add("loom-ar-open-" + id);
+  } catch (e) {}
+};
+A.menuClose = function () { try { document.body.classList.remove("loom-ar-open-org"); document.body.classList.remove("loom-ar-open-kind"); } catch (e) {} };
+// A click anywhere else closes an open list.
+try {
+  if (!window.loomArchiveClick) {
+    window.loomArchiveClick = true;
+    document.addEventListener("mousedown", function (ev) {
+      var t = ev.target;
+      while (t && t !== document.body) { if (t.classList && (t.classList.contains("ar-dd") || t.classList.contains("ar-menu"))) return; t = t.parentNode; }
+      if (client.loom && client.loom.archive && client.loom.archive.menuClose) client.loom.archive.menuClose();
+    }, true);
+  }
+} catch (e) {}
+// The search is typed in the game's input line: put "archive search <what's
+// searched now>" there, ready to edit (as comms puts a tell there).
+A.input = function () {
+  var ids = ["userinput", "user_input", "input", "command_input"];
+  for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && (e.tagName === "TEXTAREA" || e.tagName === "INPUT")) return e; }
+  var all = document.querySelectorAll("textarea, input[type=text], input:not([type])");
+  for (var j = 0; j < all.length; j++) { if (all[j].offsetParent !== null && !(all[j].closest && all[j].closest("#loom-archive"))) return all[j]; }
+  return null;
+};
+A.typeSearch = function () {
+  var inp = A.input(), v = "archive search " + (A.view.q || "");
+  if (!inp) { A.say("type ARCHIVE SEARCH <text> to search.", "cyan"); return; }
+  try {
+    var desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), "value");
+    if (desc && desc.set) desc.set.call(inp, v); else inp.value = v;
+  } catch (e) { inp.value = v; }
+  try { inp.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+  try { inp.focus(); inp.setSelectionRange(v.length, v.length); } catch (e) {}
+};
+window.loomArchive = {
+  menu: function (id) { var a = client.loom && client.loom.archive; if (a) a.menu(String(id)); },
+  type: function () { var a = client.loom && client.loom.archive; if (a) a.typeSearch(); },
+  org: function (v) { var a = client.loom && client.loom.archive; if (a) { a.menuClose(); a.setView("org", String(v)); } },
+  kind: function (v) { var a = client.loom && client.loom.archive; if (a) { a.menuClose(); a.setView("kind", String(v)); } },
+  find: function (v) { var a = client.loom && client.loom.archive; if (a && String(v).trim() !== a.view.q) a.setView("q", String(v).trim()); },
+  more: function () { var a = client.loom && client.loom.archive; if (a) a.setView("page", a.view.page + 1); },
+  fold: function () { var a = client.loom && client.loom.archive; if (a) a.fold(); },
+  exp: function () { var a = client.loom && client.loom.archive; if (a) a.exportAll("json", a.view.org !== "all" ? a.view.org : null); },
+  imp: function () { var a = client.loom && client.loom.archive; if (a && !a.pickFile()) a.say("the browser wouldn't open a file picker here.", "orange"); }
 };
 
 // --- export and import ------------------------------------------------------------------
@@ -441,26 +666,33 @@ A.download = function (text, type, name) {
   } catch (e) { return false; }
 };
 A.csvCell = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-A.exportAll = function (fmt) {
+// org: only that organisation (to share with another member who missed
+// some days: their IMPORT fills the gaps, nothing doubled).
+A.exportAll = function (fmt, org) {
   var ents = [], days = [];
-  return A.scan("entries", function (v) { ents.push(v); }).then(function () {
-    return A.scan("days", function (v) { days.push(v); });
+  return A.scan("entries", function (v) { if (!org || v.org === org) ents.push(v); }).then(function () {
+    return A.scan("days", function (v) { if (!org || v.org === org) days.push(v); });
   }).then(function () {
     ents.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : (a.org < b.org ? -1 : 1); });
-    var name = "archive-" + A.stamp(), ok;
+    if (org && !ents.length && !days.length) { A.say("nothing kept for " + A.orgName(org) + ".", "orange"); return; }
+    var name = "archive-" + (org ? org.toLowerCase() + "-" : "") + A.stamp(), ok;
     if (fmt === "csv") {
       var rows = ["date,time,org,kind,text"];
       for (var i = 0; i < ents.length; i++) rows.push([ents[i].date, ents[i].ts.slice(11), ents[i].org, ents[i].kind || "", ents[i].text].map(A.csvCell).join(","));
       ok = A.download(rows.join("\n") + "\n", "text/csv", name + ".csv");
     } else {
-      var data = { format: "loom-archive", version: 1, exported: new Date().toISOString(), names: A.names,
+      var nm = {};
+      for (var nk in A.names) if (A.names.hasOwnProperty(nk) && (!org || nk === org)) nm[nk] = A.names[nk];
+      var data = { format: "loom-archive", version: 1, exported: new Date().toISOString(), names: nm, org: org || null,
         entries: ents.map(function (e) { return { org: e.org, ts: e.ts, text: e.text, kind: e.kind || null, who: e.who || [] }; }),
         days: days.map(function (d) { return { org: d.org, date: d.date, state: d.state, n: d.n }; }) };
       ok = A.download(JSON.stringify(data), "application/json", name + ".json");
     }
     if (!ok) { A.say("the browser refused the download.", "orange"); return; }
-    if (fmt !== "csv") { A.exported = Date.now(); set_variable("archive_export", JSON.stringify(A.exported)); }
-    A.say("exported " + A.plural(ents.length, "entry", "entries") + " as " + (fmt === "csv" ? "CSV (for reading; JSON is the backup ARCHIVE IMPORT takes back)." : "JSON, a full backup."), "lime");
+    // Only a whole export counts as the backup.
+    if (fmt !== "csv" && !org) { A.exported = Date.now(); set_variable("archive_export", JSON.stringify(A.exported)); }
+    A.say("exported " + A.plural(ents.length, "entry", "entries") + (org ? " of " + A.orgName(org) : "") + " as " +
+      (fmt === "csv" ? "CSV (for reading; JSON is what ARCHIVE IMPORT takes back)." : (org ? "JSON: another member's ARCHIVE IMPORT adds what they're missing." : "JSON, a full backup.")), "lime");
   }).catch(function (e) { A.say("couldn't export (" + A.errText(e) + ").", "orange"); });
 };
 // Turns pasted or saved log text (raw READLOG output, or a Nexus HTML log)
@@ -506,7 +738,7 @@ A.importText = function (text, label) {
     var ds = Array.isArray(data.days) ? data.days : [];
     for (i = 0; i < ds.length; i++) {
       var d = ds[i];
-      if (d && typeof d.org == "string" && A.isDate(d.date) && (d.state === "fetched" || d.state === "missed")) adds.push({ store: "days", rec: { k: d.org + "|" + d.date, org: d.org, date: d.date, state: d.state, n: typeof d.n == "number" ? d.n : 0 } });
+      if (d && typeof d.org == "string" && A.isDate(d.date) && (d.state === "fetched" || d.state === "missed")) adds.push({ store: "days", upgrade: d.state === "fetched", rec: { k: d.org + "|" + d.date, org: d.org, date: d.date, state: d.state, n: typeof d.n == "number" ? d.n : 0 } });
     }
     if (data.names && typeof data.names == "object") { for (var nk in data.names) { if (data.names.hasOwnProperty(nk) && typeof data.names[nk] == "string" && !A.names[nk]) A.names[nk] = data.names[nk]; } A.saveRuns(); }
   } else {
@@ -526,9 +758,9 @@ A.importText = function (text, label) {
   if (!n) { A.say("nothing to import in " + label + ": it's neither an archive export nor READLOG output.", "orange"); return Promise.resolve(); }
   return A.write([], adds).then(function (got) {
     var parts = [], total = 0;
-    for (var g in got) { if (got.hasOwnProperty(g)) { parts.push(A.orgName(g) + " " + A.n(got[g])); total += got[g]; } }
+    for (var g in got) { if (got.hasOwnProperty(g) && g !== "filled") { parts.push(A.orgName(g) + " " + A.n(got[g])); total += got[g]; } }
     var unknown = Object.keys(orgs).filter(function (x) { return A.orgs.indexOf(x) < 0; });
-    A.say("imported " + label + ": " + A.n(total) + " new of " + A.n(n) + (parts.length ? " (" + parts.join(", ") + ")" : "") + "." +
+    A.say("imported " + label + ": " + A.n(total) + " new of " + A.n(n) + (parts.length ? " (" + parts.join(", ") + ")" : "") + "." + (got.filled ? " " + A.plural(got.filled, "missed day") + " filled in." : "") +
       (unknown.length ? " Not in your list: " + unknown.join(", ") + " (kept under that name)." : ""), total ? "lime" : "cyan");
     A.notify();
   }).catch(function (e) { A.say("couldn't import (" + A.errText(e) + ").", "orange"); });

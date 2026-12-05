@@ -66,17 +66,32 @@ if (arCmd === "" || arCmd === "STATUS") {
     if (arK && A.today) A.prune(A.today);
   }
 } else if (arCmd === "EXPORT") {
-  if (arRest[0] && arRest[0] !== "JSON" && arRest[0] !== "CSV") A.say("ARCHIVE EXPORT [JSON|CSV].", "orange");
-  else A.exportAll(arRest[0] === "CSV" ? "csv" : "json");
+  // ARCHIVE EXPORT [JSON|CSV] [org], in either order.
+  var arFmt = "json", arOrg = null, arErr = "";
+  for (var arE = 0; arE < arRest.length; arE++) {
+    var arX = arRest[arE].replace(/,$/, "");
+    if (arX === "JSON" || arX === "CSV") arFmt = arX.toLowerCase();
+    else if (/^[A-Z0-9]+$/.test(arX) && !arOrg) arOrg = arX;
+    else arErr = arX;
+  }
+  if (arErr) A.say("ARCHIVE EXPORT [JSON|CSV] [org].", "orange");
+  else A.exportAll(arFmt, arOrg);
 } else if (arCmd === "IMPORT") {
   if (!A.pickFile()) A.say("the browser wouldn't open a file picker here.", "orange");
+} else if (arCmd === "SEARCH" || arCmd === "FIND") {
+  var arQ = arW.slice(1).join(" ").trim();
+  A.view.q = arQ;
+  A.view.page = 1;
+  if (arQ) A.afterLoad = function (t) { A.say(A.plural(t.match, "entry", "entries") + " match \"" + arQ + "\"" + (A.view.org !== "all" ? " in " + A.orgName(A.view.org) : "") + ": in the Archive tab."); };
+  else A.say("search cleared.");
+  A.reload();
 } else if (arCmd === "PERSIST") {
   A.askPersist(true);
 } else if (arCmd === "DEBUG") {
   A.say("debug: orgs=" + JSON.stringify(A.orgs) + " auto=" + A.auto + " keep=" + A.keep + " ran=" + JSON.stringify(A.ran) + " last=" + JSON.stringify(A.last) +
-    " names=" + JSON.stringify(A.names) + " labels=" + JSON.stringify(A.labels) + " cap=" + (A.cap ? JSON.stringify({ cmd: A.cap.cmd, head: A.cap.head, ents: A.cap.ents.length }) : "none") +
+    " view=" + JSON.stringify(A.view) + " strip=" + (A.stripClosed ? "closed" : "open") + " tab=" + (A.tab ? A.tab.total + " entries, " + A.tab.rows.length + " shown" : (A.tabError || "none")) + " names=" + JSON.stringify(A.names) + " labels=" + JSON.stringify(A.labels) + " cap=" + (A.cap ? JSON.stringify({ cmd: A.cap.cmd, head: A.cap.head, ents: A.cap.ents.length }) : "none") +
     " run=" + (A.run ? JSON.stringify({ queue: A.run.queue.length, total: A.run.total, read: A.run.res.length, bad: A.run.bad, fail: A.run.fail, waiting: !!A.run.waiting }) : "none") +
-    " promptText=" + !!A.promptText + " vitHM=" + JSON.stringify(A.vitHM || null) + " today=" + (A.today || "?") + " persisted=" + (A.persisted || "?") +
+    " loopSeen=" + !!A.loopSeen + " promptText=" + !!A.promptText + " vitHM=" + JSON.stringify(A.vitHM || null) + " today=" + (A.today || "?") + " persisted=" + (A.persisted || "?") +
     " exported=" + (A.exported ? new Date(A.exported).toISOString() : "never") + " lastRun=" + JSON.stringify(A.lastRun || null), "cyan");
 } else if (arCmd === "RESET") {
   A.stop();

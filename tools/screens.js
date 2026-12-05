@@ -207,6 +207,43 @@ function hunts() {
   }
 }
 
+// The Archive tab reads IndexedDB, which the simulated page doesn't have:
+// its view (A.tab, what A.reload builds) is filled in directly, with
+// invented entries in the shapes READLOG prints.
+function archive() {
+  const A = client.loom && client.loom.archive;
+  if (!A) return;
+  A.orgs = ["CYRENE", "MERCHANTS", "WILDWALKERS", "MARINERSGUILD"];
+  A.labels = { MARINERSGUILD: "Mariners" };
+  const today = A.localToday();
+  const day = (n) => A.addDays(today, -n);
+  const ts = (d, t) => d.replace(/-/g, "/") + " " + t;
+  const rows = [], cells = {}, days = {}, quiet = {};
+  const add = (n, t, org, text) => { const d = day(n); rows.push({ org, date: d, ts: ts(d, t), text }); if (n < 14) cells[org + "|" + d] = (cells[org + "|" + d] || 0) + 1; };
+  add(0, "09:14:02", "CYRENE", "Corwen donated 5000 gold [Reason: for the walls].");
+  add(0, "00:00:41", "CYRENE", "The Lantern of Vael was maintained by spirit energy. Autorenewal is pending.");
+  add(1, "21:40:12", "MERCHANTS", "Ilsabet donated 120000 gold at The Bank of Hashan [Reason: shop profits].");
+  add(1, "18:02:55", "CYRENE", "Unbound credits: -10. Credit sale purchase by Tobin at 15000 each. 214 credits remain for sale.");
+  add(1, "15:31:09", "CYRENE", "Maren promoted Sefa to Citizen for: Steady work for the Ministry of Culture and a warm welcome to every newcomer at the gates.");
+  add(1, "12:08:47", "MARINERSGUILD", "Tobin joined the guild.");
+  add(1, "09:20:03", "CYRENE", "Credits: -5. Transfer to Ilsabet. Reason: Lantern festival prize.");
+  add(1, "00:00:39", "CYRENE", "The Lantern of Vael was maintained by spirit energy. Autorenewal is pending.");
+  add(2, "19:45:30", "WILDWALKERS", "Maren aided Corwen to the office of Warden of the Trails.");
+  add(2, "11:12:18", "CYRENE", "Sefa donated 2500 gold.");
+  // Earlier days: busy Cyrene, a few others; four days missed (away).
+  for (let n = 3; n < 14; n++) for (const o of A.orgs) {
+    const d = day(n), k = o + "|" + d;
+    if (n >= 10) { days[k] = { org: o, date: d, state: "missed", n: 0 }; continue; }
+    const c = o === "CYRENE" ? 6 + (n * 7) % 13 : (n % 3 === 0 && o !== "MARINERSGUILD" ? 2 : 0);
+    if (c) cells[k] = c; else quiet[d] = (quiet[d] || 0) + 1;
+    days[k] = { org: o, date: d, state: "fetched", n: c };
+  }
+  for (const o of A.orgs) for (let n = 1; n < 3; n++) { const k = o + "|" + day(n); if (!days[k]) days[k] = { org: o, date: day(n), state: "fetched", n: cells[k] || 0 }; if (!cells[k]) quiet[day(n)] = (quiet[day(n)] || 0) + 1; }
+  A.lastRun = { at: Date.now() - 20 * 60000, today, got: { CYRENE: 7, MERCHANTS: 1, MARINERSGUILD: 1 } };
+  A.tab = { today, total: 1247, bytes: 319000, first: A.addDays(today, -71), match: 1247, rows, cells, kinds: 0, days, quiet: { [day(1)]: quiet[day(1)] || 1, [day(2)]: quiet[day(2)] || 2 }, orgCount: { CYRENE: 964, MERCHANTS: 118, WILDWALKERS: 125, MARINERSGUILD: 40 } };
+  A.reload = () => {};
+}
+
 // ---- Rendering --------------------------------------------------------
 function tabsNow(styles) {
   const css = Object.values(styles).map(s => s.textContent || "").join("\n");
@@ -262,6 +299,7 @@ async function main() {
   // Two mob types made active in the Basher tab, as the player would click them.
   const B = client.loom.basher;
   if (B && B.prio) { B.prio("toggle", 0); B.prio("toggle", 1); sim.flush(); }
+  archive();
   sim.renders();
   const shots = tabsNow(styles);
   realTime();

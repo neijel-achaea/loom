@@ -216,6 +216,15 @@ client.loom.gone = function (pkg) {
 
 // Integrations register below, one L.addLink each, as they land in 0.5.
 
+// #562 social -> archive: names in Archive entries in their highlight colours.
+L.addLink({
+  id: "social-archive", src: "social", dst: "archive", issue: 562,
+  desc: "Names in the Archive tab's entries in their highlight colours",
+  answers: {
+    "person.colour": function (n) { var s = client.loom.social; return s && s.look ? s.look.colour(n) : undefined; }
+  }
+});
+
 // #162 social -> room: players in the Here tab in their highlight colours.
 L.addLink({
   id: "social-room", src: "social", dst: "room", issue: 162,
