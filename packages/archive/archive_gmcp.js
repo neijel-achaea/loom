@@ -2,6 +2,7 @@
 // (client.loom.hooks.archive.gmcp): onGMCP runs on every message, so the
 // script itself stays short (#136). Run from onLoad and onInstall.
 //   Char.Name    you've logged in: the logs are read a little later (AUTO)
+//   Char.Name, Char.Status  your name (yellow in the tab)
 //   Char.Vitals  once per packet: health and mana (to know the prompt line),
 //                ends an answer when prompts aren't recognised, and lets a
 //                paused queue go on
@@ -10,7 +11,7 @@ if (!client.loom.hooks) client.loom.hooks = {};
 if (!client.loom.hooks.archive) client.loom.hooks.archive = {};
 client.loom.hooks.archive.gmcp = function (args) {
   var m = args && args.gmcp_method;
-  if (m !== "Char.Vitals" && m !== "Char.Name") return;
+  if (m !== "Char.Vitals" && m !== "Char.Name" && m !== "Char.Status") return;
   if (!client.loom.archive || !client.loom.archive.line) run_function("archive_setup", [], "archive");
   var A = client.loom.archive;
   var raw = args.gmcp_args;
@@ -19,7 +20,13 @@ client.loom.hooks.archive.gmcp = function (args) {
   if (m === "Char.Vitals") {
     if (g.hp !== undefined && g.mp !== undefined) A.vitHM = [String(g.hp).replace(/\D/g, ""), String(g.mp).replace(/\D/g, "")];
     A.vitals();
-  } else if (g.name && !A.loggedIn) {
+  } else if (g.name && String(g.name).split(/\s+/)[0] !== A.me) {
+    // Your name, for the tab (in yellow); kept for a reimport mid-session.
+    A.me = String(g.name).split(/\s+/)[0];
+    set_variable("archive_name", A.me);
+    if (A.tab) run_function("archive_render", [], "archive");
+  }
+  if (m === "Char.Name" && g.name && !A.loggedIn) {
     // Once per page: a reimport or a second Char.Name doesn't read again.
     A.loggedIn = true;
     if (A.auto && A.orgs.length) {
