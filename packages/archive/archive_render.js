@@ -143,6 +143,8 @@ if (!A.orgs.length && (!T || !T.total)) {
     html += '<div style="color:' + MUTED + ';font-style:italic;text-align:center;padding:14px 0;">' + (T.total ? 'Nothing matches.' : 'Nothing kept yet: ARCHIVE FETCH reads the logs now.') + '</div>';
   }
   var oneOrg = V.org !== "all";
+  // Days and times as shown (ARCHIVE TIME): the game's, or your clock's.
+  var todayShown = A.timeMode === "local" ? A.localToday() : T.today;
   var day = null, block = '', counts = {}, order = [];
   var flush = function () {
     if (!day) return;
@@ -151,23 +153,24 @@ if (!A.orgs.length && (!T || !T.total)) {
     var quiet = T.quiet[day] || 0;
     var d = new Date(A.toMs(day));
     html += '<div style="margin-top:8px;"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid ' + EDGE + ';margin-bottom:1px;">' +
-      caps(DAYS[d.getUTCDay()] + ' ' + A.short(day) + (day === T.today ? ' &middot; today' : '') + (day.slice(0, 4) !== T.today.slice(0, 4) ? ' ' + day.slice(0, 4) : ''), ACC, "font-size:12px;") +
-      '<span style="font-size:10px;color:' + MUTED + ';">' + parts.join(' &middot; ') + (quiet && !oneOrg && V.kind === "all" && !V.q ? ' &middot; ' + quiet + ' quiet' : '') + '</span></div>' + block + '</div>';
+      caps(DAYS[d.getUTCDay()] + ' ' + A.short(day) + (day === todayShown ? ' &middot; today' : '') + (day.slice(0, 4) !== todayShown.slice(0, 4) ? ' ' + day.slice(0, 4) : ''), ACC, "font-size:12px;") +
+      '<span style="font-size:10px;color:' + MUTED + ';">' + parts.join(' &middot; ') + (quiet && !oneOrg && V.kind === "all" && !V.q && A.timeMode !== "local" ? ' &middot; ' + quiet + ' quiet' : '') + '</span></div>' + block + '</div>';
   };
   for (var ri = 0; ri < T.rows.length; ri++) {
     var e = T.rows[ri];
-    if (e.date !== day) { flush(); day = e.date; block = ''; counts = {}; order = []; }
+    var wh = A.when(e.ts);
+    if (wh.date !== day) { flush(); day = wh.date; block = ''; counts = {}; order = []; }
     if (!counts[e.org]) { counts[e.org] = 0; order.push(e.org); }
     counts[e.org]++;
     var kd = kindOf(e.kind);
-    block += '<div class="ar-row"><span class="ar-t">' + e.ts.slice(11, 16) + '</span>' +
+    block += '<div class="ar-row"><span class="ar-t">' + wh.hm + '</span>' +
       (T.kinds ? '<span class="ar-dot" style="background:' + (kd ? kd[2] : DIM) + ';" title="' + (kd ? kd[1] : "not sorted") + '"></span>' : '') +
       '<span class="ar-x">' + (oneOrg ? '' : '<span class="ar-org">' + esc(A.orgName(e.org)) + '</span> ') + names(e.text) + '</span></div>';
   }
   flush();
   html += '</div>';
   html += '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:' + MUTED + ';border-top:1px solid ' + EDGE + ';margin-top:8px;padding-top:4px;">' +
-    '<span>showing ' + A.n(T.rows.length) + ' of ' + A.n(T.match) +
+    '<span>showing ' + A.n(T.rows.length) + ' of ' + A.n(T.match) + ' &middot; <span class="ar-link" title="ARCHIVE TIME LOCAL|GAME" onclick="' + call("time") + '">' + esc(A.zoneName()) + '</span>' +
     (T.rows.length < T.match ? ' &middot; <span class="ar-link" onclick="' + call("more") + '">more</span>' : '') + '</span>' +
     '<span style="display:flex;gap:12px;"><span class="ar-link" onclick="' + call("exp") + '" title="download everything as JSON, the backup IMPORT takes back">export</span>' +
     '<span class="ar-link" onclick="' + call("imp") + '" title="an archive export, or READLOG text or a Nexus log">import</span></span></div>';

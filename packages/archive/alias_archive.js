@@ -85,6 +85,12 @@ if (arCmd === "" || arCmd === "STATUS") {
   if (arQ) A.afterLoad = function (t) { A.say(A.plural(t.match, "entry", "entries") + " match \"" + arQ + "\"" + (A.view.org !== "all" ? " in " + A.orgName(A.view.org) : "") + ": in the Archive tab."); };
   else A.say("search cleared.");
   A.reload();
+} else if (arCmd === "TIME") {
+  // ARCHIVE TIME [LOCAL|GAME] | ARCHIVE TIME OFFSET <hours from GMT>
+  if (arRest[0] === "LOCAL" || arRest[0] === "GAME") A.setTime(arRest[0].toLowerCase());
+  else if (arRest[0] === "OFFSET" && /^[+-]?\d+(\.5)?$/.test(arRest[1] || "") && Math.abs(parseFloat(arRest[1])) <= 14) A.setTime(null, parseFloat(arRest[1]));
+  else if (!arRest.length) A.say("times shown in " + A.zoneName() + ". ARCHIVE TIME LOCAL shows them in your computer's time zone, GAME as the game prints them; ARCHIVE TIME OFFSET <hours> if the game's clock isn't GMT.");
+  else A.say("ARCHIVE TIME LOCAL|GAME, or ARCHIVE TIME OFFSET <hours from GMT> (e.g. -5).", "orange");
 } else if (arCmd === "PERSIST") {
   A.askPersist(true);
 } else if (arCmd === "DEBUG") {

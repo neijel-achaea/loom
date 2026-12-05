@@ -27,7 +27,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.archive) client.loom.archive = {};
 var A = client.loom.archive;
-client.loom.registry.archive = { version: "0.2.1", keyword: "ARCHIVE", desc: "{{description}}",
+client.loom.registry.archive = { version: "0.3.0", keyword: "ARCHIVE", desc: "{{description}}",
   redraw: function () { run_function("archive_render", [], "archive"); },
   // #318: true while an answer to a READLOG archive sent is still coming.
   busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
@@ -65,6 +65,11 @@ if (A.auto === undefined) { var arA; try { arA = get_variable("archive_auto"); }
 if (A.keep === undefined) { var arK = A.readVar("archive_keep"); A.keep = (typeof arK == "number" && arK > 0 && arK < 100000) ? Math.floor(arK) : 0; }
 if (A.exported === undefined) { var arE = A.readVar("archive_export"); A.exported = (typeof arE == "number" && arE > 0) ? arE : 0; }
 if (A.me === undefined) { var arMe; try { arMe = get_variable("archive_name"); } catch (e) { arMe = ""; } A.me = (typeof arMe == "string" && /^[A-Za-z]+$/.test(arMe)) ? arMe : ""; }  // plain string
+// Times: as the game prints them ("game", default) or in this computer's
+// time zone ("local", summer time included). archive_offset: the game
+// clock's hours from UTC (Ricardo: it runs on GMT, so 0).
+if (A.timeMode === undefined) { var arT; try { arT = get_variable("archive_time"); } catch (e) { arT = ""; } A.timeMode = arT === "local" ? "local" : "game"; }  // plain string
+if (A.gameOffset === undefined) { var arGo = A.readVar("archive_offset"); A.gameOffset = (typeof arGo == "number" && arGo >= -14 && arGo <= 14) ? arGo : 0; }
 if (A.persisted === undefined) { var arP; try { arP = get_variable("archive_persist"); } catch (e) { arP = ""; } A.persisted = (arP === "yes" || arP === "no") ? arP : ""; }
 A.saveOrgs = function () { set_variable("archive_orgs", JSON.stringify(A.orgs)); };
 A.saveLabels = function () { set_variable("archive_labels", JSON.stringify(A.labels)); };
@@ -91,6 +96,22 @@ A.unent = function (t) {
   return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(?:#0*39|apos);/g, "'").replace(/&nbsp;/g, " ")
     .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
     .replace(/&amp;/g, "&");
+};
+// An entry's date and time as shown: { date "YYYY-MM-DD", hm "HH:MM" }.
+A.when = function (ts) {
+  if (A.timeMode !== "local") return { date: ts.slice(0, 10).replace(/\//g, "-"), hm: ts.slice(11, 16) };
+  var ms = Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16), +ts.slice(17, 19)) - A.gameOffset * 3600000;
+  var d = new Date(ms), p = function (n) { return ("0" + n).slice(-2); };
+  return { date: d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()), hm: p(d.getHours()) + ":" + p(d.getMinutes()) };
+};
+// The zone times are shown in, for the tab and ARCHIVE: "GMT+1", "CET"…
+A.zoneName = function () {
+  if (A.timeMode !== "local") return "game time" + (A.gameOffset ? " (UTC" + (A.gameOffset > 0 ? "+" : "") + A.gameOffset + ")" : " (GMT)");
+  try {
+    var parts = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date());
+    for (var i = 0; i < parts.length; i++) if (parts[i].type === "timeZoneName") return "your time (" + parts[i].value + ")";
+  } catch (e) {}
+  return "your time";
 };
 A.short = function (s) { return (+s.slice(8, 10)) + " " + A.months[+s.slice(5, 7) - 1]; };
 A.span = function (a, b) {
@@ -589,6 +610,12 @@ A.reload = function () {
     done(null);
   }).catch(done);
 };
+A.setTime = function (mode, offset) {
+  if (mode) { A.timeMode = mode; set_variable("archive_time", mode); }
+  if (typeof offset == "number") { A.gameOffset = offset; set_variable("archive_offset", JSON.stringify(offset)); }
+  A.say("times shown in " + A.zoneName() + ".", "lime");
+  run_function("archive_render", [], "archive");
+};
 A.setView = function (k, val) {
   A.view[k] = val;
   if (k !== "page") A.view.page = 1;
@@ -648,6 +675,7 @@ window.loomArchive = {
   find: function (v) { var a = client.loom && client.loom.archive; if (a && String(v).trim() !== a.view.q) a.setView("q", String(v).trim()); },
   more: function () { var a = client.loom && client.loom.archive; if (a) a.setView("page", a.view.page + 1); },
   fold: function () { var a = client.loom && client.loom.archive; if (a) a.fold(); },
+  time: function () { var a = client.loom && client.loom.archive; if (a) a.setTime(a.timeMode === "local" ? "game" : "local"); },
   exp: function () { var a = client.loom && client.loom.archive; if (a) a.exportAll("json", a.view.org !== "all" ? a.view.org : null); },
   imp: function () { var a = client.loom && client.loom.archive; if (a && !a.pickFile()) a.say("the browser wouldn't open a file picker here.", "orange"); }
 };
@@ -815,7 +843,7 @@ A.status = function () {
     lines.push("ARCHIVE  " + A.plural(A.orgs.length, "org") + " · " + A.plural(total, "entry", "entries") + " · " + size + (first ? " · since " + A.short(first) + " " + first.slice(0, 4) : ""));
     lines.push("         auto " + (A.auto ? "on" : "off") + " · keep " + (A.keep ? A.keep + " days" : "all") + " · " +
       (A.lastRun ? "last read " + new Date(A.lastRun.at).toTimeString().slice(0, 5) : "not read this session") +
-      " · persistent storage: " + (A.persisted || "unknown") + (A.persisted === "yes" ? "" : " (ARCHIVE PERSIST)"));
+      " · times: " + A.zoneName() + " · persistent storage: " + (A.persisted || "unknown") + (A.persisted === "yes" ? "" : " (ARCHIVE PERSIST)"));
     lines.push("");
     lines.push(" " + pad("org", 15) + pad("last day", 11) + pad("entries", 8, true) + pad("quiet", 8, true) + pad("missed", 8, true));
     for (var j = 0; j < orgs.length; j++) {
