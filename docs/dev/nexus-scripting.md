@@ -47,4 +47,5 @@ Nexus runs package code as JavaScript in the page, but with quirks. These are th
 ## Output
 
 - **`display_notice(text, colour)`** prints a line. For the HELP table, `nexusclient.add_html_line` prints a monospace block when the client has it; packages fall back to `display_notice` when it doesn't.
+- **Trigger lines arrive as HTML**: `>` comes as `&gt;` (and `<`, `&`, quotes likewise). Decode before keeping a line as text (archive's `A.unent`), and escape again when drawing it.
 - **`send_command(cmd)`** sends to the game. Nexus splits a command on `|` and can expand `@name` as a variable, so a message meant to carry either needs another character (partycomms uses `~`).

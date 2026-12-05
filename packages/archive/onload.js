@@ -14,4 +14,4 @@ for (var tiI = 0; tiI < tiTabs.length; tiI++) {
 run_function("archive_setup", [], "archive");
 run_function("archive_gmcp", [], "archive");
 run_function("archive_render", [], "archive");
-client.loom.archive.reload();
+client.loom.archive.repair().then(function () { client.loom.archive.reload(); });

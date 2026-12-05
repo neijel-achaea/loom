@@ -84,6 +84,13 @@ A.fromMs = function (ms) { var d = new Date(ms); return d.getUTCFullYear() + "-"
 A.addDays = function (s, n) { return A.fromMs(A.toMs(s) + n * A.dayMs); };
 A.between = function (a, b) { return Math.round((A.toMs(b) - A.toMs(a)) / A.dayMs); };
 A.localToday = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+// Nexus hands triggers the line as HTML: "Neijel &gt; FIRE REPORT" for
+// "Neijel > FIRE REPORT" (Ricardo, 2026-12-05). Entries keep the plain text.
+A.unent = function (t) {
+  return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(?:#0*39|apos);/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/&amp;/g, "&");
+};
 A.short = function (s) { return (+s.slice(8, 10)) + " " + A.months[+s.slice(5, 7) - 1]; };
 A.span = function (a, b) {
   if (a === b) return A.short(a);
@@ -182,6 +189,34 @@ A.scan = function (store, each) {
 A.entry = function (org, e, dup) {
   return { k: org + "|" + e.ts + "|" + e.text + (dup > 1 ? "|" + dup : ""), org: org, date: e.date, ts: e.ts, text: e.text, kind: null, who: [], at: Date.now() };
 };
+// Entries kept before 0.2.0 may hold "&gt;" and the like: once, they're
+// rewritten as plain text (new key; one already there under the plain text
+// just loses its twin). archive_repair = 1 once done.
+A.repair = function () {
+  var done; try { done = get_variable("archive_repair"); } catch (e) { done = ""; }
+  if (String(done) === "1") return Promise.resolve(0);
+  return A.idb().then(function (db) {
+    var tx = db.transaction("entries", "readwrite"), st = tx.objectStore("entries"), fixed = 0;
+    var c = st.openCursor();
+    c.onsuccess = function () {
+      var cur = c.result;
+      if (!cur) return;
+      var e = cur.value, plain = A.unent(e.text);
+      if (plain !== e.text) {
+        var dup = /\|(\d+)$/.exec(e.k.slice((e.org + "|" + e.ts + "|" + e.text).length));
+        var nk = e.org + "|" + e.ts + "|" + plain + (dup ? "|" + dup[1] : "");
+        var ne = {}; for (var f in e) if (e.hasOwnProperty(f)) ne[f] = e[f];
+        ne.text = plain; ne.k = nk;
+        cur.delete();
+        var a = st.add(ne);
+        a.onerror = function (ev) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); };
+        fixed++;
+      }
+      cur.continue();
+    };
+    return A.txDone(tx).then(function () { set_variable("archive_repair", "1"); return fixed; });
+  }).catch(function () { return 0; });
+};
 // Ask the browser to keep the archive through disk pressure (#555: storage
 // is best effort until granted). Asked once; ARCHIVE PERSIST asks again.
 A.askPersist = function (tell) {
@@ -221,7 +256,7 @@ if (A.run === undefined) A.run = null;
 A.line = function (line) {
   var c = A.cap;
   if (!c) return;
-  line = String(line == null ? "" : line);
+  line = A.unent(line == null ? "" : line);
   // A READLOG the player typed (A.manual) is read the same way, but shown.
   var hide = c.manual ? function () {} : A.gag;
   if (!c.head) {

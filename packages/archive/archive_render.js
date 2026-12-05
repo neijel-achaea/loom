@@ -159,7 +159,7 @@ if (!A.orgs.length && (!T || !T.total)) {
     var kd = kindOf(e.kind);
     block += '<div class="ar-row"><span class="ar-t">' + e.ts.slice(11, 16) + '</span>' +
       (T.kinds ? '<span class="ar-dot" style="background:' + (kd ? kd[2] : DIM) + ';" title="' + (kd ? kd[1] : "not sorted") + '"></span>' : '') +
-      '<span class="ar-x">' + (oneOrg ? '' : '<span class="ar-org">' + esc(A.orgName(e.org)) + '</span>') + names(e.text) + '</span></div>';
+      '<span class="ar-x">' + (oneOrg ? '' : '<span class="ar-org">' + esc(A.orgName(e.org)) + '</span> ') + names(e.text) + '</span></div>';
   }
   flush();
   html += '</div>';
@@ -195,7 +195,7 @@ try {
     ' #loom-archive .ar-t { font: 10px/1.9 ' + MONO + '; color: ' + DIM + '; flex: none; }' +
     ' #loom-archive .ar-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; margin-top: 5px; }' +
     ' #loom-archive .ar-x { flex: 1; min-width: 0; overflow-wrap: anywhere; }' +
-    ' #loom-archive .ar-org { font-variant: small-caps; letter-spacing: 0.08em; font-size: 10px; color: ' + MUTED + '; margin-right: 5px; }' +
+    ' #loom-archive .ar-org { font-variant: small-caps; letter-spacing: 0.08em; font-size: 10px; color: ' + MUTED + '; margin-right: 2px; }' +
     ' #loom-archive .ar-link { color: ' + ACC + '; cursor: pointer; } #loom-archive .ar-link:hover { color: ' + HI + '; }' +
     ' #loom-archive .ar-dd { display: flex; align-items: center; gap: 4px; background: ' + PANEL + '; border: 1px solid ' + EDGE + '; border-radius: 3px; padding: 3px 6px; cursor: pointer; user-select: none; min-height: 18px; }' +
     ' #loom-archive .ar-find { flex: 1; min-width: 0; } #loom-archive .ar-ddv { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
