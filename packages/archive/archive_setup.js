@@ -64,6 +64,7 @@ if (!A.labels || typeof A.labels != "object") A.labels = A.readMap("archive_labe
 if (A.auto === undefined) { var arA; try { arA = get_variable("archive_auto"); } catch (e) { arA = ""; } A.auto = arA !== "off"; }  // plain string
 if (A.keep === undefined) { var arK = A.readVar("archive_keep"); A.keep = (typeof arK == "number" && arK > 0 && arK < 100000) ? Math.floor(arK) : 0; }
 if (A.exported === undefined) { var arE = A.readVar("archive_export"); A.exported = (typeof arE == "number" && arE > 0) ? arE : 0; }
+if (A.me === undefined) { var arMe; try { arMe = get_variable("archive_name"); } catch (e) { arMe = ""; } A.me = (typeof arMe == "string" && /^[A-Za-z]+$/.test(arMe)) ? arMe : ""; }  // plain string
 if (A.persisted === undefined) { var arP; try { arP = get_variable("archive_persist"); } catch (e) { arP = ""; } A.persisted = (arP === "yes" || arP === "no") ? arP : ""; }
 A.saveOrgs = function () { set_variable("archive_orgs", JSON.stringify(A.orgs)); };
 A.saveLabels = function () { set_variable("archive_labels", JSON.stringify(A.labels)); };

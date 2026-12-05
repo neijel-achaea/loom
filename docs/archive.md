@@ -25,7 +25,7 @@ What you get:
 
 - **Last 14 days**: one row per organisation, one cell per day. Filled cells had entries (the brighter, the busier), outlined ones were quiet, hatched orange ones are missed (older than the game kept when Archive got there), and the dashed one is today so far. Hover a cell for its count. Click the heading to fold the strip away on a small screen; folded, it still says how many days are missed. It's open on a new install, and stays as you leave it.
 - **Filters**: an organisation dropdown, and **find**: clicking it puts `archive search ` in your input line, so you type the words there and press Enter (× clears the search). Nexus redraws tabs as new lines arrive, which would close an ordinary dropdown or wipe what you were typing in the tab; the dropdowns here stay open, and the typing happens where nothing redraws. A kind dropdown (donations, credit sales, promotions…) appears once entries are sorted into kinds (#558).
-- **Entries**: newest first, grouped by day, with each day's count per organisation and how many were quiet. 200 at a time; **more** shows the next 200.
+- **Entries**: your own name in yellow wherever it appears; newest first, grouped by day, with each day's count per organisation and how many were quiet. 200 at a time; **more** shows the next 200.
 - **export** and **import** at the bottom do what `ARCHIVE EXPORT` and `ARCHIVE IMPORT` do; with one organisation picked in the dropdown, **export** exports only that one.
 
 ### Reading a log yourself
