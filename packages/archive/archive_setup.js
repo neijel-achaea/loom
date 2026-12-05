@@ -27,7 +27,8 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.archive) client.loom.archive = {};
 var A = client.loom.archive;
-client.loom.registry.archive = { version: "0.1.0", keyword: "ARCHIVE", desc: "{{description}}",
+client.loom.registry.archive = { version: "0.2.0", keyword: "ARCHIVE", desc: "{{description}}",
+  redraw: function () { run_function("archive_render", [], "archive"); },
   // #318: true while an answer to a READLOG archive sent is still coming.
   busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
 
@@ -421,9 +422,102 @@ A.prune = function (today) {
     return A.txDone(tx).then(function () { if (gone) A.say("let go of " + A.plural(gone, "entry", "entries") + " older than " + A.short(cut) + " (ARCHIVE KEEP " + A.keep + ")."); });
   }).catch(function (e) { A.say("couldn't let old entries go (" + A.errText(e) + ").", "orange"); });
 };
-// Tells loom (and, later, the tab) that the archive changed.
+// Tells loom and the tab that the archive changed.
 A.notify = function () {
+  A.reload();
   if (client.loom && typeof client.loom.notify == "function") { try { client.loom.notify("archive"); } catch (e) {} }
+};
+
+// --- the tab (#557) ----------------------------------------------------------------------
+// What the tab shows: filters, a page of 200, the strip open or folded
+// (archive_strip, open on a new install: Ricardo).
+A.pageSize = 200;
+if (!A.view || typeof A.view != "object") A.view = { org: "all", kind: "all", q: "", page: 1 };
+if (A.stripClosed === undefined) { var arS; try { arS = get_variable("archive_strip"); } catch (e) { arS = ""; } A.stripClosed = arS === "closed"; }
+if (A.tab === undefined) A.tab = null;
+// One pass over every entry (newest first, by the date index) and the day
+// records: totals, the strip's counts, and the page of entries that match.
+// #555: a scan of 20,000 takes 0.16 s. Draws when done; a change asked for
+// meanwhile runs once more after.
+A.reload = function () {
+  if (A.loading) { A.reloadAgain = true; return; }
+  A.loading = true;
+  A.reloadAgain = false;
+  var after = A.afterLoad;   // ARCHIVE SEARCH's notice, for this load's view
+  A.afterLoad = null;
+  var v = A.view, q = String(v.q || "").toLowerCase(), lim = v.page * A.pageSize;
+  var today = A.today || A.localToday(), from = A.addDays(today, -13);
+  var d = { today: today, total: 0, bytes: 0, first: null, match: 0, rows: [], cells: {}, kinds: 0, days: {}, quiet: {}, orgCount: {} };
+  var lastDate = null;
+  var done = function (err) {
+    A.loading = false;
+    if (err) { A.tab = null; A.tabError = "Can't open the archive in this browser (" + A.errText(err) + ")."; }
+    else { A.tab = d; A.tabError = ""; if (after) after(d); }
+    run_function("archive_render", [], "archive");
+    if (A.reloadAgain) A.reload();
+  };
+  A.idb().then(function (db) {
+    return new Promise(function (res, rej) {
+      var c = db.transaction("entries").objectStore("entries").index("date").openCursor(null, "prev");
+      c.onsuccess = function () {
+        var cur = c.result;
+        if (!cur) { res(); return; }
+        var e = cur.value;
+        d.total++;
+        d.bytes += (e.text ? e.text.length : 0) + 60;
+        d.orgCount[e.org] = (d.orgCount[e.org] || 0) + 1;
+        if (!d.first || e.date < d.first) d.first = e.date;
+        if (e.date >= from) d.cells[e.org + "|" + e.date] = (d.cells[e.org + "|" + e.date] || 0) + 1;
+        if (e.kind) d.kinds++;
+        if ((v.org === "all" || e.org === v.org) && (v.kind === "all" || e.kind === v.kind) &&
+            (!q || String(e.text).toLowerCase().indexOf(q) >= 0 || A.orgName(e.org).toLowerCase().indexOf(q) >= 0)) {
+          d.match++;
+          // Within a date the index runs by organisation, not time: the
+          // page takes whole days, sorted afterwards.
+          if (d.rows.length < lim || e.date === lastDate) { d.rows.push(e); lastDate = e.date; }
+        }
+        cur.continue();
+      };
+      c.onerror = function () { rej(c.error); };
+    }).then(function () {
+      return new Promise(function (res, rej) {
+        var r = db.transaction("days").objectStore("days").getAll();
+        r.onsuccess = function () {
+          var all = r.result || [];
+          for (var i = 0; i < all.length; i++) {
+            var x = all[i];
+            if (x.date >= from) d.days[x.org + "|" + x.date] = x;
+            if (x.state === "fetched" && !x.n) d.quiet[x.date] = (d.quiet[x.date] || 0) + 1;
+          }
+          res();
+        };
+        r.onerror = function () { rej(r.error); };
+      });
+    });
+  }).then(function () {
+    d.rows.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : (a.org < b.org ? -1 : 1)); });
+    done(null);
+  }).catch(done);
+};
+A.setView = function (k, val) {
+  A.view[k] = val;
+  if (k !== "page") A.view.page = 1;
+  A.reload();
+};
+A.fold = function () {
+  A.stripClosed = !A.stripClosed;
+  set_variable("archive_strip", A.stripClosed ? "closed" : "open");
+  try { document.body.classList.toggle("loom-ar-fold", A.stripClosed); } catch (e) {}
+};
+// The tab's controls call these (inline handlers, as chronicle's and atlas's).
+window.loomArchive = {
+  org: function (v) { var a = client.loom && client.loom.archive; if (a) a.setView("org", String(v)); },
+  kind: function (v) { var a = client.loom && client.loom.archive; if (a) a.setView("kind", String(v)); },
+  find: function (v) { var a = client.loom && client.loom.archive; if (a && String(v).trim() !== a.view.q) a.setView("q", String(v).trim()); },
+  more: function () { var a = client.loom && client.loom.archive; if (a) a.setView("page", a.view.page + 1); },
+  fold: function () { var a = client.loom && client.loom.archive; if (a) a.fold(); },
+  exp: function () { var a = client.loom && client.loom.archive; if (a) a.exportAll("json"); },
+  imp: function () { var a = client.loom && client.loom.archive; if (a && !a.pickFile()) a.say("the browser wouldn't open a file picker here.", "orange"); }
 };
 
 // --- export and import ------------------------------------------------------------------

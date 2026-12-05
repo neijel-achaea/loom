@@ -46,6 +46,12 @@
       "code": "@file:archive_help.js"
     },
     {
+      "type": "function",
+      "name": "archive_render",
+      "enabled": true,
+      "code": "@file:archive_render.js"
+    },
+    {
       "type": "alias",
       "name": "Archive control",
       "enabled": true,

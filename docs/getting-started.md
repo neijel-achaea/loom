@@ -30,6 +30,7 @@ Some packages draw their own tab. Nexus needs the tab to exist first: add a **cu
 
 | Package | Tab name |
 | --- | --- |
+| archive | `Archive` |
 | atlas | `Atlas` and `Areas` |
 | basher | `Basher` |
 | coffers | `Coffers` |

@@ -9,6 +9,7 @@ var hlRows = [
   ["ARCHIVE REMOVE <org>", "stop reading it (what's kept stays)"],
   ["ARCHIVE ORGS", "the organisations read"],
   ["ARCHIVE NAME [org] [name|CLEAR]", "your own short name for one (MARINERSGUILD Mariners); bare: all"],
+  ["ARCHIVE SEARCH [text]", "show only entries with this text in the Archive tab (bare: clear)"],
   ["ARCHIVE FETCH", "read the logs now: the days missing since the last read, and today"],
   ["ARCHIVE AUTO [ON|OFF]", "read them by itself a little after you log in (default ON)"],
   ["ARCHIVE KEEP <days>|ALL", "let entries older than that go (default ALL: keep everything)"],
@@ -18,6 +19,8 @@ var hlRows = [
   ["ARCHIVE DEBUG", "internal state"],
   ["ARCHIVE RESET", "stop a read in progress and rebuild the helpers (nothing kept is lost)"],
   ["ARCHIVE WIPE CONFIRM", "throw the whole archive away (organisations and settings stay)"],
+  ["The Archive tab: the last 14 days per organisation (click its heading to fold it), filters,"],
+  ["and the entries newest first. Make a custom tab named Archive to see it."],
   ["The game keeps 10 days of each log; Archive keeps them in this browser (IndexedDB), where"],
   ["years fit. A day missed for longer than 10 days is gone for good, and shown as missed."],
   ["The archive stays on this computer and browser: ARCHIVE EXPORT now and then keeps a copy."]
