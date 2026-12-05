@@ -66,8 +66,16 @@ if (arCmd === "" || arCmd === "STATUS") {
     if (arK && A.today) A.prune(A.today);
   }
 } else if (arCmd === "EXPORT") {
-  if (arRest[0] && arRest[0] !== "JSON" && arRest[0] !== "CSV") A.say("ARCHIVE EXPORT [JSON|CSV].", "orange");
-  else A.exportAll(arRest[0] === "CSV" ? "csv" : "json");
+  // ARCHIVE EXPORT [JSON|CSV] [org], in either order.
+  var arFmt = "json", arOrg = null, arErr = "";
+  for (var arE = 0; arE < arRest.length; arE++) {
+    var arX = arRest[arE].replace(/,$/, "");
+    if (arX === "JSON" || arX === "CSV") arFmt = arX.toLowerCase();
+    else if (/^[A-Z0-9]+$/.test(arX) && !arOrg) arOrg = arX;
+    else arErr = arX;
+  }
+  if (arErr) A.say("ARCHIVE EXPORT [JSON|CSV] [org].", "orange");
+  else A.exportAll(arFmt, arOrg);
 } else if (arCmd === "IMPORT") {
   if (!A.pickFile()) A.say("the browser wouldn't open a file picker here.", "orange");
 } else if (arCmd === "SEARCH" || arCmd === "FIND") {

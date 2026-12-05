@@ -153,6 +153,12 @@ A.write = function (puts, adds) {
     for (i = 0; i < puts.length; i++) tx.objectStore(puts[i].store).put(puts[i].rec);
     for (i = 0; i < adds.length; i++) {
       (function (a) {
+        // A day someone else read replaces one missed here, never one read here.
+        if (a.upgrade) {
+          var st = tx.objectStore(a.store), g = st.get(a.rec.k);
+          g.onsuccess = function () { if (!g.result || g.result.state === "missed") { st.put(a.rec); if (g.result) got.filled = (got.filled || 0) + 1; } };
+          return;
+        }
         var r = tx.objectStore(a.store).add(a.rec);
         r.onsuccess = function () { if (a.store === "entries") got[a.rec.org] = (got[a.rec.org] || 0) + 1; };
         r.onerror = function (ev) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); };  // already kept
@@ -516,7 +522,7 @@ window.loomArchive = {
   find: function (v) { var a = client.loom && client.loom.archive; if (a && String(v).trim() !== a.view.q) a.setView("q", String(v).trim()); },
   more: function () { var a = client.loom && client.loom.archive; if (a) a.setView("page", a.view.page + 1); },
   fold: function () { var a = client.loom && client.loom.archive; if (a) a.fold(); },
-  exp: function () { var a = client.loom && client.loom.archive; if (a) a.exportAll("json"); },
+  exp: function () { var a = client.loom && client.loom.archive; if (a) a.exportAll("json", a.view.org !== "all" ? a.view.org : null); },
   imp: function () { var a = client.loom && client.loom.archive; if (a && !a.pickFile()) a.say("the browser wouldn't open a file picker here.", "orange"); }
 };
 
@@ -535,26 +541,33 @@ A.download = function (text, type, name) {
   } catch (e) { return false; }
 };
 A.csvCell = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-A.exportAll = function (fmt) {
+// org: only that organisation (to share with another member who missed
+// some days: their IMPORT fills the gaps, nothing doubled).
+A.exportAll = function (fmt, org) {
   var ents = [], days = [];
-  return A.scan("entries", function (v) { ents.push(v); }).then(function () {
-    return A.scan("days", function (v) { days.push(v); });
+  return A.scan("entries", function (v) { if (!org || v.org === org) ents.push(v); }).then(function () {
+    return A.scan("days", function (v) { if (!org || v.org === org) days.push(v); });
   }).then(function () {
     ents.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : (a.org < b.org ? -1 : 1); });
-    var name = "archive-" + A.stamp(), ok;
+    if (org && !ents.length && !days.length) { A.say("nothing kept for " + A.orgName(org) + ".", "orange"); return; }
+    var name = "archive-" + (org ? org.toLowerCase() + "-" : "") + A.stamp(), ok;
     if (fmt === "csv") {
       var rows = ["date,time,org,kind,text"];
       for (var i = 0; i < ents.length; i++) rows.push([ents[i].date, ents[i].ts.slice(11), ents[i].org, ents[i].kind || "", ents[i].text].map(A.csvCell).join(","));
       ok = A.download(rows.join("\n") + "\n", "text/csv", name + ".csv");
     } else {
-      var data = { format: "loom-archive", version: 1, exported: new Date().toISOString(), names: A.names,
+      var nm = {};
+      for (var nk in A.names) if (A.names.hasOwnProperty(nk) && (!org || nk === org)) nm[nk] = A.names[nk];
+      var data = { format: "loom-archive", version: 1, exported: new Date().toISOString(), names: nm, org: org || null,
         entries: ents.map(function (e) { return { org: e.org, ts: e.ts, text: e.text, kind: e.kind || null, who: e.who || [] }; }),
         days: days.map(function (d) { return { org: d.org, date: d.date, state: d.state, n: d.n }; }) };
       ok = A.download(JSON.stringify(data), "application/json", name + ".json");
     }
     if (!ok) { A.say("the browser refused the download.", "orange"); return; }
-    if (fmt !== "csv") { A.exported = Date.now(); set_variable("archive_export", JSON.stringify(A.exported)); }
-    A.say("exported " + A.plural(ents.length, "entry", "entries") + " as " + (fmt === "csv" ? "CSV (for reading; JSON is the backup ARCHIVE IMPORT takes back)." : "JSON, a full backup."), "lime");
+    // Only a whole export counts as the backup.
+    if (fmt !== "csv" && !org) { A.exported = Date.now(); set_variable("archive_export", JSON.stringify(A.exported)); }
+    A.say("exported " + A.plural(ents.length, "entry", "entries") + (org ? " of " + A.orgName(org) : "") + " as " +
+      (fmt === "csv" ? "CSV (for reading; JSON is what ARCHIVE IMPORT takes back)." : (org ? "JSON: another member's ARCHIVE IMPORT adds what they're missing." : "JSON, a full backup.")), "lime");
   }).catch(function (e) { A.say("couldn't export (" + A.errText(e) + ").", "orange"); });
 };
 // Turns pasted or saved log text (raw READLOG output, or a Nexus HTML log)
@@ -600,7 +613,7 @@ A.importText = function (text, label) {
     var ds = Array.isArray(data.days) ? data.days : [];
     for (i = 0; i < ds.length; i++) {
       var d = ds[i];
-      if (d && typeof d.org == "string" && A.isDate(d.date) && (d.state === "fetched" || d.state === "missed")) adds.push({ store: "days", rec: { k: d.org + "|" + d.date, org: d.org, date: d.date, state: d.state, n: typeof d.n == "number" ? d.n : 0 } });
+      if (d && typeof d.org == "string" && A.isDate(d.date) && (d.state === "fetched" || d.state === "missed")) adds.push({ store: "days", upgrade: d.state === "fetched", rec: { k: d.org + "|" + d.date, org: d.org, date: d.date, state: d.state, n: typeof d.n == "number" ? d.n : 0 } });
     }
     if (data.names && typeof data.names == "object") { for (var nk in data.names) { if (data.names.hasOwnProperty(nk) && typeof data.names[nk] == "string" && !A.names[nk]) A.names[nk] = data.names[nk]; } A.saveRuns(); }
   } else {
@@ -620,9 +633,9 @@ A.importText = function (text, label) {
   if (!n) { A.say("nothing to import in " + label + ": it's neither an archive export nor READLOG output.", "orange"); return Promise.resolve(); }
   return A.write([], adds).then(function (got) {
     var parts = [], total = 0;
-    for (var g in got) { if (got.hasOwnProperty(g)) { parts.push(A.orgName(g) + " " + A.n(got[g])); total += got[g]; } }
+    for (var g in got) { if (got.hasOwnProperty(g) && g !== "filled") { parts.push(A.orgName(g) + " " + A.n(got[g])); total += got[g]; } }
     var unknown = Object.keys(orgs).filter(function (x) { return A.orgs.indexOf(x) < 0; });
-    A.say("imported " + label + ": " + A.n(total) + " new of " + A.n(n) + (parts.length ? " (" + parts.join(", ") + ")" : "") + "." +
+    A.say("imported " + label + ": " + A.n(total) + " new of " + A.n(n) + (parts.length ? " (" + parts.join(", ") + ")" : "") + "." + (got.filled ? " " + A.plural(got.filled, "missed day") + " filled in." : "") +
       (unknown.length ? " Not in your list: " + unknown.join(", ") + " (kept under that name)." : ""), total ? "lime" : "cyan");
     A.notify();
   }).catch(function (e) { A.say("couldn't import (" + A.errText(e) + ").", "orange"); });
