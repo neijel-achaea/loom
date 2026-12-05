@@ -35,14 +35,17 @@ function caps(t, col, extra) { return '<span style="font-family:' + SERIF + ';fo
 function call(fn, arg) { return "window.loomArchive&&window.loomArchive." + fn + "(" + (arg || "") + ")"; }
 // With social (link social-archive, #562): every capitalised word social
 // knows, in that person's colour, as Comms does. Answers kept for this draw.
+// Your own name in yellow (Ricardo), with or without social.
 var LL = client.loom && client.loom.loom;
+var ME = A.me ? A.me.toLowerCase() : "";
+var SELF = "#f0d060";
 var nameCache = {};
 function names(tx) {
-  if (!LL || !LL.answer) return esc(tx);
+  if (!ME && (!LL || !LL.answer)) return esc(tx);
   return String(tx).split(/\b([A-Z][a-z]+)\b/).map(function (p, i) {
     if (i % 2 === 0) return esc(p);
     var k = p.toLowerCase();
-    if (!nameCache.hasOwnProperty(k)) nameCache[k] = LL.answer("archive", "person.colour", p) || "";
+    if (!nameCache.hasOwnProperty(k)) nameCache[k] = k === ME ? SELF : ((LL && LL.answer && LL.answer("archive", "person.colour", p)) || "");
     return nameCache[k] ? '<span style="color:' + esc(nameCache[k]) + ';">' + esc(p) + '</span>' : esc(p);
   }).join("");
 }

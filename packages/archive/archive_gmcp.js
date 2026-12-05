@@ -19,7 +19,12 @@ client.loom.hooks.archive.gmcp = function (args) {
   if (m === "Char.Vitals") {
     if (g.hp !== undefined && g.mp !== undefined) A.vitHM = [String(g.hp).replace(/\D/g, ""), String(g.mp).replace(/\D/g, "")];
     A.vitals();
-  } else if (g.name && !A.loggedIn) {
+  } else if (g.name && String(g.name).split(/\s+/)[0] !== A.me) {
+    // Your name, for the tab (in yellow); kept for a reimport mid-session.
+    A.me = String(g.name).split(/\s+/)[0];
+    set_variable("archive_name", A.me);
+  }
+  if (m === "Char.Name" && g.name && !A.loggedIn) {
     // Once per page: a reimport or a second Char.Name doesn't read again.
     A.loggedIn = true;
     if (A.auto && A.orgs.length) {
