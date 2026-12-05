@@ -516,9 +516,51 @@ A.fold = function () {
   try { document.body.classList.toggle("loom-ar-fold", A.stripClosed); } catch (e) {}
 };
 // The tab's controls call these (inline handlers, as chronicle's and atlas's).
+// The tab's dropdowns: open/closed is a body class, so Nexus redrawing the
+// tab from its HTML (it does when output arrives) leaves a list open.
+A.menu = function (id) {
+  try {
+    var b = document.body.classList, open = b.contains("loom-ar-open-" + id);
+    b.remove("loom-ar-open-org"); b.remove("loom-ar-open-kind");
+    if (!open) b.add("loom-ar-open-" + id);
+  } catch (e) {}
+};
+A.menuClose = function () { try { document.body.classList.remove("loom-ar-open-org"); document.body.classList.remove("loom-ar-open-kind"); } catch (e) {} };
+// A click anywhere else closes an open list.
+try {
+  if (!window.loomArchiveClick) {
+    window.loomArchiveClick = true;
+    document.addEventListener("mousedown", function (ev) {
+      var t = ev.target;
+      while (t && t !== document.body) { if (t.classList && (t.classList.contains("ar-dd") || t.classList.contains("ar-menu"))) return; t = t.parentNode; }
+      if (client.loom && client.loom.archive && client.loom.archive.menuClose) client.loom.archive.menuClose();
+    }, true);
+  }
+} catch (e) {}
+// The search is typed in the game's input line: put "archive search <what's
+// searched now>" there, ready to edit (as comms puts a tell there).
+A.input = function () {
+  var ids = ["userinput", "user_input", "input", "command_input"];
+  for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && (e.tagName === "TEXTAREA" || e.tagName === "INPUT")) return e; }
+  var all = document.querySelectorAll("textarea, input[type=text], input:not([type])");
+  for (var j = 0; j < all.length; j++) { if (all[j].offsetParent !== null && !(all[j].closest && all[j].closest("#loom-archive"))) return all[j]; }
+  return null;
+};
+A.typeSearch = function () {
+  var inp = A.input(), v = "archive search " + (A.view.q || "");
+  if (!inp) { A.say("type ARCHIVE SEARCH <text> to search.", "cyan"); return; }
+  try {
+    var desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), "value");
+    if (desc && desc.set) desc.set.call(inp, v); else inp.value = v;
+  } catch (e) { inp.value = v; }
+  try { inp.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+  try { inp.focus(); inp.setSelectionRange(v.length, v.length); } catch (e) {}
+};
 window.loomArchive = {
-  org: function (v) { var a = client.loom && client.loom.archive; if (a) a.setView("org", String(v)); },
-  kind: function (v) { var a = client.loom && client.loom.archive; if (a) a.setView("kind", String(v)); },
+  menu: function (id) { var a = client.loom && client.loom.archive; if (a) a.menu(String(id)); },
+  type: function () { var a = client.loom && client.loom.archive; if (a) a.typeSearch(); },
+  org: function (v) { var a = client.loom && client.loom.archive; if (a) { a.menuClose(); a.setView("org", String(v)); } },
+  kind: function (v) { var a = client.loom && client.loom.archive; if (a) { a.menuClose(); a.setView("kind", String(v)); } },
   find: function (v) { var a = client.loom && client.loom.archive; if (a && String(v).trim() !== a.view.q) a.setView("q", String(v).trim()); },
   more: function () { var a = client.loom && client.loom.archive; if (a) a.setView("page", a.view.page + 1); },
   fold: function () { var a = client.loom && client.loom.archive; if (a) a.fold(); },

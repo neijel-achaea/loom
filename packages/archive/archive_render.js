@@ -83,23 +83,41 @@ if (!A.orgs.length && (!T || !T.total)) {
     '<div class="ar-strip">' + strip + '</div></div>';
 
   // --- filters ---
-  var orgOpts = '<option value="all"' + (V.org === "all" ? ' selected' : '') + '>All organisations</option>';
+  // Nexus redraws a tab from its last HTML whenever new output arrives, which
+  // closed a native dropdown and wiped a half-typed search (Ricardo). So no
+  // form fields: each dropdown is a button and a list in the HTML, shown by
+  // a body class (outside the tab, so a redraw keeps it open); the search is
+  // typed in the input line (ARCHIVE SEARCH), as questbook's step edits are.
   var known = orgs.slice();
   for (var ko in T.orgCount) if (T.orgCount.hasOwnProperty(ko) && known.indexOf(ko) < 0) known.push(ko);
-  for (var ok = 0; ok < known.length; ok++) orgOpts += '<option value="' + esc(known[ok]) + '"' + (V.org === known[ok] ? ' selected' : '') + '>' + esc(A.orgName(known[ok])) + (orgs.indexOf(known[ok]) < 0 ? ' (old)' : '') + '</option>';
-  var sel = 'class="ar-sel" style="width:100%;background:' + PANEL + ';border:1px solid ' + EDGE + ';border-radius:3px;color:' + TXT + ';font:12px ' + SERIF + ';padding:3px 4px;cursor:pointer;"';
-  html += '<div style="border-top:1px solid ' + RULE + ';margin-top:8px;padding-top:7px;display:flex;gap:8px;">' +
-    '<label style="flex:1;min-width:0;">' + caps("org", MUTED, "font-size:10px;display:block;") + '<select ' + sel + ' onchange="' + call("org", "this.value") + '">' + orgOpts + '</select></label>';
+  var pick = function (id, label, value, items) {
+    var out = '<div style="flex:1;min-width:0;">' + caps(label, MUTED, "font-size:10px;display:block;") +
+      '<div class="ar-dd" onclick="' + call("menu", "'" + id + "'") + '"><span class="ar-ddv">' + esc(value) + '</span><span class="ar-ddc"></span></div>' +
+      '<div class="ar-menu ar-menu-' + id + '">';
+    for (var it = 0; it < items.length; it++) out += '<div class="ar-mi' + (items[it][2] ? ' ar-on' : '') + '" onclick="' + call(id, "'" + esc(items[it][0]) + "'") + '">' + esc(items[it][1]) + '</div>';
+    return out + '</div></div>';
+  };
+  var orgItems = [["all", "All organisations", V.org === "all"]], orgNow = "All organisations";
+  for (var ok = 0; ok < known.length; ok++) {
+    var oLabel = A.orgName(known[ok]) + (orgs.indexOf(known[ok]) < 0 ? " (old)" : "");
+    orgItems.push([known[ok], oLabel, V.org === known[ok]]);
+    if (V.org === known[ok]) orgNow = oLabel;
+  }
+  html += '<div style="border-top:1px solid ' + RULE + ';margin-top:8px;padding-top:7px;display:flex;gap:8px;align-items:flex-start;">' + pick("org", "org", orgNow, orgItems);
   // Kinds come with the sorting rules (#558); until any entry has one, no dropdown.
   if (T.kinds) {
-    var kindOpts = '<option value="all"' + (V.kind === "all" ? ' selected' : '') + '>Every kind</option>';
-    for (var kk = 0; kk < KINDS.length; kk++) kindOpts += '<option value="' + KINDS[kk][0] + '"' + (V.kind === KINDS[kk][0] ? ' selected' : '') + '>' + KINDS[kk][1].charAt(0).toUpperCase() + KINDS[kk][1].slice(1) + '</option>';
-    html += '<label style="flex:1;min-width:0;">' + caps("kind", MUTED, "font-size:10px;display:block;") + '<select ' + sel + ' onchange="' + call("kind", "this.value") + '">' + kindOpts + '</select></label>';
+    var kindItems = [["all", "Every kind", V.kind === "all"]], kindNow = "Every kind";
+    for (var kk = 0; kk < KINDS.length; kk++) {
+      var kLabel = KINDS[kk][1].charAt(0).toUpperCase() + KINDS[kk][1].slice(1);
+      kindItems.push([KINDS[kk][0], kLabel, V.kind === KINDS[kk][0]]);
+      if (V.kind === KINDS[kk][0]) kindNow = kLabel;
+    }
+    html += pick("kind", "kind", kindNow, kindItems);
   }
   html += '</div>';
   html += '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;">' + caps("find", MUTED, "font-size:11px;") +
-    '<input type="text" value="' + esc(V.q) + '" placeholder="name, reason, item… then Enter" onkeydown="if(event.key===\'Enter\'){' + call("find", "this.value") + '}" onchange="' + call("find", "this.value") + '"' +
-    ' style="flex:1;min-width:0;background:' + PANEL + ';border:1px solid ' + EDGE + ';border-radius:3px;color:' + TXT + ';font:12px ' + SERIF + ';padding:3px 6px;">' +
+    '<div class="ar-dd ar-find" onclick="' + call("type") + '" title="puts ARCHIVE SEARCH in the input line: type, then Enter">' +
+    (V.q ? '<span class="ar-ddv" style="color:' + HI + ';">' + esc(V.q) + '</span>' : '<span class="ar-ddv" style="color:' + DIM + ';font-style:italic;">name, reason, item…</span>') + '</div>' +
     (V.q ? '<span onclick="' + call("find", "''") + '" title="clear" style="cursor:pointer;color:' + MUTED + ';padding:0 3px;">&times;</span>' : '') +
     '<span style="font-size:11px;color:' + MUTED + ';white-space:nowrap;">' + A.n(T.match) + ' of ' + A.n(T.total) + '</span></div>';
 
@@ -166,7 +184,13 @@ try {
     ' #loom-archive .ar-x { flex: 1; min-width: 0; overflow-wrap: anywhere; }' +
     ' #loom-archive .ar-org { font-variant: small-caps; letter-spacing: 0.08em; font-size: 10px; color: ' + MUTED + '; margin-right: 5px; }' +
     ' #loom-archive .ar-link { color: ' + ACC + '; cursor: pointer; } #loom-archive .ar-link:hover { color: ' + HI + '; }' +
-    ' #loom-archive .ar-sel option { background: ' + PANEL + '; color: ' + TXT + '; }';
+    ' #loom-archive .ar-dd { display: flex; align-items: center; gap: 4px; background: ' + PANEL + '; border: 1px solid ' + EDGE + '; border-radius: 3px; padding: 3px 6px; cursor: pointer; user-select: none; min-height: 18px; }' +
+    ' #loom-archive .ar-find { flex: 1; min-width: 0; } #loom-archive .ar-ddv { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    ' #loom-archive .ar-ddc::before { content: "\\25BE"; color: ' + MUTED + '; }' +
+    ' #loom-archive .ar-menu { display: none; margin-top: 2px; background: ' + PANEL + '; border: 1px solid ' + EDGE + '; border-radius: 3px; padding: 2px 0; }' +
+    ' body.loom-ar-open-org #loom-archive .ar-menu-org, body.loom-ar-open-kind #loom-archive .ar-menu-kind { display: block; }' +
+    ' #loom-archive .ar-mi { padding: 2px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    ' #loom-archive .ar-mi:hover { background: ' + EDGE + '; color: ' + HI + '; } #loom-archive .ar-on { color: ' + ACC + '; }';
   if (arSt.textContent !== arCss) arSt.textContent = arCss;
 } catch (e) {}
 try { set_custom_tab_html("Archive", html); } catch (e) {}
