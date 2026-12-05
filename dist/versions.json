@@ -1,6 +1,6 @@
 {
  "packages": {
-  "archive": "0.1.0",
+  "archive": "0.2.0",
   "atlas": "0.18.0",
   "basher": "1.5.0",
   "chronicle": "0.3.0",
@@ -18,7 +18,7 @@
   "huntstats": "1.4.0",
   "ledger": "1.2.0",
   "levelgraph": "1.1.1",
-  "loom": "1.1.11",
+  "loom": "1.1.12",
   "magi": "1.0.0",
   "numpad_movement": "1.1.0",
   "partycomms": "1.1.1",
