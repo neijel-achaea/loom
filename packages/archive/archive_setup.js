@@ -1,0 +1,624 @@
+// archive_setup -- run from onLoad and onInstall, and by any reflex that
+// finds the namespace missing. Namespace, registry, saved settings, the
+// IndexedDB store, the READLOG reader and the queue that runs it.
+//
+// Archive (#556) keeps the logs of your organisations (READLOG) for good.
+// The game keeps 10 days; archive reads them when you log in and stores every
+// entry in this browser's IndexedDB (loom_archive), where years of them fit
+// (#555: 20,000 entries ~10 MB, a full scan 0.16 s). Design:
+// claude/archive-design.md in the Achaea Project; docs/archive.md.
+//
+// The game (Ricardo, 2026-12-04):
+//   READLOG <ORG>          today so far
+//   READLOG <ORG> 0 <N>    the whole day N days ago, N 1-10
+//   General log for the Imperial Dominion of Cyrene:
+//   2026/12/03 00:05:52 - Limnos donated via transfer 4000 gold [Reason: cyrene].
+//   No activity.                              (a day with nothing)
+//   No such organisation, I'm afraid.         (a name it doesn't know)
+// Long entries can wrap: a line inside an answer that is none of these is
+// the rest of the entry before it.
+//
+// Stored (IndexedDB loom_archive, version 1):
+//   entries { k, org, date "YYYY-MM-DD", ts "YYYY/MM/DD HH:MM:SS", text,
+//             kind, who [names], at }      k = org|ts|text (|n for repeats)
+//   days    { k, org, date, state "fetched"|"missed", n }   k = org|date
+// Kind and who are filled by the sorting rules (#558); null and [] till then.
+if (!client.loom) client.loom = {};
+if (!client.loom.registry) client.loom.registry = {};
+if (!client.loom.archive) client.loom.archive = {};
+var A = client.loom.archive;
+client.loom.registry.archive = { version: "0.1.0", keyword: "ARCHIVE", desc: "{{description}}",
+  // #318: true while an answer to a READLOG archive sent is still coming.
+  busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
+
+A.capMs = 20000;       // an answer that never ends: given up after this
+A.loginMs = 10000;     // the login queue starts this long after Char.Name
+A.maxBack = 10;        // the game keeps 10 whole days
+A.dayMs = 86400000;
+A.dbName = "loom_archive";
+
+// --- saved settings ---------------------------------------------------------------
+A.readVar = function (name) {
+  var v;
+  try { v = get_variable(name); } catch (e) { v = undefined; }
+  if (typeof v == "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
+  return v;
+};
+A.readMap = function (name, ok) {
+  var v = A.readVar(name), out = {};
+  if (v && typeof v == "object" && !Array.isArray(v)) { for (var k in v) { if (v.hasOwnProperty(k) && ok(v[k])) out[k] = v[k]; } }
+  return out;
+};
+A.isDate = function (s) { return typeof s == "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); };
+if (!Array.isArray(A.orgs)) {
+  var arO = A.readVar("archive_orgs");
+  A.orgs = Array.isArray(arO) ? arO.filter(function (o) { return typeof o == "string" && /^[A-Z0-9]+$/.test(o); }) : [];
+}
+if (!A.ran || typeof A.ran != "object") A.ran = A.readMap("archive_ran", function (v) { return typeof v == "number" && v > 0; });
+if (!A.last || typeof A.last != "object") A.last = A.readMap("archive_last", A.isDate);
+if (!A.names || typeof A.names != "object") A.names = A.readMap("archive_names", function (v) { return typeof v == "string" && v.length < 120; });
+if (A.auto === undefined) { var arA; try { arA = get_variable("archive_auto"); } catch (e) { arA = ""; } A.auto = arA !== "off"; }  // plain string
+if (A.keep === undefined) { var arK = A.readVar("archive_keep"); A.keep = (typeof arK == "number" && arK > 0 && arK < 100000) ? Math.floor(arK) : 0; }
+if (A.exported === undefined) { var arE = A.readVar("archive_export"); A.exported = (typeof arE == "number" && arE > 0) ? arE : 0; }
+if (A.persisted === undefined) { var arP; try { arP = get_variable("archive_persist"); } catch (e) { arP = ""; } A.persisted = (arP === "yes" || arP === "no") ? arP : ""; }
+A.saveOrgs = function () { set_variable("archive_orgs", JSON.stringify(A.orgs)); };
+A.saveRuns = function () { set_variable("archive_ran", JSON.stringify(A.ran)); set_variable("archive_last", JSON.stringify(A.last)); set_variable("archive_names", JSON.stringify(A.names)); };
+
+// --- small helpers -----------------------------------------------------------------
+A.say = function (t, c) { display_notice("[archive] " + t, c || "cyan"); };
+A.paused = function () { var p; try { p = get_variable("pauseTriggers"); } catch (e) { p = ""; } return p == "on"; };
+A.gag = function () { if (typeof gag_current_line == "function") gag_current_line(); };
+A.cap1 = function (s) { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+A.orgName = function (org) { return A.cap1(org); };
+A.n = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+A.plural = function (n, w, many) { return A.n(n) + " " + (n === 1 ? w : (many || w + "s")); };
+A.months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Dates are "YYYY-MM-DD" strings, worked on as UTC days.
+A.toMs = function (s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); };
+A.fromMs = function (ms) { var d = new Date(ms); return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + d.getUTCDate()).slice(-2); };
+A.addDays = function (s, n) { return A.fromMs(A.toMs(s) + n * A.dayMs); };
+A.between = function (a, b) { return Math.round((A.toMs(b) - A.toMs(a)) / A.dayMs); };
+A.localToday = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+A.short = function (s) { return (+s.slice(8, 10)) + " " + A.months[+s.slice(5, 7) - 1]; };
+A.span = function (a, b) {
+  if (a === b) return A.short(a);
+  if (a.slice(0, 7) === b.slice(0, 7)) return (+a.slice(8, 10)) + "–" + A.short(b);
+  return A.short(a) + " – " + A.short(b);
+};
+// The date most of an answer's entries carry: a day's log can end with a
+// line just past midnight (Ricardo's sample ended 00:00:39 the next day).
+A.mainDate = function (ents) {
+  var c = {}, best = null;
+  for (var i = 0; i < ents.length; i++) { var d = ents[i].date; c[d] = (c[d] || 0) + 1; if (!best || c[d] > c[best]) best = d; }
+  return best;
+};
+
+// --- IndexedDB -----------------------------------------------------------------------
+// One connection per page, opened on first use. Every caller ends in a
+// .catch: a browser without IndexedDB (or refusing it) gets a notice, never
+// a throw.
+A.idb = function () {
+  if (A.dbP) return A.dbP;
+  var p = new Promise(function (res, rej) {
+    if (typeof indexedDB == "undefined" || !indexedDB) { rej(new Error("this browser offers no IndexedDB")); return; }
+    var r;
+    try { r = indexedDB.open(A.dbName, 1); } catch (e) { rej(e); return; }
+    r.onupgradeneeded = function () {
+      var db = r.result;
+      if (!db.objectStoreNames.contains("entries")) {
+        var s = db.createObjectStore("entries", { keyPath: "k" });
+        s.createIndex("org", "org");
+        s.createIndex("date", "date");
+        s.createIndex("kind", "kind");
+        s.createIndex("who", "who", { multiEntry: true });
+      }
+      if (!db.objectStoreNames.contains("days")) {
+        var d = db.createObjectStore("days", { keyPath: "k" });
+        d.createIndex("org", "org");
+        d.createIndex("date", "date");
+      }
+    };
+    r.onsuccess = function () {
+      var db = r.result;
+      db.onversionchange = function () { db.close(); A.dbP = null; };
+      res(db);
+    };
+    r.onerror = function () { rej(r.error || new Error("open failed")); };
+    r.onblocked = function () { rej(new Error("the archive is held open by another tab; close it and try again")); };
+  });
+  A.dbP = p;
+  p.catch(function () { if (A.dbP === p) A.dbP = null; });
+  return p;
+};
+A.errText = function (e) { return (e && (e.message || e.name)) ? String(e.message || e.name) : String(e); };
+A.txDone = function (tx) {
+  return new Promise(function (res, rej) {
+    tx.oncomplete = function () { res(); };
+    tx.onerror = function () { rej(tx.error); };
+    tx.onabort = function () { rej(tx.error || new Error("aborted")); };
+  });
+};
+// Writes records; puts overwrite (day records), adds skip what's there
+// (entries, missed days). Resolves to { org: number of new adds }.
+A.write = function (puts, adds) {
+  return A.idb().then(function (db) {
+    var tx = db.transaction(["entries", "days"], "readwrite");
+    var got = {};
+    var i;
+    for (i = 0; i < puts.length; i++) tx.objectStore(puts[i].store).put(puts[i].rec);
+    for (i = 0; i < adds.length; i++) {
+      (function (a) {
+        var r = tx.objectStore(a.store).add(a.rec);
+        r.onsuccess = function () { if (a.store === "entries") got[a.rec.org] = (got[a.rec.org] || 0) + 1; };
+        r.onerror = function (ev) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); };  // already kept
+      })(adds[i]);
+    }
+    return A.txDone(tx).then(function () { return got; });
+  });
+};
+// Calls each(value) for every record of a store, then resolves.
+A.scan = function (store, each) {
+  return A.idb().then(function (db) {
+    return new Promise(function (res, rej) {
+      var c = db.transaction(store).objectStore(store).openCursor();
+      c.onsuccess = function () { var cur = c.result; if (!cur) { res(); return; } each(cur.value); cur.continue(); };
+      c.onerror = function () { rej(c.error); };
+    });
+  });
+};
+// The record of one entry, ready to add. dup numbers repeats of the same
+// line in one answer (two identical transfers in the same second).
+A.entry = function (org, e, dup) {
+  return { k: org + "|" + e.ts + "|" + e.text + (dup > 1 ? "|" + dup : ""), org: org, date: e.date, ts: e.ts, text: e.text, kind: null, who: [], at: Date.now() };
+};
+// Ask the browser to keep the archive through disk pressure (#555: storage
+// is best effort until granted). Asked once; ARCHIVE PERSIST asks again.
+A.askPersist = function (tell) {
+  if (typeof navigator == "undefined" || !navigator.storage || typeof navigator.storage.persist != "function") {
+    if (tell) A.say("this browser can't be asked to keep the archive for good; export it now and then.", "orange");
+    return;
+  }
+  navigator.storage.persist().then(function (g) {
+    A.persisted = g ? "yes" : "no";
+    set_variable("archive_persist", A.persisted);
+    if (tell) A.say(g ? "the browser will keep the archive even when the disk runs low." : "the browser said no (it decides by how much you use the site); the archive is kept, but export it now and then.", g ? "lime" : "orange");
+  }).catch(function () {});
+};
+if (!A.persisted && !A.askedPersist) { A.askedPersist = true; A.askPersist(false); }
+
+// --- reading READLOG ---------------------------------------------------------------------
+A.reHead = /^General log for (?:the )?(.+):$/;
+A.reEntry = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2}) - (.*)$/;
+A.reNone = /^No activity\.$/;
+A.reBad = /^No such organisation, I'm afraid\.$/;
+// The prompt line ends an answer (as in room, #393): a standard prompt, or
+// one showing health and mana as Char.Vitals last gave them. Once one has
+// been seen (A.promptText), Char.Vitals no longer ends answers, since it can
+// come ahead of its packet's text.
+A.promptRe = /^\s*\d+h, \d+m\b/;
+A.isPrompt = function (raw) {
+  if (A.promptRe.test(raw)) return true;
+  var hm = A.vitHM;
+  if (!hm || !hm[0] || !hm[1]) return false;
+  return new RegExp("(^|\\D)" + hm[0] + "(\\D|$)").test(raw) && new RegExp("(^|\\D)" + hm[1] + "(\\D|$)").test(raw);
+};
+if (A.cap === undefined) A.cap = null;
+if (A.run === undefined) A.run = null;
+// Every line, while an answer is awaited. Nothing is hidden before the
+// answer's own header (or the not-an-organisation line): lines from other
+// packets that arrive first stay where they are.
+A.line = function (line) {
+  var c = A.cap;
+  if (!c) return;
+  line = String(line == null ? "" : line);
+  if (!c.head) {
+    if (line.trim().toLowerCase() === c.cmd) { A.gag(); return; }   // the command's echo
+    // The prompt closing the answer before (a not-an-organisation line ends
+    // its answer before its prompt comes).
+    if (c.eatPrompt && A.isPrompt(line)) { c.eatPrompt = false; A.gag(); return; }
+    if (A.reBad.test(line)) { A.gag(); c.bad = true; A.capEnd(); return; }
+    var h = A.reHead.exec(line);
+    if (h) { A.gag(); c.head = true; c.name = h[1]; return; }
+    return;
+  }
+  if (A.isPrompt(line)) { A.promptText = true; A.gag(); A.capEnd(); return; }
+  var m = A.reEntry.exec(line);
+  if (m) {
+    A.gag();
+    c.ents.push({ ts: m[1] + "/" + m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] + ":" + m[6], date: m[1] + "-" + m[2] + "-" + m[3], text: m[7] });
+    return;
+  }
+  if (A.reNone.test(line)) { A.gag(); c.none = true; return; }
+  A.gag();
+  // A wrapped entry's next line; blank lines are part of the answer.
+  if (line.trim() && c.ents.length && !c.none) c.ents[c.ents.length - 1].text += " " + line.trim();
+};
+// Char.Vitals: once per packet. Ends an answer whose header was read when
+// prompts aren't recognised as lines; lets a paused queue go on.
+A.vitals = function () {
+  if (A.cap && A.cap.head && !A.promptText) A.capEnd();
+  if (!A.cap && A.run && !A.run.waiting) A.next();
+};
+A.capEnd = function () {
+  var c = A.cap;
+  A.cap = null;
+  if (A.capT) { clearTimeout(A.capT); A.capT = null; }
+  if (!c || !A.run) return;
+  if (c.bad) {
+    A.eatPrompt = true;
+    A.run.bad[c.org] = true;
+    A.say("no such organisation: " + c.org + ". Skipped this session; ARCHIVE REMOVE " + c.org + " to drop it.", "orange");
+  } else {
+    if (c.name) A.names[c.org] = c.name;
+    A.run.res.push({ org: c.org, n: c.n, ents: c.ents });
+    A.run.got[c.org] = (A.run.got[c.org] || 0) + 1;
+  }
+  A.next();
+};
+A.capTimeout = function () {
+  A.capT = null;
+  var c = A.cap;
+  A.cap = null;
+  if (!c || !A.run) return;
+  A.run.fail[c.org] = true;
+  A.run.fails++;
+  if (A.run.fails >= 3) {
+    A.say("no answer to " + c.cmd + " after " + (A.capMs / 1000) + " s, three times: stopped. ARCHIVE FETCH to try again.", "orange");
+    A.run.queue = [];
+  } else {
+    A.say("no answer to " + c.cmd + "; " + A.orgName(c.org) + " will be read again next time.", "orange");
+  }
+  A.next();
+};
+
+// --- the queue -----------------------------------------------------------------------------
+// Per organisation: the whole days since it was last read (at most the 10
+// the game keeps), oldest first, then today so far. How many days have ended
+// since the last read isn't known (when the game's day turns isn't), so it
+// asks for one per 24 hours since (rounded up): re-reading a day adds nothing.
+A.start = function (why) {
+  if (A.run) { if (why === "manual") A.say("already reading the logs (" + A.run.queue.length + " to go).", "orange"); return false; }
+  if (!A.orgs.length) { if (why === "manual") A.say("no organisations to read yet: ARCHIVE ADD <org> first (the word READLOG takes, e.g. CYRENE).", "orange"); return false; }
+  var now = Date.now(), q = [], want = {}, back = {};
+  for (var i = 0; i < A.orgs.length; i++) {
+    var org = A.orgs[i];
+    var h = A.ran[org] ? (now - A.ran[org]) / 3600000 : null;
+    var n = h === null ? A.maxBack : Math.min(A.maxBack, Math.max(1, Math.ceil(h / 24)));
+    back[org] = n;
+    for (var d = n; d >= 1; d--) q.push({ org: org, n: d });
+    q.push({ org: org, n: 0 });
+    want[org] = n + 1;
+  }
+  A.run = { at: now, why: why, queue: q, total: q.length, want: want, back: back, got: {}, res: [], bad: {}, fail: {}, fails: 0 };
+  // The store is opened first: no point reading what can't be kept.
+  A.run.waiting = true;
+  A.idb().then(function () {
+    if (!A.run) return;
+    A.run.waiting = false;
+    if (why === "manual" || A.run.total > 30) A.say("reading " + A.plural(A.run.total, "log") + " from " + A.plural(A.orgs.length, "organisation") + "…");
+    A.next();
+  }).catch(function (e) {
+    A.run = null;
+    A.say("can't open the archive in this browser (" + A.errText(e) + "): nothing was read.", "orange");
+  });
+  return true;
+};
+A.next = function () {
+  var r = A.run;
+  if (A.cap || !r || r.waiting) return;
+  if (A.paused()) return;   // goes on at the next prompt once unpaused
+  var it;
+  while ((it = r.queue.shift()) && r.bad[it.org]) { /* skip the rest of a bad org */ }
+  if (!it) { A.finish(); return; }
+  var cmd = "readlog " + it.org.toLowerCase() + (it.n ? " 0 " + it.n : "");
+  A.cap = { org: it.org, n: it.n, cmd: cmd, head: false, ents: [], at: Date.now(), eatPrompt: !!A.eatPrompt };
+  A.eatPrompt = false;
+  A.capT = setTimeout(A.capTimeout, A.capMs);
+  send_command(cmd, 1);
+};
+A.stop = function () {
+  if (A.capT) { clearTimeout(A.capT); A.capT = null; }
+  if (A.loginT) { clearTimeout(A.loginT); A.loginT = null; }
+  A.cap = null;
+  A.run = null;
+};
+// The queue is done: work out the dates, keep it all in one transaction,
+// tell the player.
+A.finish = function () {
+  var r = A.run;
+  A.run = null;
+  if (!r) return;
+  // The game's today: each answer with entries says which day it was
+  // (its main date + how many days back); the most common answer wins.
+  var votes = {}, today = null, i, j;
+  for (i = 0; i < r.res.length; i++) {
+    if (!r.res[i].ents.length) continue;
+    var t = A.addDays(A.mainDate(r.res[i].ents), r.res[i].n);
+    votes[t] = (votes[t] || 0) + 1;
+    if (!today || votes[t] > votes[today]) today = t;
+  }
+  if (!today) today = A.localToday();
+  A.today = today;
+  var puts = [], adds = [], oldest = {}, quiet = {};
+  for (i = 0; i < r.res.length; i++) {
+    var x = r.res[i], seen = {};
+    for (j = 0; j < x.ents.length; j++) {
+      var key = x.ents[j].ts + "|" + x.ents[j].text;
+      seen[key] = (seen[key] || 0) + 1;
+      adds.push({ store: "entries", rec: A.entry(x.org, x.ents[j], seen[key]) });
+    }
+    if (x.n > 0) {
+      var date = x.ents.length ? A.mainDate(x.ents) : A.addDays(today, -x.n);
+      puts.push({ store: "days", rec: { k: x.org + "|" + date, org: x.org, date: date, state: "fetched", n: x.ents.length } });
+      if (!oldest[x.org] || date < oldest[x.org]) oldest[x.org] = date;
+    }
+    if (!x.ents.length) quiet[x.org] = (quiet[x.org] || 0) + 1;
+  }
+  // Days between the last one kept and the oldest the game still had: gone.
+  var missed = {};
+  for (var org in oldest) {
+    if (!oldest.hasOwnProperty(org) || r.back[org] < A.maxBack || !A.last[org]) continue;
+    var from = A.addDays(A.last[org], 1), to = A.addDays(oldest[org], -1);
+    if (from > to) continue;
+    missed[org] = [from, to];
+    for (var dd = from; dd <= to; dd = A.addDays(dd, 1)) adds.push({ store: "days", rec: { k: org + "|" + dd, org: org, date: dd, state: "missed", n: 0 } });
+  }
+  A.write(puts, adds).then(function (got) {
+    // Organisations read in full are done up to yesterday.
+    var done = 0;
+    for (var o in r.want) {
+      if (!r.want.hasOwnProperty(o) || r.bad[o] || r.fail[o] || r.got[o] !== r.want[o]) continue;
+      A.ran[o] = r.at;
+      A.last[o] = A.addDays(today, -1);
+      done++;
+    }
+    A.saveRuns();
+    A.lastRun = { at: Date.now(), today: today, got: got, read: r.res.length, total: r.total };
+    A.report(r, got, missed);
+    if (A.keep) A.prune(today);
+    A.notify();
+  }).catch(function (e) {
+    A.say("couldn't keep what was read (" + A.errText(e) + "); it'll be read again next time.", "orange");
+  });
+};
+A.report = function (r, got, missed) {
+  var parts = [], total = 0, still = [];
+  for (var i = 0; i < A.orgs.length; i++) {
+    var o = A.orgs[i];
+    if (r.bad[o] || !r.want[o]) continue;
+    if (got[o]) { parts.push(A.orgName(o) + " " + A.n(got[o])); total += got[o]; } else still.push(A.orgName(o));
+  }
+  var from = still.length <= 3 ? still.join(", ").replace(/, ([^,]*)$/, " or $1") : A.plural(still.length, "organisation");
+  if (total) A.say(A.n(total) + " new: " + parts.join(", ") + "." + (still.length ? " Nothing new from " + (still.length <= 3 ? from : A.plural(still.length, "other")) + "." : ""));
+  else if (r.why === "manual" || r.res.length) A.say("nothing new" + (still.length ? " from " + from : "") + ".");
+  // Missed days, grouped where several organisations lost the same days.
+  var bySpan = {};
+  for (var m in missed) {
+    if (!missed.hasOwnProperty(m)) continue;
+    var key = missed[m][0] + "|" + missed[m][1];
+    if (!bySpan[key]) bySpan[key] = [];
+    bySpan[key].push(A.orgName(m));
+  }
+  for (var s in bySpan) {
+    if (!bySpan.hasOwnProperty(s)) continue;
+    var ab = s.split("|"), n = A.between(ab[0], ab[1]) + 1;
+    A.say(A.plural(n, "day") + " missed for " + (bySpan[s].length === A.orgs.length && A.orgs.length > 1 ? "every organisation" : bySpan[s].join(", ")) + " (" + A.span(ab[0], ab[1]) + "): older than the game keeps.", "orange");
+  }
+};
+// ARCHIVE KEEP: entries and days older than that many days are let go.
+A.prune = function (today) {
+  var cut = A.addDays(today, -A.keep), gone = 0;
+  return A.idb().then(function (db) {
+    var tx = db.transaction(["entries", "days"], "readwrite");
+    ["entries", "days"].forEach(function (st) {
+      var c = tx.objectStore(st).index("date").openCursor(IDBKeyRange.upperBound(cut, true));
+      c.onsuccess = function () { var cur = c.result; if (!cur) return; if (st === "entries") gone++; cur.delete(); cur.continue(); };
+    });
+    return A.txDone(tx).then(function () { if (gone) A.say("let go of " + A.plural(gone, "entry", "entries") + " older than " + A.short(cut) + " (ARCHIVE KEEP " + A.keep + ")."); });
+  }).catch(function (e) { A.say("couldn't let old entries go (" + A.errText(e) + ").", "orange"); });
+};
+// Tells loom (and, later, the tab) that the archive changed.
+A.notify = function () {
+  if (client.loom && typeof client.loom.notify == "function") { try { client.loom.notify("archive"); } catch (e) {} }
+};
+
+// --- export and import ------------------------------------------------------------------
+A.stamp = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+A.download = function (text, type, name) {
+  try {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    return true;
+  } catch (e) { return false; }
+};
+A.csvCell = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+A.exportAll = function (fmt) {
+  var ents = [], days = [];
+  return A.scan("entries", function (v) { ents.push(v); }).then(function () {
+    return A.scan("days", function (v) { days.push(v); });
+  }).then(function () {
+    ents.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : (a.org < b.org ? -1 : 1); });
+    var name = "archive-" + A.stamp(), ok;
+    if (fmt === "csv") {
+      var rows = ["date,time,org,kind,text"];
+      for (var i = 0; i < ents.length; i++) rows.push([ents[i].date, ents[i].ts.slice(11), ents[i].org, ents[i].kind || "", ents[i].text].map(A.csvCell).join(","));
+      ok = A.download(rows.join("\n") + "\n", "text/csv", name + ".csv");
+    } else {
+      var data = { format: "loom-archive", version: 1, exported: new Date().toISOString(), names: A.names,
+        entries: ents.map(function (e) { return { org: e.org, ts: e.ts, text: e.text, kind: e.kind || null, who: e.who || [] }; }),
+        days: days.map(function (d) { return { org: d.org, date: d.date, state: d.state, n: d.n }; }) };
+      ok = A.download(JSON.stringify(data), "application/json", name + ".json");
+    }
+    if (!ok) { A.say("the browser refused the download.", "orange"); return; }
+    if (fmt !== "csv") { A.exported = Date.now(); set_variable("archive_export", JSON.stringify(A.exported)); }
+    A.say("exported " + A.plural(ents.length, "entry", "entries") + " as " + (fmt === "csv" ? "CSV (for reading; JSON is the backup ARCHIVE IMPORT takes back)." : "JSON, a full backup."), "lime");
+  }).catch(function (e) { A.say("couldn't export (" + A.errText(e) + ").", "orange"); });
+};
+// Turns pasted or saved log text (raw READLOG output, or a Nexus HTML log)
+// into { org: [entries] }. Headers name the organisation in full; one seen
+// in a READLOG answer before maps back to its word.
+A.parseText = function (text) {
+  text = String(text).replace(/<br\s*\/?>/gi, "\n").replace(/<\/div>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  var full = {};
+  for (var k in A.names) { if (A.names.hasOwnProperty(k)) full[A.names[k].toLowerCase()] = k; }
+  var out = {}, org = null, last = null, lines = text.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    // A Nexus log puts a timestamp before each line.
+    var line = lines[i].replace(/^\d{2}:\d{2}:\d{2}\.\d{3}\s+/, "").replace(/\s+$/, "");
+    var h = A.reHead.exec(line);
+    if (h) { org = full[h[1].toLowerCase()] || h[1].toUpperCase().replace(/[^A-Z0-9]+/g, ""); if (!out[org]) out[org] = []; last = null; continue; }
+    if (!org) continue;
+    var m = A.reEntry.exec(line);
+    if (m) { last = { ts: m[1] + "/" + m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] + ":" + m[6], date: m[1] + "-" + m[2] + "-" + m[3], text: m[7] }; out[org].push(last); continue; }
+    if (!line.trim() || A.reNone.test(line) || A.isPrompt(line)) { last = null; continue; }
+    if (last) last.text += " " + line.trim();
+    else org = null;   // something else: the log is over
+  }
+  return out;
+};
+A.importText = function (text, label) {
+  var data = null;
+  try { data = JSON.parse(text); } catch (e) { data = null; }
+  var adds = [], orgs = {}, n = 0, i;
+  if (data && typeof data == "object" && data.format === "loom-archive") {
+    var es = Array.isArray(data.entries) ? data.entries : [], seen = {};
+    for (i = 0; i < es.length; i++) {
+      var e = es[i];
+      if (!e || typeof e.org != "string" || typeof e.ts != "string" || typeof e.text != "string" || !/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/.test(e.ts)) continue;
+      var key = e.org + "|" + e.ts + "|" + e.text;
+      seen[key] = (seen[key] || 0) + 1;
+      var rec = A.entry(e.org, { ts: e.ts, date: e.ts.slice(0, 10).replace(/\//g, "-"), text: e.text }, seen[key]);
+      if (typeof e.kind == "string") rec.kind = e.kind;
+      if (Array.isArray(e.who)) rec.who = e.who.filter(function (w) { return typeof w == "string"; });
+      adds.push({ store: "entries", rec: rec });
+      orgs[e.org] = 1;
+    }
+    var ds = Array.isArray(data.days) ? data.days : [];
+    for (i = 0; i < ds.length; i++) {
+      var d = ds[i];
+      if (d && typeof d.org == "string" && A.isDate(d.date) && (d.state === "fetched" || d.state === "missed")) adds.push({ store: "days", rec: { k: d.org + "|" + d.date, org: d.org, date: d.date, state: d.state, n: typeof d.n == "number" ? d.n : 0 } });
+    }
+    if (data.names && typeof data.names == "object") { for (var nk in data.names) { if (data.names.hasOwnProperty(nk) && typeof data.names[nk] == "string" && !A.names[nk]) A.names[nk] = data.names[nk]; } A.saveRuns(); }
+  } else {
+    var byOrg = A.parseText(text);
+    for (var o in byOrg) {
+      if (!byOrg.hasOwnProperty(o)) continue;
+      var sn = {};
+      for (i = 0; i < byOrg[o].length; i++) {
+        var k2 = byOrg[o][i].ts + "|" + byOrg[o][i].text;
+        sn[k2] = (sn[k2] || 0) + 1;
+        adds.push({ store: "entries", rec: A.entry(o, byOrg[o][i], sn[k2]) });
+      }
+      if (byOrg[o].length) orgs[o] = 1;
+    }
+  }
+  for (i = 0; i < adds.length; i++) if (adds[i].store === "entries") n++;
+  if (!n) { A.say("nothing to import in " + label + ": it's neither an archive export nor READLOG output.", "orange"); return Promise.resolve(); }
+  return A.write([], adds).then(function (got) {
+    var parts = [], total = 0;
+    for (var g in got) { if (got.hasOwnProperty(g)) { parts.push(A.orgName(g) + " " + A.n(got[g])); total += got[g]; } }
+    var unknown = Object.keys(orgs).filter(function (x) { return A.orgs.indexOf(x) < 0; });
+    A.say("imported " + label + ": " + A.n(total) + " new of " + A.n(n) + (parts.length ? " (" + parts.join(", ") + ")" : "") + "." +
+      (unknown.length ? " Not in your list: " + unknown.join(", ") + " (kept under that name)." : ""), total ? "lime" : "cyan");
+    A.notify();
+  }).catch(function (e) { A.say("couldn't import (" + A.errText(e) + ").", "orange"); });
+};
+// Opens the browser's file picker; the typed command is the click it needs.
+A.pickFile = function () {
+  try {
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".json,.txt,.log,.html,.htm";
+    inp.style.display = "none";
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { A.importText(String(rd.result || ""), f.name); };
+      rd.onerror = function () { A.say("couldn't read " + f.name + ".", "orange"); };
+      rd.readAsText(f);
+    };
+    document.body.appendChild(inp);
+    inp.click();
+    return true;
+  } catch (e) { return false; }
+};
+
+// --- status ----------------------------------------------------------------------------
+// The ARCHIVE table: one scan of each store.
+A.status = function () {
+  var per = {}, total = 0, bytes = 0, first = null;
+  function row(o) { if (!per[o]) per[o] = { n: 0, quiet: 0, missed: 0, last: null }; return per[o]; }
+  for (var i = 0; i < A.orgs.length; i++) row(A.orgs[i]);
+  return A.scan("entries", function (v) {
+    var r = row(v.org); r.n++; total++;
+    bytes += (v.text ? v.text.length : 0) + 60;
+    if (!first || v.date < first) first = v.date;
+    if (!r.last || v.date > r.last) r.last = v.date;
+  }).then(function () {
+    return A.scan("days", function (d) {
+      var r = row(d.org);
+      if (d.state === "missed") r.missed++;
+      else if (!d.n) r.quiet++;
+      if (d.state === "fetched" && (!r.last || d.date > r.last)) r.last = d.date;
+    });
+  }).then(function () {
+    var orgs = A.orgs.slice();
+    for (var o in per) { if (per.hasOwnProperty(o) && orgs.indexOf(o) < 0) orgs.push(o); }
+    var pad = function (s, w, right) { s = String(s); while (s.length < w) s = right ? " " + s : s + " "; return s; };
+    var lines = [];
+    var size = bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+    lines.push("ARCHIVE  " + A.plural(A.orgs.length, "org") + " · " + A.plural(total, "entry", "entries") + " · " + size + (first ? " · since " + A.short(first) + " " + first.slice(0, 4) : ""));
+    lines.push("         auto " + (A.auto ? "on" : "off") + " · keep " + (A.keep ? A.keep + " days" : "all") + " · " +
+      (A.lastRun ? "last read " + new Date(A.lastRun.at).toTimeString().slice(0, 5) : "not read this session") +
+      " · persistent storage: " + (A.persisted || "unknown") + (A.persisted === "yes" ? "" : " (ARCHIVE PERSIST)"));
+    lines.push("");
+    lines.push(" " + pad("org", 15) + pad("last day", 11) + pad("entries", 8, true) + pad("quiet", 8, true) + pad("missed", 8, true));
+    for (var j = 0; j < orgs.length; j++) {
+      var r = per[orgs[j]] || { n: 0, quiet: 0, missed: 0, last: null };
+      var listed = A.orgs.indexOf(orgs[j]) >= 0;
+      lines.push(" " + pad(A.orgName(orgs[j]) + (listed ? "" : " (old)"), 15) + pad(r.last ? A.short(r.last) : "-", 11) + pad(A.n(r.n), 8, true) + pad(r.quiet, 8, true) + pad(r.missed, 8, true));
+    }
+    if (!orgs.length) lines.push(" (none yet: ARCHIVE ADD <org>)");
+    lines.push("");
+    var age = A.exported ? Math.floor((Date.now() - A.exported) / A.dayMs) : -1;
+    lines.push(" Last export: " + (A.exported ? (age === 0 ? "today" : A.plural(age, "day") + " ago") : "never") + ".");
+    var warn = total > 0 && (age < 0 || age > 30);
+    var esc = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    if (typeof nexusclient != "undefined" && nexusclient && typeof nexusclient.add_html_line == "function") {
+      var html = lines.map(esc).join("\n") + (warn ? '  <span style="color:#e0913f">ARCHIVE EXPORT keeps a copy outside the browser.</span>' : "");
+      nexusclient.add_html_line('<span style="font-family:\'Courier New\',monospace;white-space:pre;color:#9fc9c9">' + html + '</span>');
+    } else {
+      for (var k = 0; k < lines.length; k++) if (lines[k]) display_notice(lines[k], "cyan");
+      if (warn) A.say("ARCHIVE EXPORT keeps a copy outside the browser.", "orange");
+    }
+  }).catch(function (e) { A.say("can't open the archive in this browser (" + A.errText(e) + ").", "orange"); });
+};
+// Throws the whole store away (ARCHIVE WIPE CONFIRM).
+A.wipe = function () {
+  A.stop();
+  var go = function () {
+    return new Promise(function (res, rej) {
+      if (typeof indexedDB == "undefined" || !indexedDB) { rej(new Error("this browser offers no IndexedDB")); return; }
+      var r = indexedDB.deleteDatabase(A.dbName);
+      r.onsuccess = function () { res(); };
+      r.onerror = function () { rej(r.error); };
+      r.onblocked = function () { res(); };
+    });
+  };
+  var p = A.dbP;
+  A.dbP = null;
+  return (p ? p.then(function (db) { db.close(); }, function () {}) : Promise.resolve()).then(go).then(function () {
+    A.ran = {}; A.last = {};
+    A.saveRuns();
+    A.say("the archive is empty. Your organisations and settings are kept; the next read starts from the 10 days the game keeps.", "lime");
+    A.notify();
+  }).catch(function (e) { A.say("couldn't empty the archive (" + A.errText(e) + ").", "orange"); });
+};

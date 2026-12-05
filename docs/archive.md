@@ -1,0 +1,76 @@
+# Archive
+
+*Your organisations' logs (READLOG), read when you log in and kept for good.*
+
+<!-- loom:version archive -->
+*This page describes archive 0.1.0.*
+<!-- /loom:version -->
+
+## What it is
+
+Every city, house, order and clan keeps a log: donations, credit sales, promotions, offices, upkeep. The game shows each one with `READLOG <org>`, but only for the last 10 days. Archive reads them for you a little after you log in, and keeps every entry for good, so months later you can still see who donated, who was promoted and when.
+
+What you get:
+
+- **Reading by itself.** About ten seconds after you log in, Archive reads each organisation you've listed: every whole day since its last read (up to the 10 the game keeps), then today so far. The game's answers are hidden; one line tells you what's new: `[archive] 14 new: Cyrene 12, Merchants 2. Nothing new from Emnia.`
+- **Nothing kept twice.** Reading a day again adds nothing, so Archive can safely read a day more than it strictly needs.
+- **Gaps shown.** If you're away for more than 10 days, the days in between are gone from the game. Archive says so (`4 days missed for every organisation (21–24 Nov): older than the game keeps.`) and remembers them as missed, so a gap never looks like a quiet day.
+- **The `ARCHIVE` table**: per organisation, the last day read, the entries kept, quiet days and missed days, with the archive's size and when you last exported it.
+- **Export and import.** `ARCHIVE EXPORT` downloads everything as JSON (a full backup) or CSV (to read in a spreadsheet). `ARCHIVE IMPORT` takes an export back, or log text you saved yourself: READLOG output copied into a text file, or a Nexus log.
+
+The Archive tab, with a search over everything kept, comes next (#557); sorting entries into kinds (donations, credit sales, promotions…) after that (#558).
+
+### Where it's kept
+
+The archive lives **in this browser on this computer** (its IndexedDB storage), not in your Nexus settings, so years of logs fit without slowing anything down: twenty thousand entries, about ten years of a busy city's log, take around 10 MB and are searched in a fraction of a second. Two consequences:
+
+- Playing from another computer or browser starts another archive there. Export from one and import into the other to join them (nothing is doubled).
+- Clearing the browser's data for the Nexus site deletes the archive. Archive asks the browser to keep it even when the disk runs low (`persistent storage` in the `ARCHIVE` table; `ARCHIVE PERSIST` asks again), but **`ARCHIVE EXPORT` now and then is your backup**. The table reminds you when the last export is more than a month old.
+
+## Commands
+
+Everything goes through one command, `ARCHIVE`. Commands aren't case-sensitive. This is the list `ARCHIVE HELP` prints:
+
+<!-- loom:commands archive -->
+| Command | What it does |
+|---|---|
+| `ARCHIVE` | what's kept: per organisation, last day, entries, quiet and missed days |
+| `ARCHIVE ADD <org> [org...]` | read this organisation's log too (the word READLOG takes: CYRENE) |
+| `ARCHIVE REMOVE <org>` | stop reading it (what's kept stays) |
+| `ARCHIVE ORGS` | the organisations read |
+| `ARCHIVE FETCH` | read the logs now: the days missing since the last read, and today |
+| `ARCHIVE AUTO [ON\|OFF]` | read them by itself a little after you log in (default ON) |
+| `ARCHIVE KEEP <days>\|ALL` | let entries older than that go (default ALL: keep everything) |
+| `ARCHIVE EXPORT [JSON\|CSV]` | download it all: JSON is the backup IMPORT takes back, CSV for reading |
+| `ARCHIVE IMPORT` | pick a file: an archive export, or READLOG output saved as text or a Nexus log |
+| `ARCHIVE PERSIST` | ask the browser again to keep the archive even when the disk runs low |
+| `ARCHIVE DEBUG` | internal state |
+| `ARCHIVE RESET` | stop a read in progress and rebuild the helpers (nothing kept is lost) |
+| `ARCHIVE WIPE CONFIRM` | throw the whole archive away (organisations and settings stay) |
+| **The game keeps 10 days of each log; Archive keeps them in this browser (IndexedDB), where** | |
+| **years fit. A day missed for longer than 10 days is gone for good, and shown as missed.** | |
+| **The archive stays on this computer and browser: ARCHIVE EXPORT now and then keeps a copy.** | |
+<!-- /loom:commands -->
+
+## Setting it up
+
+1. **Import `archive.nxs`** (see [Getting started](getting-started.md)).
+2. **List your organisations** with the word `READLOG` takes for each: `ARCHIVE ADD CYRENE MERCHANTS`. Clans too: try `READLOG <word>` in the game if you're not sure of one.
+3. **`ARCHIVE FETCH`** reads the 10 days the game still has (or wait for your next login). With several organisations that's many commands, sent one at a time; it takes under a minute.
+
+## Daily use
+
+Nothing: it reads when you log in. `ARCHIVE` shows what's kept. Export now and then.
+
+`ARCHIVE AUTO OFF` stops the reading at login, if you'd rather type `ARCHIVE FETCH` yourself. Reading pauses while triggers are paused (`LOOM PAUSE`) and goes on when they're back.
+
+## Working with other packages
+
+Archive works on its own and reads nothing from other packages. Links to chronicle, standings, ledger and achievements are planned (#559).
+
+## Troubleshooting
+
+- **"no such organisation: X".** That word isn't one READLOG knows, or you've left that organisation. `ARCHIVE REMOVE X`; what's kept of it stays.
+- **"no answer to readlog …".** The game didn't answer within 20 seconds, or answered with a line Archive doesn't know. That organisation is read again next time; please send us the line the game printed (a [bug report](https://github.com/neijel-achaea/loom/issues/new/choose)).
+- **Lines of a log show, or a line that wasn't part of it is missing.** Archive knows where an answer ends by your prompt line. With a custom prompt that doesn't show your health and mana as numbers, it falls back on the game's prompt signal, which is less exact. A standard prompt, or one with health and mana, fixes it.
+- **"can't open the archive in this browser".** The browser refuses IndexedDB (a private window often does). Use a normal window.

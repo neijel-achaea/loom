@@ -1,0 +1,83 @@
+{
+  "type": "group",
+  "name": "archive",
+  "enabled": true,
+  "items": [
+    {
+      "type": "function",
+      "name": "onInstall",
+      "enabled": true,
+      "code": "@file:oninstall.js"
+    },
+    {
+      "type": "function",
+      "name": "onUninstall",
+      "enabled": true,
+      "code": "@file:onuninstall.js"
+    },
+    {
+      "type": "function",
+      "name": "onLoad",
+      "enabled": true,
+      "code": "@file:onload.js"
+    },
+    {
+      "type": "function",
+      "name": "onGMCP",
+      "enabled": true,
+      "code": "@file:ongmcp.js"
+    },
+    {
+      "type": "function",
+      "name": "archive_setup",
+      "enabled": true,
+      "code": "@file:archive_setup.js"
+    },
+    {
+      "type": "function",
+      "name": "archive_gmcp",
+      "enabled": true,
+      "code": "@file:archive_gmcp.js"
+    },
+    {
+      "type": "function",
+      "name": "archive_help",
+      "enabled": true,
+      "code": "@file:archive_help.js"
+    },
+    {
+      "type": "alias",
+      "name": "Archive control",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:alias_archive.js"
+        }
+      ],
+      "text": "^archive(?:\\s+(.*))?$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": false,
+      "prefix_suffix": true
+    },
+    {
+      "type": "trigger",
+      "name": "Archive every line",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_every_line.js"
+        }
+      ],
+      "text": "^(.*)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    }
+  ],
+  "description": "Your organisations' logs (READLOG), read at login and kept for good"
+}

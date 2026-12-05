@@ -25,6 +25,21 @@ Every variable Loom's packages save: what it holds, the release it first appeare
 | `debug` | setting | 0.1 | "on" for extra notices from loom, hunting, fishing and basher |  |
 | `activeClass` | legacy | 0.1 | the class before hunting_class; still read when hunting_class is empty |  |
 
+## archive
+
+The archive itself is kept in the browser's IndexedDB (`loom_archive`: entries and days), not in variables.
+
+| Variable | Kind | Since | Holds | Was |
+|---|---|---|---|---|
+| `archive_orgs` | setting | 1.2 | the organisations read (READLOG's words, upper case) |  |
+| `archive_auto` | setting | 1.2 | "off" when logs aren't read at login (default on) |  |
+| `archive_keep` | setting | 1.2 | days of entries kept (0: everything) |  |
+| `archive_ran` | data | 1.2 | per organisation, when it was last read in full (ms) |  |
+| `archive_last` | data | 1.2 | per organisation, the last whole day read ("YYYY-MM-DD") |  |
+| `archive_names` | state | 1.2 | per organisation, its full name from READLOG's header |  |
+| `archive_export` | data | 1.2 | when the archive was last exported as JSON (ms) |  |
+| `archive_persist` | state | 1.2 | "yes"/"no": whether the browser agreed to keep the archive through disk pressure |  |
+
 ## atlas
 
 | Variable | Kind | Since | Holds | Was |
