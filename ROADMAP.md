@@ -269,6 +269,14 @@ Packages for the trade skills still without one: inkmilling (#370), tattoos (#37
 
 A package for Riding (#372).
 
+### Loom 1.6 — Achievements
+
+An ACHIEVEMENTS package: facts other packages already keep become achievements to collect, with in-world titles from Achaea's lore; local only, no leaderboard (#504–#509).
+
+### Loom 1.7 — Archive
+
+An ARCHIVE package: organisations' logs (READLOG) read at login and kept for good in the browser's IndexedDB, since the game keeps only 10 days. Step 0 proved IndexedDB in Nexus (#555); the collector with export and import (#556); the Archive tab with search (#557); sorting entries into kinds (#558); integrations (#559).
+
 ## Loom 2.x — PvP
 
 Starts once 1.x feels complete enough.
@@ -291,4 +299,4 @@ Class data lives in one package per class (`magi` first), so a character carries
 
 ## Tracking
 
-GitHub issues grouped into milestones, one per release: Loom 0.2 to 0.8, then Loom 1.1 to 1.5 and Loom 2.0 to 2.5 (PvP). One issue per package in v0.2, one per integration in v0.5, one per step in v0.6. Closed milestones: 0.2 to 0.8 and 1.1. 1.0 has no milestone of its own: it's cut when 0.8 closes (#140). Player reports carry the `from-users` label; PvP work the `pvp` label.
+GitHub issues grouped into milestones, one per release: Loom 0.2 to 0.8, then Loom 1.1 to 1.7 and Loom 2.0 to 2.5 (PvP). One issue per package in v0.2, one per integration in v0.5, one per step in v0.6. Closed milestones: 0.2 to 0.8 and 1.1. 1.0 has no milestone of its own: it's cut when 0.8 closes (#140). Player reports carry the `from-users` label; PvP work the `pvp` label.
