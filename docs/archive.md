@@ -3,7 +3,7 @@
 *Your organisations' logs (READLOG), read when you log in and kept for good.*
 
 <!-- loom:version archive -->
-*This page describes archive 0.2.0.*
+*This page describes archive 0.2.1.*
 <!-- /loom:version -->
 
 ## What it is
