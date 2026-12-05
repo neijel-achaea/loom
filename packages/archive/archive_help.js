@@ -8,6 +8,7 @@ var hlRows = [
   ["ARCHIVE ADD <org> [org...]", "read this organisation's log too (the word READLOG takes: CYRENE)"],
   ["ARCHIVE REMOVE <org>", "stop reading it (what's kept stays)"],
   ["ARCHIVE ORGS", "the organisations read"],
+  ["ARCHIVE NAME [org] [name|CLEAR]", "your own short name for one (MARINERSGUILD Mariners); bare: all"],
   ["ARCHIVE FETCH", "read the logs now: the days missing since the last read, and today"],
   ["ARCHIVE AUTO [ON|OFF]", "read them by itself a little after you log in (default ON)"],
   ["ARCHIVE KEEP <days>|ALL", "let entries older than that go (default ALL: keep everything)"],

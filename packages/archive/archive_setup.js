@@ -57,11 +57,15 @@ if (!Array.isArray(A.orgs)) {
 if (!A.ran || typeof A.ran != "object") A.ran = A.readMap("archive_ran", function (v) { return typeof v == "number" && v > 0; });
 if (!A.last || typeof A.last != "object") A.last = A.readMap("archive_last", A.isDate);
 if (!A.names || typeof A.names != "object") A.names = A.readMap("archive_names", function (v) { return typeof v == "string" && v.length < 120; });
+// Your own short names for organisations (ARCHIVE NAME), shown in notices,
+// the table and the tab in place of READLOG's word.
+if (!A.labels || typeof A.labels != "object") A.labels = A.readMap("archive_labels", function (v) { return typeof v == "string" && v.length > 0 && v.length <= 24; });
 if (A.auto === undefined) { var arA; try { arA = get_variable("archive_auto"); } catch (e) { arA = ""; } A.auto = arA !== "off"; }  // plain string
 if (A.keep === undefined) { var arK = A.readVar("archive_keep"); A.keep = (typeof arK == "number" && arK > 0 && arK < 100000) ? Math.floor(arK) : 0; }
 if (A.exported === undefined) { var arE = A.readVar("archive_export"); A.exported = (typeof arE == "number" && arE > 0) ? arE : 0; }
 if (A.persisted === undefined) { var arP; try { arP = get_variable("archive_persist"); } catch (e) { arP = ""; } A.persisted = (arP === "yes" || arP === "no") ? arP : ""; }
 A.saveOrgs = function () { set_variable("archive_orgs", JSON.stringify(A.orgs)); };
+A.saveLabels = function () { set_variable("archive_labels", JSON.stringify(A.labels)); };
 A.saveRuns = function () { set_variable("archive_ran", JSON.stringify(A.ran)); set_variable("archive_last", JSON.stringify(A.last)); set_variable("archive_names", JSON.stringify(A.names)); };
 
 // --- small helpers -----------------------------------------------------------------
@@ -69,7 +73,7 @@ A.say = function (t, c) { display_notice("[archive] " + t, c || "cyan"); };
 A.paused = function () { var p; try { p = get_variable("pauseTriggers"); } catch (e) { p = ""; } return p == "on"; };
 A.gag = function () { if (typeof gag_current_line == "function") gag_current_line(); };
 A.cap1 = function (s) { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
-A.orgName = function (org) { return A.cap1(org); };
+A.orgName = function (org) { return A.labels[org] || A.cap1(org); };
 A.n = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
 A.plural = function (n, w, many) { return A.n(n) + " " + (n === 1 ? w : (many || w + "s")); };
 A.months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

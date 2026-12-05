@@ -36,6 +36,7 @@ The archive itself is kept in the browser's IndexedDB (`loom_archive`: entries a
 | `archive_keep` | setting | 1.2 | days of entries kept (0: everything) |  |
 | `archive_ran` | data | 1.2 | per organisation, when it was last read in full (ms) |  |
 | `archive_last` | data | 1.2 | per organisation, the last whole day read ("YYYY-MM-DD") |  |
+| `archive_labels` | setting | 1.2 | your own short names for organisations (ARCHIVE NAME) |  |
 | `archive_names` | state | 1.2 | per organisation, its full name from READLOG's header |  |
 | `archive_export` | data | 1.2 | when the archive was last exported as JSON (ms) |  |
 | `archive_persist` | state | 1.2 | "yes"/"no": whether the browser agreed to keep the archive through disk pressure |  |

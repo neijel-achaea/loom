@@ -31,6 +31,21 @@ if (arCmd === "" || arCmd === "STATUS") {
   if (!arR) A.say("ARCHIVE REMOVE <org>.", "orange");
   else if (arAt < 0) A.say("not reading " + arR + ". ARCHIVE ORGS lists them.", "orange");
   else { A.orgs.splice(arAt, 1); A.saveOrgs(); A.say("stopped reading " + A.orgName(arR) + "; what's kept of it stays.", "lime"); }
+} else if (arCmd === "NAME") {
+  var arN = (arRest[0] || "").replace(/,$/, "");
+  var arLabel = arW.slice(2).join(" ").trim();
+  if (!arN) {
+    var arL = [];
+    for (var arLi = 0; arLi < A.orgs.length; arLi++) arL.push(A.orgs[arLi] + (A.labels[A.orgs[arLi]] ? " = " + A.labels[A.orgs[arLi]] : ""));
+    A.say(arL.length ? "names: " + arL.join(", ") + ". ARCHIVE NAME <org> <name>|CLEAR." : "no organisations yet: ARCHIVE ADD <org>.");
+  } else if (!arLabel) A.say("ARCHIVE NAME " + arN + " <name> (up to 24 characters), or ARCHIVE NAME " + arN + " CLEAR." + (A.labels[arN] ? " Now: " + A.labels[arN] + "." : ""), "orange");
+  else if (arLabel.toUpperCase() === "CLEAR") { delete A.labels[arN]; A.saveLabels(); A.say(arN + " is shown as " + A.orgName(arN) + " again.", "lime"); }
+  else if (arLabel.length > 24) A.say("names are up to 24 characters.", "orange");
+  else {
+    A.labels[arN] = arLabel;
+    A.saveLabels();
+    A.say(arN + " is shown as " + arLabel + (A.orgs.indexOf(arN) < 0 ? " (not in your list: ARCHIVE ADD " + arN + " to read it)" : "") + ".", "lime");
+  }
 } else if (arCmd === "FETCH") {
   if (A.paused()) A.say("triggers are paused: the logs will be read once they're back on.", "orange");
   A.start("manual");
@@ -59,7 +74,7 @@ if (arCmd === "" || arCmd === "STATUS") {
   A.askPersist(true);
 } else if (arCmd === "DEBUG") {
   A.say("debug: orgs=" + JSON.stringify(A.orgs) + " auto=" + A.auto + " keep=" + A.keep + " ran=" + JSON.stringify(A.ran) + " last=" + JSON.stringify(A.last) +
-    " names=" + JSON.stringify(A.names) + " cap=" + (A.cap ? JSON.stringify({ cmd: A.cap.cmd, head: A.cap.head, ents: A.cap.ents.length }) : "none") +
+    " names=" + JSON.stringify(A.names) + " labels=" + JSON.stringify(A.labels) + " cap=" + (A.cap ? JSON.stringify({ cmd: A.cap.cmd, head: A.cap.head, ents: A.cap.ents.length }) : "none") +
     " run=" + (A.run ? JSON.stringify({ queue: A.run.queue.length, total: A.run.total, read: A.run.res.length, bad: A.run.bad, fail: A.run.fail, waiting: !!A.run.waiting }) : "none") +
     " promptText=" + !!A.promptText + " vitHM=" + JSON.stringify(A.vitHM || null) + " today=" + (A.today || "?") + " persisted=" + (A.persisted || "?") +
     " exported=" + (A.exported ? new Date(A.exported).toISOString() : "never") + " lastRun=" + JSON.stringify(A.lastRun || null), "cyan");

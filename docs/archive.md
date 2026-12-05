@@ -38,6 +38,7 @@ Everything goes through one command, `ARCHIVE`. Commands aren't case-sensitive. 
 | `ARCHIVE ADD <org> [org...]` | read this organisation's log too (the word READLOG takes: CYRENE) |
 | `ARCHIVE REMOVE <org>` | stop reading it (what's kept stays) |
 | `ARCHIVE ORGS` | the organisations read |
+| `ARCHIVE NAME [org] [name\|CLEAR]` | your own short name for one (MARINERSGUILD Mariners); bare: all |
 | `ARCHIVE FETCH` | read the logs now: the days missing since the last read, and today |
 | `ARCHIVE AUTO [ON\|OFF]` | read them by itself a little after you log in (default ON) |
 | `ARCHIVE KEEP <days>\|ALL` | let entries older than that go (default ALL: keep everything) |
@@ -56,7 +57,8 @@ Everything goes through one command, `ARCHIVE`. Commands aren't case-sensitive. 
 
 1. **Import `archive.nxs`** (see [Getting started](getting-started.md)).
 2. **List your organisations** with the word `READLOG` takes for each: `ARCHIVE ADD CYRENE MERCHANTS`. Clans too: try `READLOG <word>` in the game if you're not sure of one.
-3. **`ARCHIVE FETCH`** reads the 10 days the game still has (or wait for your next login). With several organisations that's many commands, sent one at a time; it takes under a minute.
+3. **Optionally, short names**: `ARCHIVE NAME MARINERSGUILD Mariners` shows that organisation as "Mariners" in notices, the table and the tab.
+4. **`ARCHIVE FETCH`** reads the 10 days the game still has (or wait for your next login). With several organisations that's many commands, sent one at a time; it takes under a minute.
 
 ## Daily use
 
