@@ -37,7 +37,7 @@ The rules every package follows, and why. They're what lets a player drop any on
 
 ### Exceptions to one command per package
 
-- **Wrappers around game commands** keep the game's word: `QUIT`/`QQ`, and `GIVE`/`SELL`/`DROP`/`OFFER` in security. Their whole point is to replace the game command.
+- **Wrappers around game commands** keep the game's word: `QUIT`/`QQ`, `GIVE`/`SELL`/`DROP`/`OFFER` in security, and `READLOG` in archive (sent as typed, its answer kept). Their whole point is to replace the game command.
 - **Everyday shortcuts** stay short: `GG` and `PG` (security), `CL` (fishing).
 - **A package with nothing to set or show** needs no command: `numpad_movement` is key bindings only. It still registers itself, so `LOOM` lists it.
 - **FISHING** catches only its own words; anything else after FISHING goes to the game, as typing it without Loom would.

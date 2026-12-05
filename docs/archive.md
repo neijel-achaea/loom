@@ -28,6 +28,10 @@ What you get:
 - **Entries**: newest first, grouped by day, with each day's count per organisation and how many were quiet. 200 at a time; **more** shows the next 200.
 - **export** and **import** at the bottom do what `ARCHIVE EXPORT` and `ARCHIVE IMPORT` do; with one organisation picked in the dropdown, **export** exports only that one.
 
+### Reading a log yourself
+
+`READLOG` still works as always: you see the whole answer. Archive keeps what it shows too, without hiding anything, and says `[archive] kept 3 new from Cyrene.` when something was new (nothing when it wasn't). Reading a whole past day (`READLOG CYRENE 0 3`) also counts that day as read: a quiet day shows as quiet, and a day shown as missed is filled in. While Archive is reading by itself after login, a `READLOG` you type just goes to the game.
+
 ### Sharing with another member
 
 Missed a few days? Someone else in the organisation who uses Archive may have them. They type `ARCHIVE EXPORT CYRENE` (or pick Cyrene in the tab and click **export**) and send you the file; your `ARCHIVE IMPORT` adds the entries you don't have, nothing twice, and their days fill in the ones yours shows as missed. A day you read yourself is never overwritten. Keep in mind an organisation's log is its members' business: share it with members.
@@ -57,6 +61,7 @@ Everything goes through one command, `ARCHIVE`. Commands aren't case-sensitive. 
 | `ARCHIVE KEEP <days>\|ALL` | let entries older than that go (default ALL: keep everything) |
 | `ARCHIVE EXPORT [JSON\|CSV] [org]` | download it all, or one organisation's: JSON for IMPORT, CSV for reading |
 | `ARCHIVE IMPORT` | pick a file: an export (yours or another member's), READLOG text or a Nexus log |
+| `READLOG <org> [0 <n>]` | the game's command, shown as always; what it shows is kept too |
 | `ARCHIVE PERSIST` | ask the browser again to keep the archive even when the disk runs low |
 | `ARCHIVE DEBUG` | internal state |
 | `ARCHIVE RESET` | stop a read in progress and rebuild the helpers (nothing kept is lost) |

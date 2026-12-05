@@ -91,7 +91,7 @@ if (arCmd === "" || arCmd === "STATUS") {
   A.say("debug: orgs=" + JSON.stringify(A.orgs) + " auto=" + A.auto + " keep=" + A.keep + " ran=" + JSON.stringify(A.ran) + " last=" + JSON.stringify(A.last) +
     " view=" + JSON.stringify(A.view) + " strip=" + (A.stripClosed ? "closed" : "open") + " tab=" + (A.tab ? A.tab.total + " entries, " + A.tab.rows.length + " shown" : (A.tabError || "none")) + " names=" + JSON.stringify(A.names) + " labels=" + JSON.stringify(A.labels) + " cap=" + (A.cap ? JSON.stringify({ cmd: A.cap.cmd, head: A.cap.head, ents: A.cap.ents.length }) : "none") +
     " run=" + (A.run ? JSON.stringify({ queue: A.run.queue.length, total: A.run.total, read: A.run.res.length, bad: A.run.bad, fail: A.run.fail, waiting: !!A.run.waiting }) : "none") +
-    " promptText=" + !!A.promptText + " vitHM=" + JSON.stringify(A.vitHM || null) + " today=" + (A.today || "?") + " persisted=" + (A.persisted || "?") +
+    " loopSeen=" + !!A.loopSeen + " promptText=" + !!A.promptText + " vitHM=" + JSON.stringify(A.vitHM || null) + " today=" + (A.today || "?") + " persisted=" + (A.persisted || "?") +
     " exported=" + (A.exported ? new Date(A.exported).toISOString() : "never") + " lastRun=" + JSON.stringify(A.lastRun || null), "cyan");
 } else if (arCmd === "RESET") {
   A.stop();

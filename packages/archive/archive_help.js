@@ -15,6 +15,7 @@ var hlRows = [
   ["ARCHIVE KEEP <days>|ALL", "let entries older than that go (default ALL: keep everything)"],
   ["ARCHIVE EXPORT [JSON|CSV] [org]", "download it all, or one organisation's: JSON for IMPORT, CSV for reading"],
   ["ARCHIVE IMPORT", "pick a file: an export (yours or another member's), READLOG text or a Nexus log"],
+  ["READLOG <org> [0 <n>]", "the game's command, shown as always; what it shows is kept too"],
   ["ARCHIVE PERSIST", "ask the browser again to keep the archive even when the disk runs low"],
   ["ARCHIVE DEBUG", "internal state"],
   ["ARCHIVE RESET", "stop a read in progress and rebuild the helpers (nothing kept is lost)"],

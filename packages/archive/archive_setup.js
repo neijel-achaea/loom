@@ -222,25 +222,31 @@ A.line = function (line) {
   var c = A.cap;
   if (!c) return;
   line = String(line == null ? "" : line);
+  // A READLOG the player typed (A.manual) is read the same way, but shown.
+  var hide = c.manual ? function () {} : A.gag;
   if (!c.head) {
-    if (line.trim().toLowerCase() === c.cmd) { A.gag(); return; }   // the command's echo
+    if (line.trim().toLowerCase() === c.cmd) { hide(); return; }   // the command's echo
     // The prompt closing the answer before (a not-an-organisation line ends
     // its answer before its prompt comes).
-    if (c.eatPrompt && A.isPrompt(line)) { c.eatPrompt = false; A.gag(); return; }
-    if (A.reBad.test(line)) { A.gag(); c.bad = true; A.capEnd(); return; }
+    if (c.eatPrompt && A.isPrompt(line)) { c.eatPrompt = false; hide(); return; }
+    if (A.reBad.test(line)) { hide(); c.bad = true; A.capEnd(); return; }
+    // A typed READLOG the game answered with something else (a day past
+    // what it keeps, say): a prompt before any header ends the wait, so the
+    // next answer can't be taken for this one.
+    if (c.manual && A.isPrompt(line)) { A.cap = null; if (A.capT) { clearTimeout(A.capT); A.capT = null; } return; }
     var h = A.reHead.exec(line);
-    if (h) { A.gag(); c.head = true; c.name = h[1]; return; }
+    if (h) { hide(); c.head = true; c.name = h[1]; return; }
     return;
   }
-  if (A.isPrompt(line)) { A.promptText = true; A.gag(); A.capEnd(); return; }
+  if (A.isPrompt(line)) { A.promptText = true; hide(); A.capEnd(); return; }
   var m = A.reEntry.exec(line);
   if (m) {
-    A.gag();
+    hide();
     c.ents.push({ ts: m[1] + "/" + m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] + ":" + m[6], date: m[1] + "-" + m[2] + "-" + m[3], text: m[7] });
     return;
   }
-  if (A.reNone.test(line)) { A.gag(); c.none = true; return; }
-  A.gag();
+  if (A.reNone.test(line)) { hide(); c.none = true; return; }
+  hide();
   // A wrapped entry's next line; blank lines are part of the answer.
   if (line.trim() && c.ents.length && !c.none) c.ents[c.ents.length - 1].text += " " + line.trim();
 };
@@ -254,6 +260,7 @@ A.capEnd = function () {
   var c = A.cap;
   A.cap = null;
   if (A.capT) { clearTimeout(A.capT); A.capT = null; }
+  if (c && c.manual) { A.keepManual(c); return; }
   if (!c || !A.run) return;
   if (c.bad) {
     A.eatPrompt = true;
@@ -270,7 +277,7 @@ A.capTimeout = function () {
   A.capT = null;
   var c = A.cap;
   A.cap = null;
-  if (!c || !A.run) return;
+  if (!c || c.manual || !A.run) return;
   A.run.fail[c.org] = true;
   A.run.fails++;
   if (A.run.fails >= 3) {
@@ -325,7 +332,48 @@ A.next = function () {
   A.cap = { org: it.org, n: it.n, cmd: cmd, head: false, ents: [], at: Date.now(), eatPrompt: !!A.eatPrompt };
   A.eatPrompt = false;
   A.capT = setTimeout(A.capTimeout, A.capMs);
-  send_command(cmd, 1);
+  A.send(cmd);
+};
+// READLOG typed by the player (the readlog alias): sent as typed and shown
+// in full, and what it shows is kept too. While archive is reading by
+// itself, it just goes to the game.
+// Archive's own sends go out with send_command's no-expansion flag, so they
+// never reach this alias; A.depth stops a loop if a Nexus ever ignored it.
+A.send = function (cmd) {
+  A.depth = (A.depth || 0) + 1;
+  try { send_command(cmd, 1); } finally { A.depth--; }
+};
+A.manual = function (raw, org, n) {
+  if (A.depth) { A.loopSeen = true; return; }
+  if (A.run || A.cap || A.paused()) { A.send(raw); return; }
+  A.cap = { manual: true, org: String(org).toUpperCase(), n: n, cmd: String(raw).trim().toLowerCase(), head: false, ents: [], at: Date.now() };
+  A.capT = setTimeout(A.capTimeout, A.capMs);
+  A.send(raw);
+};
+A.keepManual = function (c) {
+  if (c.bad || !c.head) return;
+  // The organisation by the header's full name when archive knows it (a
+  // typed abbreviation still lands under the word in your list).
+  var org = c.org;
+  for (var k in A.names) { if (A.names.hasOwnProperty(k) && c.name && A.names[k] === c.name) { org = k; break; } }
+  if (c.name) A.names[org] = c.name;
+  if (c.ents.length && c.n !== null) A.today = A.addDays(A.mainDate(c.ents), c.n);
+  var adds = [], puts = [], seen = {};
+  for (var i = 0; i < c.ents.length; i++) {
+    var key = c.ents[i].ts + "|" + c.ents[i].text;
+    seen[key] = (seen[key] || 0) + 1;
+    adds.push({ store: "entries", rec: A.entry(org, c.ents[i], seen[key]) });
+  }
+  // A whole past day read: it counts as read (quiet, or filling a missed day).
+  if (c.n > 0) {
+    var date = c.ents.length ? A.mainDate(c.ents) : (A.today ? A.addDays(A.today, -c.n) : null);
+    if (date) puts.push({ store: "days", rec: { k: org + "|" + date, org: org, date: date, state: "fetched", n: c.ents.length } });
+  }
+  if (!adds.length && !puts.length) return;
+  A.write(puts, adds).then(function (got) {
+    if (got[org]) A.say("kept " + A.n(got[org]) + " new from " + A.orgName(org) + (A.orgs.indexOf(org) < 0 ? " (not in your list: ARCHIVE ADD " + org + " to read it at login)" : "") + ".");
+    A.notify();
+  }).catch(function (e) { A.say("couldn't keep that log (" + A.errText(e) + ").", "orange"); });
 };
 A.stop = function () {
   if (A.capT) { clearTimeout(A.capT); A.capT = null; }
