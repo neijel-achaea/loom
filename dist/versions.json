@@ -2,7 +2,7 @@
  "packages": {
   "archive": "0.3.0",
   "atlas": "0.18.0",
-  "basher": "1.5.0",
+  "basher": "1.5.1",
   "chronicle": "0.3.0",
   "civic": "1.0.0",
   "coffers": "1.4.2",
@@ -14,7 +14,7 @@
   "fishingstats": "1.0.0",
   "gathering": "1.0.0",
   "harvesting": "1.0.2",
-  "hunting": "1.4.4",
+  "hunting": "1.4.5",
   "huntstats": "1.4.0",
   "ledger": "1.2.0",
   "levelgraph": "1.1.1",
