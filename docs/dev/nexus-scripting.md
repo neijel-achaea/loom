@@ -29,6 +29,7 @@ Nexus runs package code as JavaScript in the page, but with quirks. These are th
 ## GMCP
 
 - **`onGMCP` receives every message**: check `args.gmcp_method` and return early for the rest. Payloads arrive in `args.gmcp_args`, sometimes as a string to parse.
+- **On a fresh page, packages load after the login**: Nexus fetches a character's settings (and its packages) once logged in, so `Char.Name` has usually gone by before any onGMCP runs (archive's login read never fired, 2026-12-07). To act "at login", do it at the first `Char.Vitals` after a fresh onLoad (archive's `pendingLogin`), and at `Char.Name` for a relog in the same page.
 - **Your name comes only at login** (`Char.Name`, `Char.Status`). A package that needs it keeps it in its own variable, for a reload mid-session.
 - **The class comes only at login and on a change.** Packages that follow it keep the last one seen.
 - **Defences arrive at login or on `DEF`.** After a mid-session import, a package that needs them may have to wait, or borrow them from another package's `look`.
