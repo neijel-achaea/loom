@@ -45,6 +45,10 @@ HU.classes["Black Dragon"] = {
     [/^Opening your maw, you force out a tremendous stream of acid, blasting the flesh from the very bones of (.*)\.$/, "BLAST"],
     [/^You barrel into (.*) and knock (\w+) to the ground before stomping over (\w+) prone form\.$/, "OVERRIDE", "Override"],
     [/^You open your enormous maw and let loose a mighty roar at (.*), causing (\w+) to quail in fear\.$/, "DRAGONFEAR", "Dragonfear"],
+    // Breathstorm (Ricardo, 2026-12-07): a balance attack, no battlerage.
+    // The cloud ending is tagged too; the basher doesn't count it as an attack.
+    [/^Drawing a mighty breath to fill your lungs, you crane your neck backwards and send a screaming volley of acid-infused vapour into the air\.$/, "BREATHSTORM"],
+    [/^The cloud of draconic breath disperses in the wind\.$/, "-BREATHSTORM"],
     [/^You let out a great keening, and cast the impurities from your form\.$/, "DRAGONHEAL"],
     // Dragonflex (Ricardo): out of a binding at once, every dragon colour.
     // Two endings: "bursting the bindings that hold you." when bound, "a sign

@@ -3,7 +3,7 @@
 *An attended basher: you start each fight, it keeps attacking on balance and equilibrium, fires battlerage, breaks shields and steps back when you're hurt.*
 
 <!-- loom:version basher -->
-*This page describes basher 1.5.0.*
+*This page describes basher 1.5.1.*
 <!-- /loom:version -->
 
 ## What it is
