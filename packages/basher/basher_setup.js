@@ -1014,7 +1014,7 @@ B.begin = function () {
 // Tagged lines that aren't attacks on a mob: your own heal and flex start
 // no run (a primed basher's DRAGONFLEX would otherwise start the fight),
 // nor does a Breathstorm cloud dispersing.
-B.notAttacks = { DRAGONHEAL: true, DRAGONFLEX: true, "BREATHSTORM ENDS": true };
+B.notAttacks = { DRAGONHEAL: true, DRAGONFLEX: true, "-BREATHSTORM": true };
 B.isAttack = function (line) {
   var hu = B.hunting();
   var e = hu && hu.classes[hu.cls];
