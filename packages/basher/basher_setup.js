@@ -9,7 +9,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.basher) client.loom.basher = {};
-client.loom.registry.basher = { version: "1.5.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
+client.loom.registry.basher = { version: "1.5.1", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
 var B = client.loom.basher;
 
 // Wimpy (#121, Ricardo): during a run, flee one room back the way you came
@@ -1012,8 +1012,9 @@ B.begin = function () {
 // Your attack lines are hunting's (the class's "lines" and the shared ones),
 // read only. True when the line is one of them.
 // Tagged lines that aren't attacks on a mob: your own heal and flex start
-// no run (a primed basher's DRAGONFLEX would otherwise start the fight).
-B.notAttacks = { DRAGONHEAL: true, DRAGONFLEX: true };
+// no run (a primed basher's DRAGONFLEX would otherwise start the fight),
+// nor does a Breathstorm cloud dispersing.
+B.notAttacks = { DRAGONHEAL: true, DRAGONFLEX: true, "BREATHSTORM ENDS": true };
 B.isAttack = function (line) {
   var hu = B.hunting();
   var e = hu && hu.classes[hu.cls];
