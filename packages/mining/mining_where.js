@@ -21,8 +21,8 @@ var miOld = MI.readAt ? 0 : 1;
 for (var miJ = 0; miJ < miList.length; miJ++) {
   var miR = miList[miJ];
   var miAgo = miR.start ? miNow - miR.start.at : null;
-  var miReady = miR.s.noGeneral ? "ice only" : (miAgo === null ? "ready" : miAgo >= MI.respawnMs ? "ready" : "in " + MI.dur(MI.respawnMs - miAgo));
-  var miLast = miR.start ? MI.dur(miAgo) + " ago, " + miR.start.who : "none on record";
+  var miReady = miR.s.noGeneral ? "ice only" : (miAgo === null ? "ready" : miAgo >= MI.respawnMs ? "ready" : "in " + MI.age(MI.respawnMs - miAgo));
+  var miLast = miR.start ? MI.age(miAgo) + " ago, " + miR.start.who : "none on record";
   var miRep = miR.report ? miR.report.text : "";
   if (miRep.length > 60) miRep = miRep.slice(0, 57) + "...";
   miRows.push(miPad(miR.s.name, 22) + ("      " + miR.s.room).slice(-6) + "  " + miPad(miR.s.region == "Meropis" ? "Meropis" : "", 8) + miPad(miReady, 11) + miPad(miLast, 22) + miRep);
@@ -30,7 +30,7 @@ for (var miJ = 0; miJ < miList.length; miJ++) {
 }
 var miBest = null;
 for (var miK = 0; miK < miList.length; miK++) if (!miList[miK].s.noGeneral) { miBest = miList[miK]; break; }
-if (miBest) MI.say("go to " + miBest.s.name + " (room " + miBest.s.room + "): " + (miBest.start ? "last prospected " + MI.dur(miNow - miBest.start.at) + " ago by " + miBest.start.who + "." : "no prospect there on record.") + (miBest.s.note ? " Note: " + miBest.s.note + "." : ""), "lime");
+if (miBest) MI.say("go to " + miBest.s.name + " (room " + miBest.s.room + "): " + (miBest.start ? "last prospected " + MI.age(miNow - miBest.start.at) + " ago by " + miBest.start.who + "." : "no prospect there on record.") + (miBest.s.note ? " Note: " + miBest.s.note + "." : ""), "lime");
 var miHtml = (typeof nexusclient != "undefined" && nexusclient && typeof nexusclient.add_html_line == "function");
 var miHead = miPad("stronghold", 22) + "  room  " + miPad("", 8) + miPad("lodes", 11) + miPad("last prospect", 22) + "last report";
 if (miHtml) {

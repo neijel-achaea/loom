@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.3.0.*
+*This page describes mining 0.3.1.*
 <!-- /loom:version -->
 
 ## What it is
