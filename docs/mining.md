@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.3.1.*
+*This page describes mining 0.3.2.*
 <!-- /loom:version -->
 
 ## What it is
@@ -12,11 +12,11 @@ Mining clans find lodes by hiring prospecting crews at strongholds (`PROSPECT HI
 
 When you hire a crew, Mining notes where (from the room: it knows every stronghold's room, and spots "a stronghold" in rooms it doesn't know) and when. When the crew comes back ("Your prospecting crew returns to the mining camp…", about 15 minutes later for a general crew, 5 for a specific one) the line is highlighted and Mining drafts the report line from it. It tells you once when you can prospect again (an hour, or 20 minutes), and suggests `PROSPECT REPORTS` if the crew's return was missed. Walk into a stronghold while you're free to prospect and it says so. `COOLDOWNS` keeps it in step if you hired without it.
 
-It also drafts your lines for the clan log, following the Cyrenian Mining Guild's logging protocol: a prospect only counts toward the reward tiers when its start says "initiated" or "initiating", and the report gives the lodes found, the mines built, and the type of any lode left with who claimed it:
+It also drafts your lines for the clan log, following the Cyrenian Mining Guild's logging protocol, each with the stronghold in brackets first: a prospect only counts toward the reward tiers when its start says "initiated" or "initiating", and the report gives the lodes found, the mines built, and the type of any lode left with who claimed it:
 
-- on hiring: `Initiating a prospect for general in Dakhota Hills.`
-- when the crew returns with every lode built on: `Prospect Report: 2 lodes found, with 2 built, none available.`
-- when some are free, after `PROSPECT REPORTS` and `PROSPECT HERE`, with `MINING REPORT 5 4 1 carbon available, claimed as city mine`: `Prospect Report: 5 lodes found, with 4 built, and 1 carbon available, claimed as city mine.` (Count your own new mine among those built; if you give a lode away or have no slots left, `MINING REPORT 5 4 1 carbon available`.)
+- on hiring: `[Dakhota Hills] Initiating a general prospect.`
+- when the crew returns with every lode built on: `[Dun Valley] Prospect Report: 2 lodes found, with 2 built, none available.`
+- when some are free, after `PROSPECT REPORTS` and `PROSPECT HERE`, with `MINING REPORT 5 4 1 carbon available, claimed as city mine`: `[Dakhota Hills] Prospect Report: 5 lodes found, with 4 built, and 1 carbon available, claimed as city mine.` (Count your own new mine among those built; if you give a lode away or have no slots left, `MINING REPORT 5 4 1 carbon available`.)
 
 By default the lines are only shown, as a `WRITELOG CMG …` command to copy. With `MINING AUTOREPORT ON` Mining writes them to the log itself (never while Loom is paused).
 

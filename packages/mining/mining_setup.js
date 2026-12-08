@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.3.1", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.3.2", keyword: "MINING", desc: "{{description}}", busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -125,19 +125,22 @@ MI.placeOf = function (room) {
 // Are we at a stronghold? Its room number, or "a stronghold" among the items.
 MI.atStronghold = function () { return !!(MI.at(MI.room) || MI.stronghold); };
 
-// The clan log lines, in the minister's format (date left out for now).
+// The clan log lines, following the clan's logging protocol (date left out for now).
+// Every line starts with the stronghold in brackets (Ricardo: easier to read,
+// and the clan's most common style), then the protocol's words.
+MI.tag = function (place) { return place ? "[" + place + "] " : ""; };
 MI.initLine = function (p) {
-  return "Initiating a prospect for " + (p.type == "general" ? "general" : p.what) + " in " + p.place + ".";
+  return MI.tag(p.place) + "Initiating a " + (p.type == "general" ? "general prospect" : "prospect for " + p.what) + ".";
 };
 // The clan's logging protocol (CLHELP, 2026-12-08): a start must say
 // "initiated"/"initiating" to count toward the reward tiers; a report gives
 // lodes found, mines built, and the type of any lode left and who claimed it
 // ("Prospect Report: 5 lodes found, with 4 built, and 1 carbon available,
 // claimed as city mine"). The note is that last part, in the player's words.
-MI.reportLine = function (found, taken, note) {
-  if (!found) return "Prospect Report: no lodes found.";
+MI.reportLine = function (found, taken, note, place) {
+  if (!found) return MI.tag(place) + "Prospect Report: no lodes found.";
   var left = Math.max(0, found - taken);
-  var head = "Prospect Report: " + found + " lode" + (found == 1 ? "" : "s") + " found, with " + taken + " built";
+  var head = MI.tag(place) + "Prospect Report: " + found + " lode" + (found == 1 ? "" : "s") + " found, with " + taken + " built";
   note = String(note || "").trim().replace(/^and\s+/i, "").replace(/[.\s]+$/, "");
   if (note) return head + ", and " + note + ".";
   return head + (left ? ", and " + left + " available." : ", none available.");
@@ -212,12 +215,12 @@ MI.returned = function (where, found, taken) {
     c.reported = false;
     MI.save();
     MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " <built, yours included> <type left and claim, e.g. 1 coal available, claimed as city mine>.", "lime");
-    MI.say("draft: " + MI.reportLine(found, taken));
+    MI.say("draft: " + MI.reportLine(found, taken, "", place));
   } else {
     c.reported = true;
     MI.save();
     MI.say(place + ": " + found + " lode" + (found == 1 ? "" : "s") + " found, none free.");
-    MI.post(MI.reportLine(found, taken));
+    MI.post(MI.reportLine(found, taken, "", place));
   }
 };
 // At each prompt: say once when the report is in, and once when you can
