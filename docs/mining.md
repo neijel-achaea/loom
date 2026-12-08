@@ -12,11 +12,11 @@ Mining clans find lodes by hiring prospecting crews at strongholds (`PROSPECT HI
 
 When you hire a crew, Mining notes where (from the room: it knows every stronghold's room, and spots "a stronghold" in rooms it doesn't know) and when. When the crew comes back ("Your prospecting crew returns to the mining camp…", about 15 minutes later for a general crew, 5 for a specific one) the line is highlighted and Mining drafts the report line from it. It tells you once when you can prospect again (an hour, or 20 minutes), and suggests `PROSPECT REPORTS` if the crew's return was missed. Walk into a stronghold while you're free to prospect and it says so. `COOLDOWNS` keeps it in step if you hired without it.
 
-It also drafts your lines for the clan log, in the format the Cyrenian Mining Guild's minister uses:
+It also drafts your lines for the clan log, following the Cyrenian Mining Guild's logging protocol: a prospect only counts toward the reward tiers when its start says "initiated" or "initiating", and the report gives the lodes found, the mines built, and the type of any lode left with who claimed it:
 
 - on hiring: `Initiating a prospect for general in Dakhota Hills.`
-- when the crew returns with every lode taken: `Prospect Report: 2 lodes found, 2 taken, leaving 0 lodes available.`
-- when some are free, after `PROSPECT REPORTS` and `PROSPECT HERE`, with `MINING REPORT 5 3 medium coal at 10418`: `Prospect Report: 5 lodes found, 3 taken, leaving 2 lodes available. medium coal at 10418`
+- when the crew returns with every lode built on: `Prospect Report: 2 lodes found, with 2 built, none available.`
+- when some are free, after `PROSPECT REPORTS` and `PROSPECT HERE`, with `MINING REPORT 5 4 1 carbon available, claimed as city mine`: `Prospect Report: 5 lodes found, with 4 built, and 1 carbon available, claimed as city mine.` (Count your own new mine among those built; if you give a lode away or have no slots left, `MINING REPORT 5 4 1 carbon available`.)
 
 By default the lines are only shown, as a `WRITELOG CMG …` command to copy. With `MINING AUTOREPORT ON` Mining writes them to the log itself (never while Loom is paused).
 
@@ -44,7 +44,7 @@ Mining works on its own. Loom's integrations add to it; each is a link, on as so
 | Command | What it does |
 |---|---|
 | `MINING` | status: the prospect under way, the next one, and the stronghold here |
-| `MINING REPORT <found> <taken> [note]` | the report line for your last prospect (note: lodes left) |
+| `MINING REPORT <found> <built> [note]` | the report line for your last prospect; note: the type left and its claim (1 coal available, claimed as city mine) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |
 | `MINING WHERE [CACHED]` | reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read |
 | `MINING STRONGHOLDS` | every stronghold, its room, and your last prospect there |

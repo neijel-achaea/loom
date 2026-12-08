@@ -122,9 +122,18 @@ MI.atStronghold = function () { return !!(MI.at(MI.room) || MI.stronghold); };
 MI.initLine = function (p) {
   return "Initiating a prospect for " + (p.type == "general" ? "general" : p.what) + " in " + p.place + ".";
 };
+// The clan's logging protocol (CLHELP, 2026-12-08): a start must say
+// "initiated"/"initiating" to count toward the reward tiers; a report gives
+// lodes found, mines built, and the type of any lode left and who claimed it
+// ("Prospect Report: 5 lodes found, with 4 built, and 1 carbon available,
+// claimed as city mine"). The note is that last part, in the player's words.
 MI.reportLine = function (found, taken, note) {
+  if (!found) return "Prospect Report: no lodes found.";
   var left = Math.max(0, found - taken);
-  return "Prospect Report: " + found + " lodes found, " + taken + " taken, leaving " + left + " lode" + (left == 1 ? "" : "s") + " available." + (note ? " " + note : "");
+  var head = "Prospect Report: " + found + " lode" + (found == 1 ? "" : "s") + " found, with " + taken + " built";
+  note = String(note || "").trim().replace(/^and\s+/i, "").replace(/[.\s]+$/, "");
+  if (note) return head + ", and " + note + ".";
+  return head + (left ? ", and " + left + " available." : ", none available.");
 };
 // Shown to copy, or written to the log when AUTOREPORT is on (and nothing is
 // paused).
@@ -195,7 +204,7 @@ MI.returned = function (where, found, taken) {
   if (left > 0) {
     c.reported = false;
     MI.save();
-    MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " <taken, yours included> <what's left, e.g. medium coal at 10418>.", "lime");
+    MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " <built, yours included> <type left and claim, e.g. 1 coal available, claimed as city mine>.", "lime");
     MI.say("draft: " + MI.reportLine(found, taken));
   } else {
     c.reported = true;

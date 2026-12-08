@@ -15,12 +15,12 @@ if (miA[0] === "" || miA[0] === "status") {
 } else if (miA[0] === "autoreport") {
   MI.say("AUTOREPORT is " + (MI.autoReport ? "ON" : "OFF") + ". MINING AUTOREPORT ON|OFF to change it.");
 } else if (miA[0] === "report") {
-  // REPORT <found> <taken> [note]: the report line for the last prospect.
+  // REPORT <found> <built> [note]: the report line for the last prospect.
   var miM = /^report\s+(\d+)\s+(\d+)\s*(.*)$/i.exec(miRaw);
   if (!miM) {
-    MI.say("MINING REPORT <found> <taken> [lodes left, e.g. medium coal at 10418].", "orange");
+    MI.say("MINING REPORT <found> <built> [type left and claim, e.g. 1 coal available, claimed as city mine].", "orange");
   } else if (parseInt(miM[2], 10) > parseInt(miM[1], 10)) {
-    MI.say("more taken (" + miM[2] + ") than found (" + miM[1] + ")?", "orange");
+    MI.say("more built (" + miM[2] + ") than found (" + miM[1] + ")?", "orange");
   } else {
     var miF = parseInt(miM[1], 10), miT = parseInt(miM[2], 10);
     var miL = MI.log.length ? MI.log[MI.log.length - 1] : null;

@@ -5,7 +5,7 @@ var hlTitle = "[mining] keeps the time of your prospects and drafts the clan log
 // [command, what it does]; a one-element row is a note or section line.
 var hlRows = [
   ["MINING", "status: the prospect under way, the next one, and the stronghold here"],
-  ["MINING REPORT <found> <taken> [note]", "the report line for your last prospect (note: lodes left)"],
+  ["MINING REPORT <found> <built> [note]", "the report line for your last prospect; note: the type left and its claim (1 coal available, claimed as city mine)"],
   ["MINING AUTOREPORT [ON|OFF]", "write log lines to the clan log yourself, or let Mining (default OFF)"],
   ["MINING WHERE [CACHED]", "reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read"],
   ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],

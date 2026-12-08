@@ -7,7 +7,7 @@ if (miC) {
   var miT = MI.times[miC.type] || MI.times.general;
   var miLeft = miC.at + miT.report - miNow;
   var miOld = MI.next && miNow >= MI.next && miLeft <= 0;
-  MI.say((miOld ? "last prospect: " : "") + (miC.type == "general" ? "general" : miC.what) + " prospect at " + miC.place + ", hired " + MI.dur(miNow - miC.at) + " ago: " + (miC.returned ? "crew back, " + miC.found + " found, " + miC.taken + " with mines" + (miC.reported ? ", logged." : ": MINING REPORT to log it.") : miLeft > 0 ? "report in " + MI.dur(miLeft) + "." : "report in (PROSPECT REPORTS)" + (miC.reported ? ", logged." : ", not logged yet: MINING REPORT <found> <taken>.")));
+  MI.say((miOld ? "last prospect: " : "") + (miC.type == "general" ? "general" : miC.what) + " prospect at " + miC.place + ", hired " + MI.dur(miNow - miC.at) + " ago: " + (miC.returned ? "crew back, " + miC.found + " found, " + miC.taken + " built" + (miC.reported ? ", logged." : ": MINING REPORT to log it.") : miLeft > 0 ? "report in " + MI.dur(miLeft) + "." : "report in (PROSPECT REPORTS)" + (miC.reported ? ", logged." : ", not logged yet: MINING REPORT <found> <built>.")));
 } else {
   MI.say("no prospect under way.");
 }
