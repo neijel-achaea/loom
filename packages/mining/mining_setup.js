@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.2.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.3.0", keyword: "MINING", desc: "{{description}}", busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -80,6 +80,8 @@ MI.autoReport = get_variable("mining_autoreport") == "on";
 // The clan log as read: per stronghold, the last prospect started there and
 // the last report after it ({ at, who, text }), kept across days.
 MI.seen = MI.readTable("mining_seen", {});
+// What links fed in: per source, the newest log time taken ("YYYY/MM/DD HH:MM:SS").
+MI.fed = MI.readTable("mining_fed", {});
 
 // Room state, cleared on every Room.Info.
 if (MI.room === undefined) MI.room = "";
@@ -94,6 +96,7 @@ MI.save = function () {
   if (MI.log.length > MI.keepLog) MI.log = MI.log.slice(MI.log.length - MI.keepLog);
   set_variable("mining_log", MI.log);
   set_variable("mining_seen", MI.seen);
+  set_variable("mining_fed", MI.fed);
   if (client.loom.notify) client.loom.notify("mining");
 };
 // "12m", "1h 05m", "40s".
@@ -301,7 +304,7 @@ MI.tsMs = function (ts) {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : 0;
 };
 // Read entries ({ ts, text }) in order: starts and reports per stronghold.
-MI.digest = function (ents) {
+MI.digest = function (ents, src) {
   var last = {};   // writer -> stronghold of their latest start
   var news = 0, unread = 0;
   ents.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0; });
@@ -314,13 +317,13 @@ MI.digest = function (ents) {
       if (!s) { unread++; continue; }
       last[who] = s.name;
       var e = MI.seen[s.name] || (MI.seen[s.name] = {});
-      if (!e.start || e.start.at < at) { e.start = { at: at, who: who, text: text }; news++; }
+      if (!e.start || e.start.at < at) { e.start = { at: at, who: who, text: text }; if (src) e.start.src = src; news++; }
     } else if (MI.isReport(text)) {
       var s2 = MI.which(text);
       var nm = s2 ? s2.name : last[who];
       if (!nm) continue;
       var e2 = MI.seen[nm] || (MI.seen[nm] = {});
-      if (!e2.report || e2.report.at < at) e2.report = { at: at, who: who, text: text };
+      if (!e2.report || e2.report.at < at) { e2.report = { at: at, who: who, text: text }; if (src) e2.report.src = src; }
     }
   }
   return { news: news, unread: unread };
@@ -412,4 +415,41 @@ MI.capEnd = function () {
   if (MI.capT) { clearTimeout(MI.capT); MI.capT = null; }
   if (c && MI.got) MI.got = MI.got.concat(c.ents);
   setTimeout(MI.next1, 0);
+};
+
+// ---- entry: what other packages may give (through loom's links) ----
+// history: clan log entries ({ ts, text } as READLOG prints them) from
+// another source (Archive keeps the log for longer than two days). Tagged
+// with the source, so switching the link off takes them back out.
+MI.entry = {
+  history: function (source, org, ents) {
+    source = String(source || "");
+    if (!source || String(org || "").toLowerCase() != MI.clan || !Array.isArray(ents) || !ents.length) return 0;
+    var ok = [], newest = MI.fed[source] || "";
+    for (var i = 0; i < ents.length; i++) {
+      var e = ents[i];
+      if (!e || typeof e.ts != "string" || typeof e.text != "string") continue;
+      ok.push({ ts: e.ts, text: e.text });
+      if (e.ts > newest) newest = e.ts;
+    }
+    var r = MI.digest(ok, source);
+    MI.fed[source] = newest;
+    MI.save();
+    return r.news;
+  },
+  // The newest log time taken from a source, to ask it only for what's newer.
+  since: function (source) { return MI.fed[String(source || "")] || ""; },
+  // The clan whose log Mining reads (the word READLOG takes).
+  clan: function () { return MI.clan.toUpperCase(); },
+  withdraw: function (source) {
+    source = String(source || "");
+    for (var k in MI.seen) {
+      if (!MI.seen.hasOwnProperty(k) || !MI.seen[k]) continue;
+      if (MI.seen[k].start && MI.seen[k].start.src === source) delete MI.seen[k].start;
+      if (MI.seen[k].report && MI.seen[k].report.src === source) delete MI.seen[k].report;
+    }
+    delete MI.fed[source];
+    MI.ownStarts();
+    MI.save();
+  }
 };

@@ -27,7 +27,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.archive) client.loom.archive = {};
 var A = client.loom.archive;
-client.loom.registry.archive = { version: "0.3.1", keyword: "ARCHIVE", desc: "{{description}}",
+client.loom.registry.archive = { version: "0.4.0", keyword: "ARCHIVE", desc: "{{description}}",
   redraw: function () { run_function("archive_render", [], "archive"); },
   // #318: true while an answer to a READLOG archive sent is still coming.
   busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
@@ -537,6 +537,53 @@ A.prune = function (today) {
 A.notify = function () {
   A.reload();
   if (client.loom && typeof client.loom.notify == "function") { try { client.loom.notify("archive"); } catch (e) {} }
+};
+
+// --- look: what other packages may read (#559) -----------------------------------
+// Read only, through loom's links. Entries come as the game printed them:
+// ts "YYYY/MM/DD HH:MM:SS" in the game's clock (GMT), text "Name > words"
+// for a written line. Promises, since IndexedDB answers later; a browser
+// without it resolves to an empty list, never rejects.
+A.tsOf = function (v) {
+  if (v === undefined || v === null || v === "") return "";
+  if (typeof v == "number") {
+    var d = new Date(v), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getUTCFullYear() + "/" + p(d.getUTCMonth() + 1) + "/" + p(d.getUTCDate()) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds());
+  }
+  return String(v);
+};
+A.look = {
+  // The organisations read (the words READLOG takes, upper case).
+  orgs: function () { return A.orgs.slice(); },
+  // q: { org, since, until, kind, limit }. since/until: ms (GMT) or a ts
+  // string; since is exclusive, until inclusive. Oldest first; limit keeps
+  // the newest that many. -> Promise of [{ org, ts, date, text, kind, who }]
+  entries: function (q) {
+    q = (q && typeof q == "object") ? q : {};
+    var org = q.org ? String(q.org).toUpperCase() : "";
+    var since = A.tsOf(q.since), until = A.tsOf(q.until), kind = q.kind || "";
+    var limit = (q.limit > 0) ? Math.floor(q.limit) : 0;
+    var from = since ? since.slice(0, 10).replace(/\//g, "-") : "";
+    var out = [];
+    return A.idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var idx = db.transaction("entries").objectStore("entries").index("date");
+        var c = idx.openCursor(from ? IDBKeyRange.lowerBound(from) : null);
+        c.onsuccess = function () {
+          var cur = c.result;
+          if (!cur) { res(); return; }
+          var e = cur.value;
+          if ((!org || e.org === org) && (!since || e.ts > since) && (!until || e.ts <= until) && (!kind || e.kind === kind))
+            out.push({ org: e.org, ts: e.ts, date: e.date, text: e.text, kind: e.kind || null, who: (e.who || []).slice() });
+          cur.continue();
+        };
+        c.onerror = function () { rej(c.error); };
+      });
+    }).then(function () {
+      out.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0; });
+      return limit && out.length > limit ? out.slice(out.length - limit) : out;
+    }).catch(function () { return []; });
+  }
 };
 
 // --- the tab (#557) ----------------------------------------------------------------------

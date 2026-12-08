@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.2.0.*
+*This page describes mining 0.3.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -29,6 +29,14 @@ Clan members write the log in their own ways (`[Dakhota Hills] General prospect 
 Mining walks nowhere and hires nothing: you choose the stronghold, walk there (`ATLAS GO <room>`) and type `PROSPECT HIRE`.
 
 Coming next: reading `PROSPECT REPORTS` and `PROSPECT HERE` to judge lodes, and following your mines to their collapse.
+
+## Working with other packages
+
+Mining works on its own. Loom's integrations add to it; each is a link, on as soon as both packages are installed; `LOOM LINKS` lists them, `LOOM LINK <id> OFF` switches one off.
+
+| Link | With | What it does |
+| --- | --- | --- |
+| `archive-mining` | archive | The clan log Archive keeps (when it reads your mining clan: `ARCHIVE ADD CMG`) dates the strongholds beyond the two days `MINING WHERE` reads itself, from the moment the link is on: a fresh install already knows every stronghold Archive has seen prospected. Switched off, what it brought is taken back out. |
 
 ## Commands
 
