@@ -82,6 +82,20 @@ MI.autoReport = get_variable("mining_autoreport") == "on";
 MI.seen = MI.readTable("mining_seen", {});
 // What links fed in: per source, the newest log time taken ("YYYY/MM/DD HH:MM:SS").
 MI.fed = MI.readTable("mining_fed", {});
+// The crew's return names the mining camp's room, which isn't always the
+// stronghold's own (Sarave Foothills' camp is "Approaching a valley").
+// Known ones here; others learnt when a crew returns from a prospect Mining
+// saw hired (mining_camps: camp name -> stronghold name).
+MI.camps = MI.readTable("mining_camps", {});
+MI.camps["approaching a valley"] = "Sarave Foothills";
+// A place name as written in older records -> the stronghold's name.
+MI.placeName = function (n) {
+  n = String(n || "");
+  var c = MI.camps[n.toLowerCase()];
+  if (c) return c;
+  var s = MI.byDesc[n.toLowerCase()];
+  return s ? s.name : n;
+};
 
 // Room state, cleared on every Room.Info.
 if (MI.room === undefined) MI.room = "";
@@ -97,6 +111,7 @@ MI.save = function () {
   set_variable("mining_log", MI.log);
   set_variable("mining_seen", MI.seen);
   set_variable("mining_fed", MI.fed);
+  set_variable("mining_camps", MI.camps);
   if (client.loom.notify) client.loom.notify("mining");
 };
 // "12m", "1h 05m", "40s".
@@ -194,11 +209,19 @@ MI.cooldown = function (text) {
 // nothing is left, otherwise shown, for PROSPECT REPORTS and a note.
 MI.returned = function (where, found, taken) {
   var now = Date.now();
-  var s = MI.byDesc[String(where || "").toLowerCase()];
-  var place = s ? s.name : String(where || "");
+  var w = String(where || "");
+  var s = MI.byDesc[w.toLowerCase()] || (MI.camps[w.toLowerCase()] ? MI.byName(MI.camps[w.toLowerCase()]) : null);
+  var c = MI.current;
+  // An unknown camp, back from the prospect Mining saw hired: that
+  // stronghold's camp, remembered from now on.
+  if (!s && c && !c.returned && !c.untimed && MI.byName(c.place)) {
+    s = MI.byName(c.place);
+    MI.camps[w.toLowerCase()] = s.name;
+    MI.say("learnt: " + s.name + "'s crews come back to \"" + w + "\".");
+  }
+  var place = s ? s.name : w;
   found = parseInt(found, 10) || 0;
   taken = Math.min(found, parseInt(taken, 10) || 0);
-  var c = MI.current;
   // A crew hired before Mining saw it: note it from here.
   if (!c || c.place != place || c.returned) {
     c = MI.current = { at: now, type: "general", what: "general", place: place, room: s ? String(s.room) : "", readyTold: true, untimed: true };
@@ -472,3 +495,13 @@ MI.entry = {
     MI.save();
   }
 };
+
+// Records saved under a camp's name before the camp was known: renamed.
+(function () {
+  var fixed = false;
+  for (var i = 0; i < MI.log.length; i++) {
+    if (MI.log[i] && MI.log[i].place && MI.placeName(MI.log[i].place) != MI.log[i].place) { MI.log[i].place = MI.placeName(MI.log[i].place); fixed = true; }
+  }
+  if (MI.current && MI.current.place && MI.placeName(MI.current.place) != MI.current.place) { MI.current.place = MI.placeName(MI.current.place); fixed = true; }
+  if (fixed) MI.save();
+})();

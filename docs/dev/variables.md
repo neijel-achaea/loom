@@ -415,6 +415,7 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `mining_prospect` | data | 1.2 | the prospect under way: when, crew type, place, room |  |
 | `mining_next` | data | 1.2 | when the next prospect can be hired (ms) |  |
 | `mining_log` | data | 1.2 | your own prospects, the last 200: when, type, place, found, taken |  |
+| `mining_camps` | data | 1.2 | mining camp room names learnt from crews' returns, to their stronghold |  |
 | `mining_fed` | data | 1.2 | per source a link fed the clan log from (archive), the newest log time taken |  |
 | `mining_seen` | data | 1.2 | per stronghold, the last prospect started and the last report, as read from the clan log |  |
 
