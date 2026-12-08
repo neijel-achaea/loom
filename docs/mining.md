@@ -22,7 +22,7 @@ By default the lines are only shown, as a `WRITELOG CMG …` command to copy. Wi
 
 ## Lodes
 
-When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and room); Mining reads the table and says which are on your list. In a lode's room, `PROSPECT HERE` gives its size, and Mining says whether it's worth taking: by default **ironore and coal, medium and up** (a trainee's rule). `MINING ACCEPT coal small` or `MINING ACCEPT rawstone medium` changes the list, `MINING ACCEPT carbon OFF` takes one off. A partly mined lode (a % in the line) is flagged for you to judge.
+When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and room); Mining reads the table and says which are on your list. In a lode's room, `PROSPECT HERE` gives its size, and Mining says whether it's worth taking: by default **ironore and coal medium and up, carbon, silver and gold small and up** (Thundarsa: the city doesn't take small coal or most small lodes, and never passes carbon, silver or gold unless tiny). Walking into a lode's room (the game notes "there should be a coal lode here"), Mining reminds you to `PROSPECT HERE`. A lode you give away with `PROSPECT YIELD <id> TO <name>` (in its room) is noted, goes into the report as "yielded to …", and Mining reminds you to message the minister for your finder's fee. With AUTOREPORT on, Mining says when the scribe has recorded its line. `MINING ACCEPT coal small` or `MINING ACCEPT rawstone medium` changes the list, `MINING ACCEPT carbon OFF` takes one off. A partly mined lode (a % in the line) is flagged for you to judge.
 
 `MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
 
@@ -52,7 +52,7 @@ Mining works on its own. Loom's integrations add to it; each is a link, on as so
 | `MINING` | status: the prospect under way, the next one, and the stronghold here |
 | `MINING REPORT <found> <built> [note]` | the report line for your last prospect; built: the mines already there; the note defaults to the lodes left |
 | `MINING LODES` | the free lodes of your last prospect, with size and verdict |
-| `MINING ACCEPT [<commodity> <size>\|OFF]` | the smallest lode worth taking per commodity (default ironore and coal, medium) |
+| `MINING ACCEPT [<commodity> <size>\|OFF]` | the smallest lode worth taking per commodity (default ironore and coal medium; carbon, silver, gold small) |
 | `MINING CLAIM <id> CITY\|PERSONAL\|NONE` | who a free lode goes to, for the report line |
 | `MINING AUTOCLT [ON\|OFF]` | tell report lines with free lodes on the clan's channel (default OFF) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |

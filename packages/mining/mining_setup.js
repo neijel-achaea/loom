@@ -166,8 +166,9 @@ MI.reportLine = function (found, taken, note, place) {
 MI.post = function (line) {
   var cmd = "writelog " + MI.clan + " " + line;
   if (MI.autoReport && !MI.paused()) {
+    MI.lastPost = { at: Date.now(), line: line };
     send_command(cmd, 1);
-    MI.say("logged: " + line, "lime");
+    MI.say("logging: " + line);
   } else {
     MI.say("for the clan log: " + cmd + (MI.autoReport ? " (not sent: Loom is paused)" : ""));
   }
@@ -519,7 +520,9 @@ MI.entry = {
 // medium and up, Thundarsa). The report line's note is filled in from the
 // lodes left: "1 small coal and 1 small carbon available".
 MI.sizes = ["tiny", "small", "medium", "large", "huge", "massive"];
-MI.accept = MI.readTable("mining_accept", null) || { ironore: "medium", coal: "medium" };
+// Thundarsa (2026-12-08): the city doesn't take small coal (or most small
+// lodes); carbon, silver and gold are never passed unless tiny.
+MI.accept = MI.readTable("mining_accept", null) || { ironore: "medium", coal: "medium", carbon: "small", silverore: "small", goldore: "small" };
 MI.comm = function (c) { return String(c || "").toLowerCase().replace(/\s+/g, ""); };
 // A lode's verdict: "take", "skip" (too small), "other" (not on the list), or "" (size unknown).
 MI.verdict = function (comm, size) {
@@ -557,6 +560,31 @@ MI.repEnd = function () {
   for (var k = 0; k < rows.length; k++) (MI.accept[rows[k].comm] ? mine : other).push(rows[k].comm + " at " + rows[k].room);
   MI.say(rows.length + " free lode" + (rows.length == 1 ? "" : "s") + ". " + (mine.length ? "On your list: " + mine.join(", ") + ": PROSPECT HERE there for the size." : "None on your list (MINING ACCEPT).") + (other.length ? " Others: " + other.join(", ") + "." : ""), mine.length ? "lime" : "cyan");
 };
+// Walking into a lode's room: "Consulting your report, you note that there
+// should be a coal lode here." A nudge, unless its size is known already.
+MI.atLode = function (comm) {
+  comm = MI.comm(comm);
+  var ls = MI.lodes();
+  for (var i = 0; i < ls.length; i++) if (ls[i].room == MI.room && ls[i].size) return;
+  MI.say(comm + " lode here: PROSPECT HERE for its size.");
+};
+// PROSPECT YIELD <id> TO <name>: "Shuffling through the pages of your report,
+// you extract the relevant one and hand it to Thundarsa to handle." The lode
+// isn't named, so it's the one in this room (where it's given), if any.
+MI.yielded = function (who) {
+  var ls = MI.lodes(), l = null;
+  for (var i = 0; i < ls.length; i++) if (ls[i].room == MI.room) l = ls[i];
+  if (l) { l.yielded = String(who || ""); MI.save(); }
+  MI.say((l ? (l.size ? l.size + " " : "") + l.comm + " lode" : "a lode") + " given to " + who + ". Remember the finder's fee: message the minister (Thundarsa's advice).", "lime");
+};
+// WRITELOG's answer: "The scribe dutifully records your words: 2026/12/08
+// 15:44:23 - Neijel > ...". Confirms a line Mining wrote.
+MI.scribed = function (text) {
+  if (!MI.lastPost || Date.now() - MI.lastPost.at > 20000) return;
+  if (String(text || "").indexOf(MI.lastPost.line.slice(0, 40)) < 0) return;
+  MI.lastPost = null;
+  MI.say("the clan log has it.", "lime");
+};
 // "You determine that there is a small lode of coal here." Anything after
 // "here" is kept for the partly mined wording, not yet seen (a % is read).
 MI.here = function (size, comm, tail) {
@@ -580,6 +608,7 @@ MI.autoNote = function () {
   for (var i = 0; i < ls.length; i++) {
     var d = (ls[i].size ? ls[i].size + " " : "") + ls[i].comm;
     if (ls[i].claim) claimed.push("1 " + d + " available, claimed as " + ls[i].claim + " mine");
+    else if (ls[i].yielded) claimed.push("1 " + d + " available, yielded to " + ls[i].yielded);
     else { if (!free[d]) { free[d] = 0; order.push(d); } free[d]++; }
   }
   var bits = claimed.slice();
