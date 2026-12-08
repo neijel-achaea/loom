@@ -9,7 +9,7 @@ if (!client.loom.shopping) client.loom.shopping = {};
 var SH = client.loom.shopping;
 // busy (#318): true while our DIRECTORY's answer is still coming, so other
 // packages' probes don't take its lines (or we theirs).
-client.loom.registry.shopping = { version: "0.5.0", keyword: "SHOPPING", desc: "{{description}}",
+client.loom.registry.shopping = { version: "0.6.0", keyword: "SHOPPING", desc: "{{description}}",
   redraw: function () { run_function("shopping_render", [], "shopping"); },
   busy: function () {
     var S = client.loom.shopping, q = S.q, r = S.r;
@@ -1224,7 +1224,10 @@ SH.scanStart = function () {
   if (SH.scan) { SH.say("already scanning (" + SH.scan.i + " of " + SH.scan.names.length + ").", "orange"); return; }
   var names = SH.scanNames();
   if (!names.length) { SH.say("no commodities known yet: read WARES in a commodity shop, or CM LIST one.", "orange"); return; }
-  SH.scan = { names: names, i: 0, at: Date.now(), failed: [] };
+  // The best offers before the scan, for the report at its end.
+  var before = {};
+  for (var b in SH.market) if (SH.market.hasOwnProperty(b) && SH.market[b].asks.length) before[b] = [SH.market[b].asks[0][0], SH.market[b].at, SH.market[b].name];
+  SH.scan = { names: names, i: 0, at: Date.now(), failed: [], before: before };
   SH.say("scanning the market for " + names.length + " commodities (CM LIST each, hidden)…");
   SH.scanNext();
 };
@@ -1234,6 +1237,7 @@ SH.scanNext = function () {
   if (S.i >= S.names.length) {
     SH.scan = null;
     SH.say("market scan done: " + S.names.length + " commodities in " + Math.round((Date.now() - S.at) / 1000) + "s." + (S.failed.length ? " Couldn't list: " + S.failed.join(", ") + " (the market listed everything for that word)." : ""), S.failed.length ? "orange" : "lime");
+    SH.scanReport(S);
     run_function("shopping_render", [], "shopping");
     return;
   }
@@ -1250,6 +1254,53 @@ SH.scanNext = function () {
   SH.mT = setTimeout(function () { if (SH.m && SH.m.expect) { SH.m = null; SH.scanNext(); } }, 5000);
   run_function("shopping_render", [], "shopping");
 };
+// After a SCAN (Ricardo, 2026-12-08): what moved since the offers read
+// before it. Dearer in orange, cheaper in green (as a buyer sees it),
+// biggest change first; new and gone commodities on their own lines.
+// Kept as SH.lastReport for the tab's ▲/▼ next to SCAN.
+SH.scanReport = function (S) {
+  var B = S.before || {}, failed = {}, up = [], down = [], same = 0, fresh = [], gone = [], oldest = 0;
+  S.failed.forEach(function (f) { failed[SH.key(f)] = 1; });
+  S.names.forEach(function (c) {
+    var k = SH.key(c);
+    if (failed[k]) return;
+    var was = B[k], mk = SH.market[k], now = mk && mk.asks.length ? mk.asks[0][0] : 0;
+    if (was && (!oldest || was[1] < oldest)) oldest = was[1];
+    var name = mk ? mk.name : (was && was[2]) || c;
+    if (!was && now) fresh.push(name + " " + SH.n(now));
+    else if (was && !now) gone.push(name);
+    else if (was && now) {
+      if (now === was[0]) same++;
+      else (now > was[0] ? up : down).push({ name: name, was: was[0], now: now, pct: (now - was[0]) / was[0] * 100 });
+    }
+  });
+  SH.lastReport = { at: Date.now(), up: up.length, down: down.length };
+  if (!up.length && !down.length && !fresh.length && !gone.length) {
+    if (same) SH.say("no price changed since the last reading" + (oldest ? " (" + SH.agoText(oldest) + " ago)" : "") + ".");
+    return;
+  }
+  var byPct = function (a, b) { return Math.abs(b.pct) - Math.abs(a.pct); };
+  up.sort(byPct); down.sort(byPct);
+  SH.say("since the last reading" + (oldest ? " (" + SH.agoText(oldest) + " ago)" : "") + ": " + up.length + " dearer, " + down.length + " cheaper, " + same + " unchanged" + (fresh.length ? ", " + fresh.length + " new" : "") + (gone.length ? ", " + gone.length + " gone" : "") + ".", "cyan");
+  var rows = up.concat(down), w = 0;
+  rows.forEach(function (r) { if (r.name.length > w) w = r.name.length; });
+  var pad = function (t, n, right) { t = String(t); while (t.length < n) t = right ? " " + t : t + " "; return t; };
+  var e = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  var lines = rows.map(function (r) {
+    var col = r.now > r.was ? "#ff9a4c" : "#8fd18f";
+    return '<span style="color:' + col + '">  ' + (r.now > r.was ? "&#9650;" : "&#9660;") + " " + e(pad(r.name, w)) + "  " + pad(SH.n(r.was), 7, true) + " &rarr; " + pad(SH.n(r.now), 7, true) + "  " + pad((r.pct > 0 ? "+" : "") + Math.round(r.pct) + "%", 5, true) + "</span>";
+  });
+  if (fresh.length) lines.push('<span style="color:#9fc9c9">  new:  ' + e(fresh.join(", ")) + "</span>");
+  if (gone.length) lines.push('<span style="color:#9fc9c9">  gone: ' + e(gone.join(", ")) + " (no offers now)</span>");
+  var html = typeof nexusclient != "undefined" && nexusclient && typeof nexusclient.add_html_line == "function";
+  if (html) nexusclient.add_html_line('<span style="font-family:\'Courier New\',monospace;white-space:pre">' + lines.join("\n") + "</span>");
+  else {
+    rows.forEach(function (r) { SH.say((r.now > r.was ? "▲ " : "▼ ") + r.name + ": " + SH.n(r.was) + " → " + SH.n(r.now) + " (" + (r.pct > 0 ? "+" : "") + Math.round(r.pct) + "%)", r.now > r.was ? "orange" : "lime"); });
+    if (fresh.length) SH.say("new: " + fresh.join(", "));
+    if (gone.length) SH.say("gone: " + gone.join(", ") + " (no offers now)");
+  }
+};
+SH.agoText = function (t) { var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + "m" : (m < 2880 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"); };
 // Equilibrium from GMCP (onGMCP's Char.Vitals): true, false, or null when
 // not known yet.
 if (SH.eq === undefined) SH.eq = null;
