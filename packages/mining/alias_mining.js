@@ -29,17 +29,24 @@ if (miA[0] === "" || miA[0] === "status") {
     MI.save();
     MI.post(MI.reportLine(miF, miT, miM[3]));
   }
+} else if (miA[0] === "where") {
+  // Read yesterday's and today's clan log, then rank; WHERE CACHED skips the read.
+  if (miA[1] === "cached") run_function("mining_where", [], "mining");
+  else MI.read(function () { run_function("mining_where", [], "mining"); });
 } else if (miA[0] === "strongholds") {
   run_function("mining_strongholds", [], "mining");
 } else if (miA[0] === "reset") {
   MI.current = null;
   MI.next = 0;
+  MI.cap = null;
+  MI.queue = null;
+  MI.then = null;
   MI.nextTold = true;
   MI.save();
   run_function("mining_setup", [], "mining");
   MI.say("reset: the prospect under way and the cooldown forgotten (your prospect history is kept). COOLDOWNS sets the cooldown again.", "lime");
 } else if (miA[0] === "debug") {
-  MI.say("room=" + MI.room + " stronghold=" + MI.stronghold + " at=" + JSON.stringify(MI.at(MI.room)) + " current=" + JSON.stringify(MI.current) + " next=" + MI.next + " (" + (MI.next ? MI.dur(MI.next - Date.now()) : "-") + ") nextTold=" + MI.nextTold + " autoReport=" + MI.autoReport + " log=" + MI.log.length + " items=" + JSON.stringify(MI.items));
+  MI.say("room=" + MI.room + " stronghold=" + MI.stronghold + " at=" + JSON.stringify(MI.at(MI.room)) + " current=" + JSON.stringify(MI.current) + " next=" + MI.next + " (" + (MI.next ? MI.dur(MI.next - Date.now()) : "-") + ") nextTold=" + MI.nextTold + " autoReport=" + MI.autoReport + " log=" + MI.log.length + " seen=" + Object.keys(MI.seen).length + " readAt=" + (MI.readAt || 0) + " cap=" + JSON.stringify(MI.cap) + " queue=" + JSON.stringify(MI.queue || null) + " vitHM=" + JSON.stringify(MI.vitHM || null) + " items=" + JSON.stringify(MI.items));
 } else {
   MI.say("unknown command '" + miA[0] + "'. MINING HELP for commands.", "orange");
 }

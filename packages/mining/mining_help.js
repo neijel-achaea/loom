@@ -7,10 +7,11 @@ var hlRows = [
   ["MINING", "status: the prospect under way, the next one, and the stronghold here"],
   ["MINING REPORT <found> <taken> [note]", "the report line for your last prospect (note: lodes left)"],
   ["MINING AUTOREPORT [ON|OFF]", "write log lines to the clan log yourself, or let Mining (default OFF)"],
+  ["MINING WHERE [CACHED]", "reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read"],
   ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],
-  ["MINING RESET", "forget the prospect under way and the cooldown (history kept)"],
+  ["MINING RESET", "forget the prospect under way, the cooldown and a clan log read in progress (history kept)"],
   ["MINING DEBUG", "internal state"],
-  ["PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining."]
+  ["PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining. A stronghold's lodes come back about 12 hours after a prospect."]
 ];
 var hlW = 0;
 for (var hlI = 0; hlI < hlRows.length; hlI++) {

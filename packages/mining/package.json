@@ -41,6 +41,12 @@
     },
     {
       "type": "function",
+      "name": "mining_where",
+      "enabled": true,
+      "code": "@file:mining_where.js"
+    },
+    {
+      "type": "function",
       "name": "mining_strongholds",
       "enabled": true,
       "code": "@file:mining_strongholds.js"
@@ -123,7 +129,23 @@
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Mining every line",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_every_line.js"
+        }
+      ],
+      "text": "^(.*)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
     }
   ],
-  "description": "Times your prospects, knows the strongholds, drafts the clan log lines"
+  "description": "Times your prospects, picks the stronghold, drafts the clan log lines"
 }
