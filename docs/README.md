@@ -63,7 +63,7 @@ Every integration between packages is listed on the [loom page](loom.md#integrat
 | [patrolling](patrolling.md) | — | Checks each room's plants and shrines, and suggests areas to patrol |
 | [sigils](sigils.md) | — | Monolith and flame sigil watcher, with the cost of what's running out |
 | [conjuration](conjuration.md) | — | Sigil creation rituals, one step at a time as the game is ready |
-| [mining](mining.md) | — | Times your prospects, picks the stronghold, drafts the clan log lines |
+| [mining](mining.md) | Mining | Times your prospects, picks the stronghold, drafts the clan log lines |
 | [archive](archive.md) | Archive | Your organisations' logs (READLOG), read at login and kept for good |
 
 ## Fishing

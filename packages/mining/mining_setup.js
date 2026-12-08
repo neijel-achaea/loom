@@ -12,7 +12,9 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.5.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.6.0", keyword: "MINING", desc: "{{description}}",
+  redraw: function () { if (client.loom.mining && client.loom.mining.draw) client.loom.mining.draw(); },
+  busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -114,6 +116,7 @@ MI.save = function () {
   set_variable("mining_fed", MI.fed);
   set_variable("mining_camps", MI.camps);
   if (client.loom.notify) client.loom.notify("mining");
+  if (MI.draw) MI.draw();
 };
 // "12m", "1h 05m", "40s".
 MI.dur = function (ms) {
@@ -230,6 +233,7 @@ MI.returned = function (where, found, taken) {
     MI.log.push({ at: now, type: "general", what: "general", place: place, room: c.room });
   }
   c.returned = now;
+  if (MI.autoView) MI.autoView("prospect");
   c.readyTold = true;
   c.found = found;
   c.taken = taken;
@@ -252,6 +256,8 @@ MI.returned = function (where, found, taken) {
 // prospect again.
 MI.tick = function () {
   var now = Date.now();
+  // The tab's clocks move on about every half minute.
+  if (MI.draw && now - (MI.drawnAt || 0) > 30000) { MI.drawnAt = now; MI.draw(); }
   var c = MI.current;
   if (c && !c.readyTold) {
     var t = MI.times[c.type] || MI.times.general;
@@ -270,6 +276,8 @@ MI.tick = function () {
 // A new room: forget the last one's items.
 MI.enter = function (g) {
   var room = (g.num === undefined || g.num === null) ? "" : String(g.num);
+  MI.roomName = String(g.name || "");
+  if (MI.inMine && MI.draw) MI.draw();
   if (room == MI.room) return;
   MI.room = room;
   MI.items = {};
@@ -636,12 +644,18 @@ MI.announce = function (line) {
 // a narrow ridge collapsed, depleted of resources. 5000 carbon were placed in
 // your rift and a translucent piece of melodar was placed in your inventory."
 MI.mines = MI.readTable("mining_mines", {});
+// WAREHOUSE LIST: "Tag Org State Months Total comms", a rule, rows
+// "1 Cyrene Operational 120 0", a rule. null until read; false: none.
+MI.whouse = MI.readTable("mining_warehouse", null);
+if (MI.whouse && MI.whouse.none) MI.warehouse = false;
+else if (MI.whouse && MI.whouse.tag) MI.warehouse = "#" + MI.whouse.tag + " (" + MI.whouse.org + ", " + MI.whouse.state.toLowerCase() + ", " + MI.whouse.months + " months left, " + MI.whouse.comms + " commodities)";
 MI.collapses = MI.readTable("mining_collapses", [], true);
 MI.rift = MI.readTable("mining_rift", {});
 // What to keep for building (the clan guide: 550 stone and 230 iron, twice
 // over; 100,000 in the bank for upkeep and emergencies).
 MI.reserve = { stone: 1100, iron: 460, bank: 100000 };
 MI.saveMines = function () {
+  if (MI.draw) MI.draw();
   set_variable("mining_mines", MI.mines);
   if (MI.collapses.length > 50) MI.collapses = MI.collapses.slice(MI.collapses.length - 50);
   set_variable("mining_collapses", MI.collapses);
@@ -772,4 +786,165 @@ MI.collapsed = function (size, comm, where, why, rest) {
   var depleted = /deplet/i.test(why);
   MI.say("your " + comm + " mine at " + where + " collapsed" + (depleted ? ", worked out" : " (" + why + ")") + (bits.length ? ": " + bits.join(", ") : "") + ". Rare minerals are yours to keep; for a city mine, forward this message to the minister and hand the commodities to an aide.", depleted ? "lime" : "orange");
   for (var g = 0; g < got.length; g++) if (got[g].to == "inventory" && got[g].n > 1) MI.say(got[g].what + " went to your inventory, where it decays: put it in your rift or warehouse.", "orange");
+};
+
+// ---- The Mining tab (0.6, #578) ----
+// Four views, as Ripples': Prospect (what's under way), Where (the stronghold
+// ranking), Mines (your mines, what building needs, collapses), Legions (your
+// squads; deploy by clicking). The tab moves itself only three times: to
+// Prospect when a crew returns, to Legions when you enter your mine, and back
+// to where it was when you leave.
+MI.tab = "Mining";
+if (!MI.view) MI.view = "prospect";
+if (!MI.region) MI.region = "all";
+MI.squads = MI.readTable("mining_squads", {});
+MI.draw = function () {
+  if (MI.drawT) return;
+  MI.drawT = setTimeout(function () { MI.drawT = null; run_function("mining_render", [], "mining"); }, 60);
+};
+MI.setView = function (v) { MI.view = v; run_function("mining_render", [], "mining"); };
+MI.autoView = function (v) { if (MI.view != v) { MI.viewBefore = MI.view; MI.view = v; } MI.draw(); };
+// Where you are inside your mine: the room names (Room.Info, trailing "."
+// dropped). Miners deploy at the end of the tunnel, soldiers at the entrance.
+MI.mineRooms = { "the end of a tunnel": "end", "the darkened entrance of a mine": "entrance", "a roughly hewn chamber": "inside", "a low ceilinged tunnel": "inside" };
+MI.spot = function () { return MI.inMine ? (MI.mineRooms[String(MI.roomName || "").toLowerCase().replace(/\.$/, "")] || "inside") : ""; };
+// "You step into the darkened entrance of your coal mine." / "You leave your mine."
+MI.enterMine = function () { MI.inMine = true; MI.autoView("legions"); };
+MI.leaveMine = function () { MI.inMine = false; if (MI.viewBefore && MI.view == "legions") { MI.view = MI.viewBefore; MI.viewBefore = null; } MI.draw(); };
+// LEGION LIST: header, a rule, rows (paged with MORE). Rows update the squads
+// they name; a squad not shown keeps what was last read.
+MI.legStart = function () { MI.legAt = Date.now(); };
+MI.legRow = function (id, type, name, lvl, str, status, spec) {
+  if (!MI.legAt || Date.now() - MI.legAt > 300000) return;
+  MI.legAt = Date.now();
+  var q = MI.squads[id] || {};
+  q.id = parseInt(id, 10); q.type = String(type).toLowerCase(); q.name = String(name).trim(); q.lvl = parseInt(lvl, 10) || 0;
+  q.str = parseInt(str, 10) || 0; q.status = String(status).toLowerCase(); q.spec = String(spec || "").trim();
+  if (q.status != "deployed") delete q.mine;
+  MI.squads[id] = q;
+  MI.saveSquads();
+};
+MI.saveSquads = function () { set_variable("mining_squads", MI.squads); MI.draw(); };
+MI.isMiner = function (q) { return q && q.type == "miners"; };
+// Clicked in the tab: one squad, one LEGION DEPLOY SQUAD.
+MI.deploy = function (id) {
+  var q = MI.squads[id];
+  if (!q) return;
+  var at = MI.spot();
+  if (MI.paused()) { MI.say("Loom is paused: nothing sent.", "orange"); return; }
+  if (!MI.inMine) { MI.say("enter your mine first (ENTER MINE).", "orange"); return; }
+  if (MI.isMiner(q) && at != "end") { MI.say("miners deploy at the end of the tunnel.", "orange"); return; }
+  if (!MI.isMiner(q) && at != "entrance") { MI.say("soldiers deploy at the entrance of the mine.", "orange"); return; }
+  MI.deploying = { id: q.id, at: Date.now() };
+  send_command("legion deploy squad " + q.id, 1);
+};
+// "You deploy the group of miners …" / "You deploy the squad …": the squad clicked.
+MI.deployed = function () {
+  var d = MI.deploying;
+  MI.deploying = null;
+  if (!d || Date.now() - d.at > 10000 || !MI.squads[d.id]) return;
+  MI.squads[d.id].status = "deployed";
+  MI.saveSquads();
+};
+// "This mine can only have up to 480 troops deployed within it at once."
+MI.full = function (cap) { MI.cap = parseInt(cap, 10) || 480; MI.deploying = null; MI.say("this mine is full (" + MI.cap + " troops).", "orange"); MI.draw(); };
+// Clicked: a free lode's claim.
+MI.setClaim = function (i, kind) {
+  var l = MI.lodes()[i];
+  if (!l) return;
+  l.claim = l.claim == kind ? "" : kind;
+  MI.save();
+  MI.draw();
+};
+// The report line as it stands: the crew's counts, the lodes left.
+MI.draftReport = function () {
+  var c = MI.current;
+  if (!c || !c.returned) return "";
+  return MI.reportLine(c.found, c.taken, c.found > c.taken ? MI.autoNote() : "", c.place);
+};
+// Clicked: write the line to the clan log, or tell it on the clan channel.
+MI.sendReport = function (how) {
+  var line = MI.draftReport();
+  if (!line) return;
+  if (MI.paused()) { MI.say("Loom is paused: nothing sent.", "orange"); return; }
+  if (how == "tell") { send_command("clan " + MI.clan + " tell " + line, 1); return; }
+  MI.lastPost = { at: Date.now(), line: line };
+  send_command("writelog " + MI.clan + " " + line, 1);
+  if (MI.current) MI.current.reported = true;
+  var e = MI.log.length ? MI.log[MI.log.length - 1] : null;
+  if (e) { e.found = MI.current.found; e.taken = MI.current.taken; }
+  MI.save();
+  MI.draw();
+};
+// Clicked: a stronghold's name walks there with Atlas, when it's installed.
+MI.walk = function (room) {
+  if (!client.loom.registry || !client.loom.registry.atlas) { MI.say("room " + room + ": install Atlas to walk there with a click.", "orange"); return; }
+  send_command("atlas go " + room);
+};
+// The checks for building: [label, have, need, how to learn it].
+MI.checks = function () {
+  return [
+    ["Bank", MI.bank, MI.reserve.bank, "a bank visit or login"],
+    ["Gold for legions", MI.gold, 50000, "login"],
+    ["Stone in the rift", MI.rift.stone, MI.reserve.stone, "RIFT COMMODITIES"],
+    ["Iron in the rift", MI.rift.iron, MI.reserve.iron, "RIFT COMMODITIES"]
+  ];
+};
+// The header's row: Gold, Stone, Iron, Warehouse. ok is true, false, or null
+// (not known yet); tip is the hover.
+MI.reqs = function () {
+  var k = function (v) { return v !== undefined && v !== null; };
+  var gold = null, gtip = [];
+  if (k(MI.bank)) { gtip.push("bank " + MI.fmt(MI.bank) + " of " + MI.fmt(MI.reserve.bank)); gold = MI.bank >= MI.reserve.bank; }
+  if (k(MI.gold)) { gtip.push("gold on hand " + MI.fmt(MI.gold) + " of 50,000 (for legions)"); gold = (gold !== false) && MI.gold >= 50000; }
+  var one = function (label, have, need, how) {
+    return { label: label, ok: k(have) ? have >= need : null, tip: k(have) ? label + " in the rift: " + MI.fmt(have) + " of " + MI.fmt(need) + (have < need ? ", " + MI.fmt(need - have) + " short" : "") + " (550 and 230 a mine, kept twice over)" : label + ": not read yet (" + how + ")" };
+  };
+  return [
+    { label: "Gold", ok: gold, tip: gtip.length ? gtip.join(" · ") : "gold: not known yet (it comes with your login or a bank visit)" },
+    one("Stone", MI.rift.stone, MI.reserve.stone, "RIFT COMMODITIES"),
+    one("Iron", MI.rift.iron, MI.reserve.iron, "RIFT COMMODITIES"),
+    { label: "Warehouse", ok: MI.warehouse === undefined ? null : !!MI.warehouse, tip: MI.warehouse === undefined ? "warehouse: not checked yet (WAREHOUSE LIST)" : MI.warehouse ? "warehouse leased: " + MI.warehouse : "no warehouse: commodities from a collapse could end up in your inventory and decay (LEASE LIST at the Commodities shop, 6538)" }
+  ];
+};
+// The strongholds, ranked for the Where view (and the hint in Prospect).
+MI.ranked = function () {
+  var now = Date.now(), out = [];
+  MI.ownStarts();
+  for (var i = 0; i < MI.strongholds.length; i++) {
+    var s = MI.strongholds[i], e = MI.seen[s.name] || {};
+    var rep = (e.report && (!e.start || e.report.at >= e.start.at)) ? e.report : null;
+    out.push({ s: s, start: e.start || null, report: rep, age: e.start ? now - e.start.at : null });
+  }
+  out.sort(function (a, b) {
+    if (!!a.s.noGeneral != !!b.s.noGeneral) return a.s.noGeneral ? 1 : -1;
+    return (a.start ? a.start.at : 0) - (b.start ? b.start.at : 0);
+  });
+  return out;
+};
+if (!window.loomMining) window.loomMining = {};
+window.loomMining.view = function (v) { var X = client.loom && client.loom.mining; if (X) X.setView(v); };
+window.loomMining.region = function (r) { var X = client.loom && client.loom.mining; if (X) { X.region = r; X.draw(); } };
+window.loomMining.deploy = function (id) { var X = client.loom && client.loom.mining; if (X) X.deploy(id); };
+window.loomMining.claim = function (i, k) { var X = client.loom && client.loom.mining; if (X) X.setClaim(i, k); };
+window.loomMining.report = function (how) { var X = client.loom && client.loom.mining; if (X) X.sendReport(how); };
+window.loomMining.walk = function (room) { var X = client.loom && client.loom.mining; if (X) X.walk(room); };
+window.loomMining.read = function () { var X = client.loom && client.loom.mining; if (X) X.read(function () { X.draw(); }); };
+
+// WAREHOUSE LIST, read as typed. An operational one counts.
+MI.whStart = function () { MI.wlist = { rules: 0, rows: [] }; };
+MI.whRow = function (tag, org, state, months, comms) {
+  if (!MI.wlist || MI.wlist.rules != 1) return;
+  MI.wlist.rows.push({ tag: String(tag), org: String(org).trim(), state: String(state), months: parseInt(months, 10) || 0, comms: parseInt(comms, 10) || 0 });
+};
+MI.whRule = function () { if (!MI.wlist) return; MI.wlist.rules++; if (MI.wlist.rules >= 2) MI.whEnd(); };
+MI.whEnd = function () {
+  var rows = MI.wlist ? MI.wlist.rows : [];
+  MI.wlist = null;
+  var w = null;
+  for (var i = 0; i < rows.length; i++) if (/operational/i.test(rows[i].state) && (!w || rows[i].months > w.months)) w = rows[i];
+  MI.whouse = w || { none: true, at: Date.now() };
+  MI.warehouse = w ? "#" + w.tag + " (" + w.org + ", " + w.state.toLowerCase() + ", " + w.months + " months left, " + w.comms + " commodities)" : false;
+  set_variable("mining_warehouse", MI.whouse);
+  MI.draw();
 };

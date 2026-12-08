@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.5.0.*
+*This page describes mining 0.6.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -26,6 +26,19 @@ When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and roo
 
 `MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
 
+## The Mining tab
+
+Make a custom tab called **Mining**. It has four views, like Ripples, under a header that always shows when you can prospect next and what building a mine needs, in one row: **Gold**, **Stone**, **Iron** and **Warehouse**, each with ✓, ✕ or ? (not known yet: `RIFT COMMODITIES` for stone and iron, `WAREHOUSE LIST` for the warehouse); hover one for its numbers.
+
+![The Mining tab](img/mining.png)
+
+- **Prospect**: the prospect under way (report and next-prospect bars), its free lodes with their verdicts and a city / personal claim to click, and the report line as it stands, with **write to the log** and **tell the clan** buttons. With nothing under way, it names the stronghold to go to next.
+- **Where**: every stronghold as a chip, as many per row as fit, the one left alone longest first, each with a clock that fills as its lodes come back (hover for who prospected it last and the last report); all / mainland / Meropis. Click one to walk there (with Atlas); **read the log** reads the clan log again.
+- **Mines**: your mines (lode, upkeep, squads) and the last collapses.
+- **Legions**: your squads from `LEGION LIST` (and `MORE`), miners first, then soldiers grouped by type. Inside your mine, the tab says where you are, and a free squad's tile deploys it with one click (`LEGION DEPLOY SQUAD <n>`): miners at the end of the tunnel, soldiers at the entrance.
+
+The tab moves on its own only three times: to Prospect when a crew returns, to Legions when you enter your mine, and back when you leave.
+
 ## Mines
 
 `MINE LIST` and `MINE SHOW <id>` are read as you type them: `MINING MINES` then shows each mine with the lode it sits on (a large mine on a small lode is still a small lode), its upkeep (MINE SHOW's "daily" upkeep is paid every Achaean day, a real hour; the ministry refunds city mines') and its squads. `CONSTRUCT` notes a new mine on the lode in the room until `MINE LIST` gives it a number.
@@ -42,7 +55,7 @@ Clan members write the log in their own ways (`[Dakhota Hills] General prospect 
 
 Mining walks nowhere and hires nothing: you choose the stronghold, walk there (`ATLAS GO <room>`) and type `PROSPECT HIRE`.
 
-Coming next: the Mining tab, with requirement checks and deploying squads by clicking.
+
 
 ## Working with other packages
 

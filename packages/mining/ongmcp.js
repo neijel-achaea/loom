@@ -8,6 +8,7 @@ if (miM == "Room.Info" || miM == "Char.Vitals" || miM == "Char.Status" || /^Char
   else if (miM == "Char.Status") {
     // The bank, for the reserve check (Char.Status sends only what changed).
     if (miG.bank !== undefined) { var miB = parseInt(String(miG.bank).replace(/[^0-9\-]/g, ""), 10); if (!isNaN(miB)) MI.bank = miB; }
+    if (miG.gold !== undefined) { var miGo = parseInt(String(miG.gold).replace(/[^0-9\-]/g, ""), 10); if (!isNaN(miGo)) MI.gold = miGo; }
   }
   else if (miM == "Char.Vitals") {
     // The prompt's health and mana, to know the prompt line that ends a READLOG answer.
