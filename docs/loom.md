@@ -3,7 +3,7 @@
 *The suite package: lists what's installed, checks for updates, holds every integration between packages, and a few shared helpers.*
 
 <!-- loom:version loom -->
-*This page describes loom 1.1.12.*
+*This page describes loom 1.1.13.*
 <!-- /loom:version -->
 
 ## What it is
@@ -106,6 +106,7 @@ Every link:
 | `ledger-chronicle` | [ledger](ledger.md) | [chronicle](chronicle.md) | Your goals, and ledger items naming the day's people, for the Chronicle's summaries |
 | `huntstats-ripples` | [huntstats](huntstats.md) | [ripples](ripples.md) | Damage taken in the Ripples tab, coloured against HUNTSTATS TANK |
 | `basher-ripples` | [basher](basher.md) | [ripples](ripples.md) | The basher's flees, counted per ripple in the Ripples tab |
+| `archive-mining` | [archive](archive.md) | [mining](mining.md) | The clan log kept by Archive dates Mining's strongholds beyond two days |
 <!-- /loom:links -->
 
 Each package's page explains its links in more detail.

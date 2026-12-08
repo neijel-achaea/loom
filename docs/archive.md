@@ -3,7 +3,7 @@
 *Your organisations' logs (READLOG), read when you log in and kept for good.*
 
 <!-- loom:version archive -->
-*This page describes archive 0.3.1.*
+*This page describes archive 0.4.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -96,9 +96,10 @@ Archive works on its own. Loom's integrations add to it; each is a link, on as s
 
 | Link | With | What it does |
 | --- | --- | --- |
+| `archive-mining` | mining | The clan log kept here dates Mining's strongholds beyond the two days its own `MINING WHERE` reads (only the clan Mining reads, and only entries newer than the last feed). |
 | `social-archive` | social | Names in the Archive tab's entries in their social group's colour (or their standing's colour, with `SOCIAL COLOURS STANDINGS`). |
 
-Links to chronicle, standings, ledger and achievements are planned (#559).
+Links to chronicle, standings, ledger and achievements are planned (#559). Archive offers other packages a read of its entries (`look.entries({ org, since, until, kind, limit })`, oldest first, a promise), which those links will use too.
 
 ## Troubleshooting
 

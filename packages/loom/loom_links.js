@@ -1250,3 +1250,21 @@ L.addLink({
     "basher.flees": function () { var b = client.loom.basher; return (b && b.look && b.look.flees) ? b.look.flees() : undefined; }
   }
 });
+
+// #573 archive -> mining (Ricardo): the clan's log as Archive keeps it,
+// for Mining's stronghold dates beyond the two days its own read covers.
+// Only what's newer than the last feed is asked for; Mining keeps the rest.
+L.addLink({
+  id: "archive-mining", src: "archive", dst: "mining", issue: 573,
+  desc: "The clan log kept by Archive dates Mining's strongholds beyond two days",
+  update: function () {
+    var a = client.loom.archive, m = client.loom.mining;
+    if (!a || !a.look || !a.look.entries || !m || !m.entry || !m.entry.history) return;
+    var org = m.entry.clan();
+    if (a.look.orgs().indexOf(org) < 0) return;
+    a.look.entries({ org: org, since: m.entry.since("archive") }).then(function (ents) {
+      var mm = client.loom.mining;
+      if (ents.length && mm && mm.entry && L.linkOn("archive-mining")) mm.entry.history("archive", org, ents);
+    });
+  }
+});
