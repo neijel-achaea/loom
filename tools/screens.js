@@ -244,6 +244,29 @@ function archive() {
   A.reload = () => {};
 }
 
+
+// The Mining tab: a prospect whose crew is back with two free lodes, one
+// checked, read from the same lines the game prints. Invented places' lodes.
+function mining() {
+  const MI = client.loom && client.loom.mining;
+  if (!MI) return;
+  g("Char.Status", { bank: "180,000", gold: "64,000" });
+  const R = "------------------------------------------------------------------------------";
+  for (const l of ["Glancing into your rift, you see:", R, "Commodities", "[ 1250] stone [ 2400] wood", "[ 310] iron", R]) line(l);
+  g("Room.Info", { num: 9097, name: "Pathway between steep hills.", area: "the Granite Hills", environment: "Hills" });
+  line("You pay the 5000 gold sovereigns in order to hire a general purpose prospecting crew. They swiftly set off to search for untapped riches.");
+  sim.advance(15 * 60000);
+  line("Your prospecting crew returns to the mining camp located at Pathway between steep hills, having discovered 6 lodes, with 4 having had mines already built on them.");
+  const D = "-------------------------------------------------------------------------------";
+  for (const l of ["ID    Comm         Room                                     Area", D,
+    "1     ironore      (9112) A rocky defile                       the Granite Hil",
+    "2     rawstone     (9130) Beneath an overhang                  the Granite Hil", D]) line(l);
+  g("Room.Info", { num: 9112, name: "A rocky defile.", area: "the Granite Hills", environment: "Hills" });
+  line("You determine that there is a large lode of ironore here.");
+  MI.setClaim(0, "city");
+  MI.view = "prospect";
+}
+
 // ---- Rendering --------------------------------------------------------
 function tabsNow(styles) {
   const css = Object.values(styles).map(s => s.textContent || "").join("\n");
@@ -300,6 +323,7 @@ async function main() {
   const B = client.loom.basher;
   if (B && B.prio) { B.prio("toggle", 0); B.prio("toggle", 1); sim.flush(); }
   archive();
+  mining();
   sim.renders();
   const shots = tabsNow(styles);
   realTime();

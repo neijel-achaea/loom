@@ -53,6 +53,12 @@
     },
     {
       "type": "function",
+      "name": "mining_render",
+      "enabled": true,
+      "code": "@file:mining_render.js"
+    },
+    {
+      "type": "function",
       "name": "mining_help",
       "enabled": true,
       "code": "@file:mining_help.js"
@@ -398,6 +404,102 @@
         }
       ],
       "text": "Your (\\w+) ([a-z ]+?) mine at (.+?) collapsed, ([^.]+)\\. (.+)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Mine entered",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_mine_enter.js"
+        }
+      ],
+      "text": "^You step into the darkened entrance of your [a-z ]+ mine\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Mine left",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_mine_leave.js"
+        }
+      ],
+      "text": "^You leave your mine\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Legion list header",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_legion_head.js"
+        }
+      ],
+      "text": "^ID\\s+Type\\s+Name\\s+Level\\s+Strength\\s+Status\\s+Specialisation\\s*$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Legion list row",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_legion_row.js"
+        }
+      ],
+      "text": "^\\s*(\\d+)\\s+([a-z]+)\\s+(.+?)\\s+(\\d+)\\s+(\\d+)\\s+([a-z]+)\\s+(.+?)\\s*$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Squad deployed",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_deployed.js"
+        }
+      ],
+      "text": "^You deploy the (?:group of miners|squad) ",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Mine full",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_mine_full.js"
+        }
+      ],
+      "text": "^This mine can only have up to (\\d+) troops deployed within it at once\\.$",
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true

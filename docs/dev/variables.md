@@ -417,6 +417,7 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `mining_prospect` | data | 1.2 | the prospect under way: when, crew type, place, room |  |
 | `mining_next` | data | 1.2 | when the next prospect can be hired (ms) |  |
 | `mining_mines` | data | 1.2 | your mines, by MINE LIST id: room, size, commodity, lode size, upkeep, squads |  |
+| `mining_squads` | data | 1.2 | your squads as LEGION LIST last showed them: type, name, level, strength, status |  |
 | `mining_rift` | data | 1.2 | the rift's commodities as last read (RIFT COMMODITIES, store/remove lines) |  |
 | `mining_collapses` | data | 1.2 | the last 50 collapse messages read: what came out and where it went |  |
 | `mining_log` | data | 1.2 | your own prospects, the last 200: when, type, place, found, taken |  |
