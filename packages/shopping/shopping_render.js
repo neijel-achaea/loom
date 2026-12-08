@@ -224,7 +224,15 @@ if (mNames.length || wShops.length || SH.scan) {
   // The last scan's report in brief (SH.lastReport, this session).
   var LR = SH.lastReport;
   if (LR && !SH.scan && (LR.up || LR.down)) html += '<span title="the last SCAN (' + SH.agoText(LR.at) + ' ago): ' + LR.up + ' dearer, ' + LR.down + ' cheaper than before it; the report is in the main window" style="font-family:' + MONO + ';font-size:10px;margin-left:auto;margin-right:6px;white-space:nowrap;"><span style="color:' + ORG + ';">&#9650;' + LR.up + '</span> <span style="color:' + GRN + ';">&#9660;' + LR.down + '</span></span>';
+  // Whose shop the shop BUY/SELL columns show: a chip opening a row of cities
+  // (no form fields in tabs: Nexus redraws them).
+  var mCity = SH.mktCityOf(), mCityName = mCity ? (SH.wares[mCity].area || mCity) : '';
+  if (wShops.length && !SH.marketFolded) html += '<span onclick="window.loomShopping&&window.loomShopping.mktCityMenu()" title="whose commodity shop the shop BUY and shop SELL columns show" style="cursor:pointer;padding:0 5px;border:1px solid ' + (mCity ? AMBER : DEEP) + ';color:' + (mCity ? AMBER : DIM) + ';letter-spacing:0.08em;font-size:9px;white-space:nowrap;' + (LR && !SH.scan && (LR.up || LR.down) ? '' : 'margin-left:auto;') + 'margin-right:6px;">SHOPS: ' + esc(mCity ? mCityName.toUpperCase() : 'ALL') + ' ' + (SH.mktCityMenu ? '&#9652;' : '&#9662;') + '</span>';
   html += '<span onclick="window.loomShopping&&window.loomShopping.scan()" title="' + (SH.scan ? 'stop the scan' : 'CM LIST every commodity known, hidden, one at a time (works anywhere)') + '" style="cursor:pointer;padding:0 5px;border:1px solid ' + AMBER + ';color:' + AMBER + ';letter-spacing:0.08em;font-size:9px;">' + (SH.scan ? 'STOP' : 'SCAN') + '</span></div>';
+  if (!SH.marketFolded && SH.mktCityMenu && wShops.length) {
+    var cityChip = function (i, label, on) { return '<span onclick="window.loomShopping&&window.loomShopping.mktCity(' + i + ')" style="cursor:pointer;padding:0 6px;margin:2px 4px 0 0;display:inline-block;border:1px solid ' + (on ? AMBER : DEEP) + ';color:' + (on ? AMBER : TXT) + ';font-family:' + SERIF + ';font-size:11px;">' + esc(label) + '</span>'; };
+    html += '<div style="margin-top:4px;text-align:right;">' + cityChip(-1, 'All shops (best)', !mCity) + wShops.map(function (w, i) { return cityChip(i, (SH.wares[w].area || w) + (SH.wares[w].imported ? ' \u21e3' : ''), w === mCity); }).join('') + '</div>';
+  }
   if (!SH.marketFolded) {
     if (!mNames.length) html += '<div style="margin-top:4px;font-family:' + SERIF + ';font-style:italic;font-size:12px;color:' + MUTED + ';">No offers read yet: SCAN, or CM LIST a commodity.</div>';
     else {
@@ -233,14 +241,18 @@ if (mNames.length || wShops.length || SH.scan) {
       // Your own stock: the rift's Commodities, by the commodity each one is.
       for (var ri in SH.rift) if (SH.rift.hasOwnProperty(ri) && SH.isCommodity(ri)) inRift[SH.commodityOf(ri)] = ri;
       html += '<table style="border-collapse:collapse;width:100%;margin-top:4px;font-family:' + MONO + ';font-size:10px;">';
-      html += '<tr>' + ['commodity', 'best offer', 'stock', 'rift', 'shop BUY', 'shop SELL'].map(function (h, i) { return '<th style="text-align:' + (i ? 'right' : 'left') + ';font-weight:normal;color:' + MUTED + ';padding:2px 4px;border-bottom:1px solid ' + RULE + ';">' + h + '</th>'; }).join('') + '</tr>';
+      html += '<tr>' + ['commodity', 'best offer', 'stock', 'rift', mCity ? esc(mCityName) + ' BUY' : 'shop BUY', mCity ? esc(mCityName) + ' SELL' : 'shop SELL'].map(function (h, i) { return '<th style="text-align:' + (i ? 'right' : 'left') + ';font-weight:normal;color:' + MUTED + ';padding:2px 4px;border-bottom:1px solid ' + RULE + ';">' + h + '</th>'; }).join('') + '</tr>';
       for (var mr = 0; mr < mNames.length; mr++) {
         // shopBest: the cheapest shop to buy from (in stock); shopPays: the
         // shop paying the most for it (We Buy At), green when that beats the
         // market's best offer (buy here, sell there).
-        var key = mNames[mr], MK = SH.market[key], best = MK.asks[0], shopBest = null, shopPays = null;
+        // With a city chosen, only its shop counts; its price shows even
+        // with none in stock (struck out, as in the price table).
+        var key = mNames[mr], MK = SH.market[key], best = MK.asks[0], shopBest = null, shopPays = null, shopOut = null;
         for (var ws2 in SH.wares) if (SH.wares.hasOwnProperty(ws2)) {
+          if (mCity && ws2 !== mCity) continue;
           var e2 = SH.wares[ws2].items[key];
+          if (mCity && e2 && e2[0] > 0 && e2[1] === 0) shopOut = { p: e2[0], c: SH.wares[ws2].area || ws2 };
           if (e2 && e2[0] > 0 && e2[1] !== 0 && (!shopBest || e2[0] < shopBest.p)) shopBest = { p: e2[0], c: SH.wares[ws2].area || ws2 };
           if (e2 && e2[3] > 0 && (!shopPays || e2[3] > shopPays.p)) shopPays = { p: e2[3], c: SH.wares[ws2].area || ws2 };
         }
@@ -253,13 +265,16 @@ if (mNames.length || wShops.length || SH.scan) {
           '<td style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + MUTED + ';">' + SH.n(best[1]) + '</td>' ;
         var rk = inRift[key], rn = rk ? SH.rift[rk][0] : null, rmin = rk && SH.mins[rk] !== undefined ? SH.mins[rk] : null, rlow = rmin !== null && rn < rmin;
         html += '<td title="' + esc(rk ? rk + ' in your rift' + (rmin !== null ? ', minimum ' + SH.n(rmin) : '') : 'none in your rift (when it was last read)') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (rn === null ? DIM : (rlow ? ORG : TXT)) + ';">' + (rn === null ? '&mdash;' : SH.n(rn)) + '</td>';
-        html += '<td title="' + esc(shopBest ? 'cheapest city shop to buy from: ' + shopBest.c + ' sells at ' + SH.money(shopBest.p) : 'no shop read sells it (in stock)') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (shopBest ? TXT : DIM) + ';white-space:nowrap;">' + (shopBest ? SH.n(shopBest.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopBest.c) + '</span>' : '&mdash;') + '</td>';
+        var bTip = shopBest ? (mCity ? shopBest.c + ' sells at ' : 'cheapest city shop to buy from: ' + shopBest.c + ' sells at ') + SH.money(shopBest.p) : (shopOut ? shopOut.c + ' sells at ' + SH.money(shopOut.p) + ' but has none in stock' : (mCity ? mCityName + ' doesn\'t sell it' : 'no shop read sells it (in stock)'));
+        var bShow = shopBest || shopOut;
+        // The city's name is the column's header when one is chosen.
+        html += '<td title="' + esc(bTip) + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (shopBest ? TXT : DIM) + ';white-space:nowrap;' + (!shopBest && shopOut ? 'text-decoration:line-through;' : '') + '">' + (bShow ? SH.n(bShow.p) + (mCity ? '' : ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(bShow.c) + '</span>') : '&mdash;') + '</td>';
         var pcol = !shopPays ? DIM : (shopPays.p > best[0] ? GRN : TXT);
-        html += '<td title="' + esc(shopPays ? 'city shop paying the most: ' + shopPays.c + ' pays ' + SH.money(shopPays.p) + (shopPays.p > best[0] ? ', more than the market\'s best offer' : '') : 'no shop read buys it') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + pcol + ';white-space:nowrap;">' + (shopPays ? SH.n(shopPays.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopPays.c) + '</span>' : '&mdash;') + '</td></tr>';
+        html += '<td title="' + esc(shopPays ? (mCity ? '' : 'city shop paying the most: ') + shopPays.c + ' pays ' + SH.money(shopPays.p) + (shopPays.p > best[0] ? ', more than the market\'s best offer' : '') : (mCity ? mCityName + ' doesn\'t buy it' : 'no shop read buys it')) + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + pcol + ';white-space:nowrap;">' + (shopPays ? SH.n(shopPays.p) + (mCity ? '' : ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopPays.c) + '</span>') : '&mdash;') + '</td></tr>';
         if (mOpen) html += '<tr><td colspan="6" style="padding:0;border-bottom:1px dotted ' + RULE + ';">' + mktChart(key, shopBest, shopPays) + '</td></tr>';
       }
       html += '</table>';
-      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats every shop, orange when a shop is cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. <i>Shop BUY</i>: the cheapest city shop to buy from; <i>shop SELL</i>: the one paying the most, green when it pays more than the market\'s best offer. Click a commodity for its best offer over the last ' + SH.histDays + ' days. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
+      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats ' + (mCity ? esc(mCityName) + '\'s shop' : 'every shop') + ', orange when ' + (mCity ? 'it\'s' : 'a shop is') + ' cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. ' + (mCity ? '<i>' + esc(mCityName) + ' BUY</i>: its shop\'s price to you (struck out: none in stock); <i>SELL</i>: what it pays you, green when more than the market\'s best offer. SHOPS chooses another city, or all.' : '<i>Shop BUY</i>: the cheapest city shop to buy from; <i>shop SELL</i>: the one paying the most, green when it pays more than the market\'s best offer. SHOPS narrows both to one city.') + ' Click a commodity for its best offer over the last ' + SH.histDays + ' days. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
     }
   }
 }
