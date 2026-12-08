@@ -104,6 +104,15 @@ if (shCmd === "" || shCmd === "list") {
     SH.say((shWs.length ? "your words: " + shWs.join(", ") + "." : "no words of your own.") + " Inks are looked up as one word (red ink = redink). SHOPPING WORD <item> = <word> for another.");
   } else if (!shWq) { var shWi = SH.riftItemOf(shRest); SH.say(shWi + " is looked up as " + SH.wordOf(shWi) + ". SHOPPING WORD " + shWi + " = <word> to change it."); }
   else SH.setWord(shWq[1], shWq[2].trim());
+} else if (shCmd === "import") {
+  // IMPORT [city]: a paste box for a WARES table copied from elsewhere.
+  SH.importOpen(shRest);
+} else if (shCmd === "forget") {
+  // FORGET <city|column>: drop a commodity shop's WARES from the price table.
+  var shFs = shRest ? SH.waresShopOf(shRest) : "";
+  if (!shRest) SH.say(SH.waresShops().length ? "SHOPPING FORGET <city|column>: " + SH.waresShops().map(function (s, i) { return (i + 1) + ". " + (SH.wares[s].area || s); }).join(", ") + "." : "no commodity shop read yet: type WARES in one.", "orange");
+  else if (!shFs) SH.say("no commodity shop read in '" + shRest + "'.", "orange");
+  else SH.forgetWares(shFs);
 } else if (shCmd === "scan") {
   if (/^stop$/i.test(shRest)) SH.scanStop(); else SH.scanStart();
 } else if (shCmd === "restock") {

@@ -116,7 +116,7 @@ if (wShops.length) {
   html += '<span onclick="window.loomShopping&&window.loomShopping.pricesFold()" title="' + (SH.pricesFolded ? 'show' : 'fold') + ' the commodity prices" style="cursor:pointer;font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.1em;font-size:13px;color:' + AMBER + ';">' + (SH.pricesFolded ? '&#9656;' : '&#9662;') + ' Commodity prices <span style="font-family:' + MONO + ';font-size:10px;color:' + MUTED + ';font-variant:normal;letter-spacing:0;">' + wShops.length + (wShops.length === 1 ? ' shop' : ' shops') + '</span></span>';
   if (!SH.pricesFolded) {
     var modeChip = function (on, label, tip) { return '<span onclick="' + (on ? '' : 'window.loomShopping&&window.loomShopping.pricesMode()') + '" title="' + tip + '" style="cursor:' + (on ? 'default' : 'pointer') + ';padding:0 5px;border:1px solid ' + (on ? AMBER : DEEP) + ';color:' + (on ? AMBER : DIM) + ';letter-spacing:0.08em;font-size:9px;">' + label + '</span>'; };
-    html += '<span style="white-space:nowrap;">' + modeChip(!SH.pricesSell, 'BUY', 'their prices to you (We Sell At)') + ' ' + modeChip(SH.pricesSell, 'SELL', 'what they pay you (We Buy At)') + '</span>';
+    html += '<span style="white-space:nowrap;"><span onclick="window.loomShopping&&window.loomShopping.importOpen()" title="paste a WARES table copied from elsewhere (a city you can\'t enter)" style="cursor:pointer;padding:0 5px;border:1px solid ' + DEEP + ';color:' + DIM + ';letter-spacing:0.08em;font-size:9px;margin-right:6px;">IMPORT</span>' + modeChip(!SH.pricesSell, 'BUY', 'their prices to you (We Sell At)') + ' ' + modeChip(SH.pricesSell, 'SELL', 'what they pay you (We Buy At)') + '</span>';
   }
   html += '</div>';
   if (!SH.pricesFolded) {
@@ -131,7 +131,8 @@ if (wShops.length) {
       var WS = SH.wares[wShops[hs]], here = SH.here && WS.room && SH.here.id === WS.room;
       // The city is the button (Ricardo: the table gets tight): click to walk
       // there and read WARES; how old the reading is, on hover.
-      html += '<th style="text-align:right;font-weight:normal;padding:2px 4px;border-bottom:1px solid ' + RULE + ';white-space:nowrap;"><span class="loom-sh-city" onclick="window.loomShopping&&window.loomShopping.refresh(' + hs + ')" title="' + esc(wShops[hs]) + ': read ' + esc(ago(WS.at)) + ' ago. Click to ' + (here ? 'read its WARES again' : 'walk there and read its WARES on arrival') + '." style="cursor:pointer;font-family:' + SERIF + ';font-size:12px;color:' + (here ? AMBER : TXT) + ';border-bottom:1px dotted ' + DEEP + ';">' + esc(WS.area || wShops[hs]) + '</span></th>';
+      // × on the header's hover forgets that shop's WARES (Ricardo, 2026-12-08).
+      html += '<th class="loom-sh-col" style="text-align:right;font-weight:normal;padding:2px 4px;border-bottom:1px solid ' + RULE + ';white-space:nowrap;"><span class="loom-sh-fx" onclick="window.loomShopping&&window.loomShopping.forget(' + hs + ')" title="forget ' + esc(wShops[hs]) + '\'s WARES: out of the table until you read WARES there again" style="cursor:pointer;margin-right:3px;color:#ff9a4c;">&times;</span><span class="loom-sh-city" onclick="window.loomShopping&&window.loomShopping.refresh(' + hs + ')" title="' + esc(wShops[hs]) + ': ' + (WS.imported ? 'imported from text ' + esc(ago(WS.at)) + ' ago (not used by RESTOCK).' + (WS.room ? ' Click to walk there and read its WARES.' : '') : 'read ' + esc(ago(WS.at)) + ' ago. Click to ' + (here ? 'read its WARES again' : 'walk there and read its WARES on arrival') + '.') + '" style="cursor:pointer;font-family:' + SERIF + ';font-size:12px;color:' + (here ? AMBER : TXT) + ';border-bottom:1px dotted ' + DEEP + ';' + (WS.imported ? 'font-style:italic;' : '') + '">' + esc(WS.area || wShops[hs]) + (WS.imported ? '<span style="font-family:' + SYM + ';color:' + MUTED + ';font-style:normal;margin-left:2px;">&#8675;</span>' : '') + '</span></th>';
     }
     html += '</tr>';
     for (var oi = 0; oi < order.length; oi++) {
@@ -157,7 +158,7 @@ if (wShops.length) {
       html += '</tr>';
     }
     html += '</table></div>';
-    html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">Prices in gold, from each shop\'s last WARES. ' + (SH.pricesSell ? 'Green: pays the most; orange: the least.' : 'Green: cheapest; orange: dearest; &#9888; far dearer than elsewhere; struck out: none in stock.') + ' Commodities no shop ' + (SH.pricesSell ? 'buys' : 'sells') + ' aren\'t listed.' + ' &bull; a commodity you keep a minimum of. Click a city to walk to its shop and read WARES again (hover it for the reading\'s age).</div>';
+    html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">Prices in gold, from each shop\'s last WARES. ' + (SH.pricesSell ? 'Green: pays the most; orange: the least.' : 'Green: cheapest; orange: dearest; &#9888; far dearer than elsewhere; struck out: none in stock.') + ' Commodities no shop ' + (SH.pricesSell ? 'buys' : 'sells') + ' aren\'t listed.' + ' &bull; a commodity you keep a minimum of. Click a city to walk to its shop and read WARES again (hover it for the reading\'s age); its &times; forgets that shop. &#8675; prices imported from text (IMPORT): compared here, never used by RESTOCK.</div>';
   }
 }
 
@@ -185,10 +186,17 @@ if (mNames.length || wShops.length || SH.scan) {
       // Your own stock: the rift's Commodities, by the commodity each one is.
       for (var ri in SH.rift) if (SH.rift.hasOwnProperty(ri) && SH.isCommodity(ri)) inRift[SH.commodityOf(ri)] = ri;
       html += '<table style="border-collapse:collapse;width:100%;margin-top:4px;font-family:' + MONO + ';font-size:10px;">';
-      html += '<tr>' + ['commodity', 'best offer', 'stock', 'rift', 'cheapest shop'].map(function (h, i) { return '<th style="text-align:' + (i ? 'right' : 'left') + ';font-weight:normal;color:' + MUTED + ';padding:2px 4px;border-bottom:1px solid ' + RULE + ';">' + h + '</th>'; }).join('') + '</tr>';
+      html += '<tr>' + ['commodity', 'best offer', 'stock', 'rift', 'shop BUY', 'shop SELL'].map(function (h, i) { return '<th style="text-align:' + (i ? 'right' : 'left') + ';font-weight:normal;color:' + MUTED + ';padding:2px 4px;border-bottom:1px solid ' + RULE + ';">' + h + '</th>'; }).join('') + '</tr>';
       for (var mr = 0; mr < mNames.length; mr++) {
-        var key = mNames[mr], MK = SH.market[key], best = MK.asks[0], shopBest = null;
-        for (var ws2 in SH.wares) if (SH.wares.hasOwnProperty(ws2)) { var e2 = SH.wares[ws2].items[key]; if (e2 && e2[0] > 0 && e2[1] !== 0 && (!shopBest || e2[0] < shopBest.p)) shopBest = { p: e2[0], c: SH.wares[ws2].area || ws2 }; }
+        // shopBest: the cheapest shop to buy from (in stock); shopPays: the
+        // shop paying the most for it (We Buy At), green when that beats the
+        // market's best offer (buy here, sell there).
+        var key = mNames[mr], MK = SH.market[key], best = MK.asks[0], shopBest = null, shopPays = null;
+        for (var ws2 in SH.wares) if (SH.wares.hasOwnProperty(ws2)) {
+          var e2 = SH.wares[ws2].items[key];
+          if (e2 && e2[0] > 0 && e2[1] !== 0 && (!shopBest || e2[0] < shopBest.p)) shopBest = { p: e2[0], c: SH.wares[ws2].area || ws2 };
+          if (e2 && e2[3] > 0 && (!shopPays || e2[3] > shopPays.p)) shopPays = { p: e2[3], c: SH.wares[ws2].area || ws2 };
+        }
         var mcol = !shopBest ? TXT : (best[0] < shopBest.p ? GRN : (best[0] > shopBest.p ? ORG : TXT));
         var depth = MK.asks.slice(0, 6).map(function (a) { return SH.n(a[1]) + ' at ' + SH.money(a[0]); }).join('\n');
         var mine2 = wl[key];
@@ -197,10 +205,12 @@ if (mNames.length || wShops.length || SH.scan) {
           '<td style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + MUTED + ';">' + SH.n(best[1]) + '</td>' ;
         var rk = inRift[key], rn = rk ? SH.rift[rk][0] : null, rmin = rk && SH.mins[rk] !== undefined ? SH.mins[rk] : null, rlow = rmin !== null && rn < rmin;
         html += '<td title="' + esc(rk ? rk + ' in your rift' + (rmin !== null ? ', minimum ' + SH.n(rmin) : '') : 'none in your rift (when it was last read)') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (rn === null ? DIM : (rlow ? ORG : TXT)) + ';">' + (rn === null ? '&mdash;' : SH.n(rn)) + '</td>';
-        html += '<td style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (shopBest ? TXT : DIM) + ';white-space:nowrap;">' + (shopBest ? SH.n(shopBest.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopBest.c) + '</span>' : '&mdash;') + '</td></tr>';
+        html += '<td title="' + esc(shopBest ? 'cheapest city shop to buy from: ' + shopBest.c + ' sells at ' + SH.money(shopBest.p) : 'no shop read sells it (in stock)') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (shopBest ? TXT : DIM) + ';white-space:nowrap;">' + (shopBest ? SH.n(shopBest.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopBest.c) + '</span>' : '&mdash;') + '</td>';
+        var pcol = !shopPays ? DIM : (shopPays.p > best[0] ? GRN : TXT);
+        html += '<td title="' + esc(shopPays ? 'city shop paying the most: ' + shopPays.c + ' pays ' + SH.money(shopPays.p) + (shopPays.p > best[0] ? ', more than the market\'s best offer' : '') : 'no shop read buys it') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + pcol + ';white-space:nowrap;">' + (shopPays ? SH.n(shopPays.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopPays.c) + '</span>' : '&mdash;') + '</td></tr>';
       }
       html += '</table>';
-      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats every shop, orange when a shop is cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
+      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats every shop, orange when a shop is cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. <i>Shop BUY</i>: the cheapest city shop to buy from; <i>shop SELL</i>: the one paying the most, green when it pays more than the market\'s best offer. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
     }
   }
 }
@@ -219,7 +229,7 @@ try {
   var shSt = document.getElementById("loom-shopping-style");
   if (!shSt) { shSt = document.createElement("style"); shSt.id = "loom-shopping-style"; document.head.appendChild(shSt); }
   var shCss = '.flexlayout__tab:has(#loom-shopping) { background: ' + BG + ' !important; } .flexlayout__tab:has(#loom-shopping) > * { min-height: 100%; } ' +
-    '#loom-shopping .loom-sh-x { visibility: hidden; } #loom-shopping .loom-sh-row:hover .loom-sh-x { visibility: visible; } #loom-shopping .loom-sh-row:hover, #loom-shopping .loom-sh-pick:hover { background: rgba(224,180,108,0.06); } #loom-shopping .loom-sh-city:hover { color: #e0b46c !important; }';
+    '#loom-shopping .loom-sh-x, #loom-shopping .loom-sh-fx { visibility: hidden; } #loom-shopping .loom-sh-row:hover .loom-sh-x, #loom-shopping .loom-sh-col:hover .loom-sh-fx { visibility: visible; } #loom-shopping .loom-sh-row:hover, #loom-shopping .loom-sh-pick:hover { background: rgba(224,180,108,0.06); } #loom-shopping .loom-sh-city:hover { color: #e0b46c !important; }';
   if (shSt.textContent !== shCss) shSt.textContent = shCss;
 } catch (e) {}
 try { set_custom_tab_html("Shopping", html); } catch (e) {}
