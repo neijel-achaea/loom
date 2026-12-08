@@ -58,7 +58,7 @@ var size = T ? (T.bytes > 1048576 ? (T.bytes / 1048576).toFixed(1) + " MB" : Mat
 html += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid ' + EDGE + ';padding-bottom:3px;">' +
   caps("Archive", ACC, "font-size:15px;") +
   '<span style="color:' + MUTED + ';font-size:11px;">' + A.plural(A.orgs.length, "org") + (T ? ' &middot; ' + A.plural(T.total, "entry", "entries") + ' &middot; ' + size : '') + '</span></div>';
-var lastRead = A.lastRun ? "last read " + new Date(A.lastRun.at).toTimeString().slice(0, 5) : (A.run ? "reading now…" : "not read this session");
+var lastRead = A.lastRun ? (A.lastRun.why === "login" ? "read at login " : "last read ") + new Date(A.lastRun.at).toTimeString().slice(0, 5) : (A.run ? "reading now…" : "not read this session");
 var newN = 0;
 if (A.lastRun && A.lastRun.got) { for (var g in A.lastRun.got) if (A.lastRun.got.hasOwnProperty(g)) newN += A.lastRun.got[g]; }
 html += '<div style="display:flex;justify-content:space-between;color:' + MUTED + ';font-size:11px;margin-top:1px;"><span>' + lastRead +
@@ -76,7 +76,7 @@ if (!A.orgs.length && (!T || !T.total)) {
   var strip = '';
   for (var oi = 0; oi < orgs.length; oi++) {
     var o = orgs[oi];
-    strip += '<div style="display:flex;align-items:center;gap:2px;height:15px;"><span style="width:84px;flex:none;font-size:11px;color:' + MUTED + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(A.orgName(o)) + '</span>';
+    strip += '<div class="ar-srow"><span style="font-size:11px;color:' + MUTED + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(A.orgName(o)) + '</span>';
     for (var cj = 0; cj < cols.length; cj++) {
       var dt = cols[cj], key = o + "|" + dt, n = T.cells[key] || 0, rec = T.days[key], cls, tip;
       if (dt === T.today) { cls = "ar-ct"; tip = "today so far: " + A.plural(n, "entry", "entries"); }
@@ -88,7 +88,12 @@ if (!A.orgs.length && (!T || !T.total)) {
     }
     strip += '</div>';
   }
-  strip += '<div style="display:flex;padding-left:86px;font:9px ' + MONO + ';color:' + DIM + ';margin-top:1px;"><span style="flex:1;">' + A.short(cols[0]) + '</span><span style="flex:1;text-align:center;">' + A.short(cols[7]) + '</span><span style="flex:1;text-align:right;padding-right:2px;">today</span></div>';
+  // Date labels under the first column, the eighth and today's, on the
+  // same grid as the rows (Ricardo: they sat apart from their cells).
+  strip += '<div class="ar-srow" style="height:auto;font:9px ' + MONO + ';color:' + DIM + ';margin-top:1px;">' +
+    '<span style="grid-column:2;white-space:nowrap;">' + A.short(cols[0]) + '</span>' +
+    '<span style="grid-column:9;justify-self:center;white-space:nowrap;">' + A.short(cols[7]) + '</span>' +
+    '<span style="grid-column:15;justify-self:end;white-space:nowrap;">today</span></div>';
   strip += '<div style="display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px;font-size:10px;color:' + MUTED + ';">' +
     '<span><span class="ar-cell ar-c2 ar-key"></span> entries</span><span><span class="ar-cell ar-c0 ar-key"></span> quiet day</span>' +
     '<span><span class="ar-cell ar-cm ar-key"></span> missed (the game forgot)</span><span><span class="ar-cell ar-ct ar-key"></span> today, so far</span></div>';
@@ -192,6 +197,11 @@ try {
     ' body.loom-ar-fold #loom-archive .ar-strip { display: none; } #loom-archive .ar-gap { display: none; } body.loom-ar-fold #loom-archive .ar-gap { display: inline; }' +
     ' #loom-archive .ar-arrow::before { content: "\\25BE  "; } body.loom-ar-fold #loom-archive .ar-arrow::before { content: "\\25B8  "; }' +
     ' #loom-archive .ar-cell { display: inline-block; width: 17px; height: 12px; border-radius: 2px; box-sizing: border-box; flex: none; }' +
+    // The strip: names, then 14 columns sharing the tab's width (a cell
+    // at most 32 px wide, so a wide tab doesn't stretch it into bars).
+    ' #loom-archive .ar-strip { max-width: 560px; }' +
+    ' #loom-archive .ar-srow { display: grid; grid-template-columns: minmax(70px, 110px) repeat(14, minmax(0, 32px)); gap: 2px; align-items: center; height: 15px; }' +
+    ' #loom-archive .ar-srow .ar-cell { width: 100%; }' +
     ' #loom-archive .ar-key { width: 10px; height: 9px; vertical-align: -1px; }' +
     ' #loom-archive .ar-c0 { border: 1px solid ' + EDGE + '; } #loom-archive .ar-cn { background: transparent; }' +
     ' #loom-archive .ar-c1 { background: ' + DEEP + '; opacity: 0.55; } #loom-archive .ar-c2 { background: ' + DEEP + '; } #loom-archive .ar-c3 { background: ' + ACC + '; }' +

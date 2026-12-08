@@ -2,7 +2,8 @@
 // (client.loom.hooks.archive.gmcp): onGMCP runs on every message, so the
 // script itself stays short (#136). Run from onLoad and onInstall.
 //   Char.Name    you've logged in: the logs are read a little later (AUTO),
-//                at every login, not only the page's first
+//                at every login, not only the page's first; on a fresh page
+//                (packages load after login) the first Char.Vitals instead
 //   Char.Name, Char.Status  your name (yellow in the tab)
 //   Char.Vitals  once per packet: health and mana (to know the prompt line),
 //                ends an answer when prompts aren't recognised, and lets a
@@ -31,7 +32,11 @@ client.loom.hooks.archive.gmcp = function (args) {
   // (Ricardo: a second login in the same page read nothing while this was
   // once per page). A Char.Name within 10 minutes of the last login read
   // (the game sending it twice) doesn't read again.
-  if (m === "Char.Name" && g.name && A.auto && A.orgs.length && !A.loginT && !A.run &&
+  // On a fresh page the packages load after login (Char.Name already gone,
+  // Ricardo 12-07: no read at login): the first prompt stands in for it.
+  var login = (m === "Char.Name" && g.name) || (m === "Char.Vitals" && A.pendingLogin);
+  if (m === "Char.Vitals") A.pendingLogin = false;
+  if (login && A.auto && A.orgs.length && !A.loginT && !A.run &&
       !(A.loginAt && Date.now() - A.loginAt < 600000)) {
     A.loginAt = Date.now();
     A.loginT = setTimeout(function () { var a = client.loom.archive; if (!a) return; a.loginT = null; a.start("login"); }, A.loginMs);

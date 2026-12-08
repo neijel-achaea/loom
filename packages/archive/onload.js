@@ -11,7 +11,13 @@ for (var tiI = 0; tiI < tiTabs.length; tiI++) {
     document.head.appendChild(tiSt);
   }
 }
+// A fresh page (nothing of archive's in memory yet, unlike a reimport):
+// Nexus loads a character's packages from its settings after logging in,
+// so the login's Char.Name has already gone by. The login read then starts
+// at the first prompt instead (archive_gmcp, A.pendingLogin).
+var arFresh = !(client.loom && client.loom.archive && client.loom.archive.line);
 run_function("archive_setup", [], "archive");
 run_function("archive_gmcp", [], "archive");
 run_function("archive_render", [], "archive");
+if (arFresh) client.loom.archive.pendingLogin = true;
 client.loom.archive.repair().then(function () { client.loom.archive.reload(); });

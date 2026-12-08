@@ -27,7 +27,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.archive) client.loom.archive = {};
 var A = client.loom.archive;
-client.loom.registry.archive = { version: "0.3.0", keyword: "ARCHIVE", desc: "{{description}}",
+client.loom.registry.archive = { version: "0.3.1", keyword: "ARCHIVE", desc: "{{description}}",
   redraw: function () { run_function("archive_render", [], "archive"); },
   // #318: true while an answer to a READLOG archive sent is still coming.
   busy: function () { var a = client.loom.archive; return !!(a && a.cap); } };
@@ -489,7 +489,7 @@ A.finish = function () {
       done++;
     }
     A.saveRuns();
-    A.lastRun = { at: Date.now(), today: today, got: got, read: r.res.length, total: r.total };
+    A.lastRun = { at: Date.now(), why: r.why, today: today, got: got, read: r.res.length, total: r.total };
     A.report(r, got, missed);
     if (A.keep) A.prune(today);
     A.notify();
