@@ -506,6 +506,38 @@
     },
     {
       "type": "trigger",
+      "name": "Warehouse list header",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_warehouse_head.js"
+        }
+      ],
+      "text": "^Tag\\s+Org\\s+State\\s+Months\\s+Total comms\\s*$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Warehouse list row",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_warehouse_row.js"
+        }
+      ],
+      "text": "^\\s*(\\d+)\\s+(.+?)\\s+([A-Za-z]+)\\s+(\\d+)\\s+(\\d+)\\s*$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
       "name": "Mining every line",
       "enabled": true,
       "actions": [

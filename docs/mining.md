@@ -28,7 +28,7 @@ When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and roo
 
 ## The Mining tab
 
-Make a custom tab called **Mining**. It has four views, like Ripples, under a header that always shows when you can prospect next and what building a mine needs, in one row: **Gold**, **Stone**, **Iron** and **Warehouse**, each with ✓, ✕ or ? (not known yet); hover one for its numbers.
+Make a custom tab called **Mining**. It has four views, like Ripples, under a header that always shows when you can prospect next and what building a mine needs, in one row: **Gold**, **Stone**, **Iron** and **Warehouse**, each with ✓, ✕ or ? (not known yet: `RIFT COMMODITIES` for stone and iron, `WAREHOUSE LIST` for the warehouse); hover one for its numbers.
 
 ![The Mining tab](img/mining.png)
 

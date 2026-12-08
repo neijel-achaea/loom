@@ -644,6 +644,11 @@ MI.announce = function (line) {
 // a narrow ridge collapsed, depleted of resources. 5000 carbon were placed in
 // your rift and a translucent piece of melodar was placed in your inventory."
 MI.mines = MI.readTable("mining_mines", {});
+// WAREHOUSE LIST: "Tag Org State Months Total comms", a rule, rows
+// "1 Cyrene Operational 120 0", a rule. null until read; false: none.
+MI.whouse = MI.readTable("mining_warehouse", null);
+if (MI.whouse && MI.whouse.none) MI.warehouse = false;
+else if (MI.whouse && MI.whouse.tag) MI.warehouse = "#" + MI.whouse.tag + " (" + MI.whouse.org + ", " + MI.whouse.state.toLowerCase() + ", " + MI.whouse.months + " months left, " + MI.whouse.comms + " commodities)";
 MI.collapses = MI.readTable("mining_collapses", [], true);
 MI.rift = MI.readTable("mining_rift", {});
 // What to keep for building (the clan guide: 550 stone and 230 iron, twice
@@ -925,3 +930,21 @@ window.loomMining.claim = function (i, k) { var X = client.loom && client.loom.m
 window.loomMining.report = function (how) { var X = client.loom && client.loom.mining; if (X) X.sendReport(how); };
 window.loomMining.walk = function (room) { var X = client.loom && client.loom.mining; if (X) X.walk(room); };
 window.loomMining.read = function () { var X = client.loom && client.loom.mining; if (X) X.read(function () { X.draw(); }); };
+
+// WAREHOUSE LIST, read as typed. An operational one counts.
+MI.whStart = function () { MI.wlist = { rules: 0, rows: [] }; };
+MI.whRow = function (tag, org, state, months, comms) {
+  if (!MI.wlist || MI.wlist.rules != 1) return;
+  MI.wlist.rows.push({ tag: String(tag), org: String(org).trim(), state: String(state), months: parseInt(months, 10) || 0, comms: parseInt(comms, 10) || 0 });
+};
+MI.whRule = function () { if (!MI.wlist) return; MI.wlist.rules++; if (MI.wlist.rules >= 2) MI.whEnd(); };
+MI.whEnd = function () {
+  var rows = MI.wlist ? MI.wlist.rows : [];
+  MI.wlist = null;
+  var w = null;
+  for (var i = 0; i < rows.length; i++) if (/operational/i.test(rows[i].state) && (!w || rows[i].months > w.months)) w = rows[i];
+  MI.whouse = w || { none: true, at: Date.now() };
+  MI.warehouse = w ? "#" + w.tag + " (" + w.org + ", " + w.state.toLowerCase() + ", " + w.months + " months left, " + w.comms + " commodities)" : false;
+  set_variable("mining_warehouse", MI.whouse);
+  MI.draw();
+};
