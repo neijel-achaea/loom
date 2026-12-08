@@ -277,6 +277,10 @@ An ACHIEVEMENTS package: facts other packages already keep become achievements t
 
 An ARCHIVE package: organisations' logs (READLOG) read at login and kept for good in the browser's IndexedDB, since the game keeps only 10 days. Step 0 proved IndexedDB in Nexus (#555); the collector with export and import (#556); the Archive tab with search (#557); sorting entries into kinds (#558); integrations (#559).
 
+### Loom 1.8 — Mining & Foraging
+
+A MINING package for mining clans: prospects timed and the crew's return turned into the clan log's report line (#571), the stronghold left alone longest picked from the clan log (#572), Archive's history feeding it (#573); then the lode check with AUTOCLT (#576), mines and their collapse (#577), the Mining tab and integrations (#578). Then a FORAGING package (#579).
+
 ## Loom 2.x — PvP
 
 Starts once 1.x feels complete enough.
@@ -299,4 +303,4 @@ Class data lives in one package per class (`magi` first), so a character carries
 
 ## Tracking
 
-GitHub issues grouped into milestones, one per release: Loom 0.2 to 0.8, then Loom 1.1 to 1.7 and Loom 2.0 to 2.5 (PvP). One issue per package in v0.2, one per integration in v0.5, one per step in v0.6. Closed milestones: 0.2 to 0.8 and 1.1. 1.0 has no milestone of its own: it's cut when 0.8 closes (#140). Player reports carry the `from-users` label; PvP work the `pvp` label.
+GitHub issues grouped into milestones, one per release: Loom 0.2 to 0.8, then Loom 1.1 to 1.8 and Loom 2.0 to 2.5 (PvP). One issue per package in v0.2, one per integration in v0.5, one per step in v0.6. Closed milestones: 0.2 to 0.8 and 1.1. 1.0 has no milestone of its own: it's cut when 0.8 closes (#140). Player reports carry the `from-users` label; PvP work the `pvp` label.
