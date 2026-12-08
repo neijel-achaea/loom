@@ -19,6 +19,7 @@ var hlRows = [
   ["SHOPPING RESTOCK", "read your rift and put everything under its minimum on the list (minimum less stock), each looked up in turn; a word you PICKed for before is picked again (also RESTOCK in the tab)"],
   ["SHOPPING WORD [<item> = <word>]", "the game's word for a rift item when it differs (inks: red ink = redink, built in); <item> = alone clears yours; bare: your words"],
   ["WARES (the game's)", "in a city's commodity shop: Shopping notes what it sells and at what price; RESTOCK then lists rift commodities under the cheapest shop that sells them, WALK goes there (PATH FIND), BUY buys"],
+  ["SHOPPING MARKET [city|ALL]", "the Delos market's shop BUY/SELL columns from one city's shop only, or the best of all (also the shops chip in the tab); bare: which"],
   ["SHOPPING IMPORT [city]", "a paste box for a WARES table copied from elsewhere (a city you can't enter, like Mhaldor): its prices join the price table, never RESTOCK (also IMPORT in the tab)"],
   ["SHOPPING FORGET <city|column>", "drop a commodity shop's WARES reading: its city leaves the price table until you read WARES there again (also × on its city in the tab)"],
   ["SHOPPING SCAN [STOP]", "read the commodities market's cheapest offers for every commodity known (CM LIST each, hidden, one at a time; works anywhere); also SCAN in the tab"],

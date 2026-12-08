@@ -9,7 +9,7 @@ if (!client.loom.shopping) client.loom.shopping = {};
 var SH = client.loom.shopping;
 // busy (#318): true while our DIRECTORY's answer is still coming, so other
 // packages' probes don't take its lines (or we theirs).
-client.loom.registry.shopping = { version: "0.6.0", keyword: "SHOPPING", desc: "{{description}}",
+client.loom.registry.shopping = { version: "0.7.0", keyword: "SHOPPING", desc: "{{description}}",
   redraw: function () { run_function("shopping_render", [], "shopping"); },
   busy: function () {
     var S = client.loom.shopping, q = S.q, r = S.r;
@@ -1127,6 +1127,19 @@ SH.histNote = function (comm, ts, price, qty) {
   for (var c in SH.market) if (SH.market.hasOwnProperty(c) && !SH.mhist[c] && SH.market[c].asks.length) seeded = SH.histNote(c, SH.market[c].at, SH.market[c].asks[0][0], SH.market[c].asks[0][1]) || seeded;
   if (seeded) SH.saveHist();
 })();
+// The market's shop BUY/SELL from one city's shop only (Ricardo, 2026-12-08,
+// to check the market against Cyrene's prices): its shop key, "" for every
+// shop read. Saved: shopping_mkt_city. One gone from the wares counts as all.
+SH.mktCity = String(get_variable("shopping_mkt_city") || "");
+SH.mktCityMenu = false;
+SH.mktCityOf = function () { return SH.mktCity && SH.wares[SH.mktCity] ? SH.mktCity : ""; };
+SH.setMktCity = function (shop) {
+  SH.mktCity = shop && SH.wares[shop] ? shop : "";
+  SH.mktCityMenu = false;
+  if (SH.mktCity) set_variable("shopping_mkt_city", SH.mktCity); else delete_variable("shopping_mkt_city");
+  SH.say("the market's shop BUY and SELL now show " + (SH.mktCity ? (SH.wares[SH.mktCity].area || SH.mktCity) + "'s shop only." : "the best of every shop read."), "lime");
+  run_function("shopping_render", [], "shopping");
+};
 SH.mktOpen = SH.mktOpen || "";   // the commodity whose history is open in the tab
 // The word CM LIST and CM BUY take, where the commodity's name won't do
 // ("CM LIST stag's horn" lists everything; HORN works, Ricardo).
@@ -1340,6 +1353,8 @@ try {
     scan: function () { var S = client.loom.shopping; if (S.scan) S.scanStop(); else S.scanStart(); },
     market: function () { client.loom.shopping.walk(client.loom.shopping.MKT); },
     mktOpen: function (i) { var S = client.loom.shopping, l = S.mktNames ? S.mktNames() : []; if (l[i] === undefined) return; S.mktOpen = S.mktOpen === l[i] ? "" : l[i]; run_function("shopping_render", [], "shopping"); },
+    mktCityMenu: function () { var S = client.loom.shopping; S.mktCityMenu = !S.mktCityMenu; run_function("shopping_render", [], "shopping"); },
+    mktCity: function (i) { var S = client.loom.shopping, l = S.waresShops(); S.setMktCity(i < 0 ? "" : (l[i] || "")); },
     marketFold: function () { var S = client.loom.shopping; S.marketFolded = !S.marketFolded; S.savePrices(); }
   };
 } catch (e) {}

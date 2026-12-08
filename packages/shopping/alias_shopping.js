@@ -104,6 +104,12 @@ if (shCmd === "" || shCmd === "list") {
     SH.say((shWs.length ? "your words: " + shWs.join(", ") + "." : "no words of your own.") + " Inks are looked up as one word (red ink = redink). SHOPPING WORD <item> = <word> for another.");
   } else if (!shWq) { var shWi = SH.riftItemOf(shRest); SH.say(shWi + " is looked up as " + SH.wordOf(shWi) + ". SHOPPING WORD " + shWi + " = <word> to change it."); }
   else SH.setWord(shWq[1], shWq[2].trim());
+} else if (shCmd === "market") {
+  // MARKET [city|ALL]: whose shop the market's shop BUY/SELL columns show.
+  var shMc = SH.mktCityOf();
+  if (!shRest) SH.say("the market's shop columns show " + (shMc ? (SH.wares[shMc].area || shMc) + "'s shop only" : "the best of every shop read") + ". SHOPPING MARKET <city>|ALL to change it" + (SH.waresShops().length ? " (" + SH.waresShops().map(function (s) { return SH.wares[s].area || s; }).join(", ") + ")" : "") + ".");
+  else if (/^all$/i.test(shRest)) SH.setMktCity("");
+  else { var shMs = SH.waresShopOf(shRest); if (!shMs) SH.say("no commodity shop read in '" + shRest + "'.", "orange"); else SH.setMktCity(shMs); }
 } else if (shCmd === "import") {
   // IMPORT [city]: a paste box for a WARES table copied from elsewhere.
   SH.importOpen(shRest);
