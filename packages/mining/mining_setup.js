@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.3.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.3.1", keyword: "MINING", desc: "{{description}}", busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -107,6 +107,13 @@ MI.dur = function (ms) {
   if (m < 60) return m + "m";
   var mm = m % 60;
   return Math.floor(m / 60) + "h " + (mm < 10 ? "0" : "") + mm + "m";
+};
+// Coarser, for stronghold ages (lodes come back in hours): "6d 23h", "15h", "<1h".
+MI.age = function (ms) {
+  var h = Math.floor(Math.max(0, ms) / 3600000);
+  if (h < 1) return "<1h";
+  if (h < 24) return h + "h";
+  return Math.floor(h / 24) + "d " + (h % 24) + "h";
 };
 // The stronghold for a room number, or null.
 MI.at = function (room) { return MI.byRoom[String(room || "")] || null; };
