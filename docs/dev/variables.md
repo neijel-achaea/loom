@@ -269,6 +269,7 @@ The API key is in the browser's localStorage (`loom_chronicle_key`), never in a 
 | `shopping_wares` | data | 1.1 | each commodity shop's last WARES: its area and room, and per commodity the price to you (0: not sold there) and stock |  |
 | `shopping_prices` | setting | 1.1 | the price table folded and/or showing SELL, and the market section folded ("folded", "sell", "mfold", comma-separated); absent: all open, BUY |  |
 | `shopping_market` | data | 1.1 | the market's cheapest offers per commodity from the last CM LIST: price and amount, up to 12, and when |  |
+| `shopping_market_hist` | data | 1.1 | per commodity, one entry per local day a listing was read: that day's lowest, highest and last best offer and the amount at it; 45 days kept |  |
 | `shopping_watch` | setting | 1.1 | rift categories where harvesting's and gathering's minimums count (`SHOPPING WATCH`) |  |
 
 ## harvesting
