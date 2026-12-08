@@ -5,7 +5,11 @@ var hlTitle = "[mining] keeps the time of your prospects and drafts the clan log
 // [command, what it does]; a one-element row is a note or section line.
 var hlRows = [
   ["MINING", "status: the prospect under way, the next one, and the stronghold here"],
-  ["MINING REPORT <found> <built> [note]", "the report line for your last prospect; note: the type left and its claim (1 coal available, claimed as city mine)"],
+  ["MINING REPORT <found> <built> [note]", "the report line for your last prospect; built: the mines already there; the note defaults to the lodes left"],
+  ["MINING LODES", "the free lodes of your last prospect, with size and verdict"],
+  ["MINING ACCEPT [<commodity> <size>|OFF]", "the smallest lode worth taking per commodity (default ironore and coal, medium)"],
+  ["MINING CLAIM <id> CITY|PERSONAL|NONE", "who a free lode goes to, for the report line"],
+  ["MINING AUTOCLT [ON|OFF]", "tell report lines with free lodes on the clan's channel (default OFF)"],
   ["MINING AUTOREPORT [ON|OFF]", "write log lines to the clan log yourself, or let Mining (default OFF)"],
   ["MINING WHERE [CACHED]", "reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read"],
   ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],

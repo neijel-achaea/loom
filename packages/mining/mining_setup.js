@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.3.2", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.4.0", keyword: "MINING", desc: "{{description}}", busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -77,6 +77,7 @@ MI.nextTold = MI.next > 0 && MI.next <= Date.now();
 // Your own prospects, newest last: { at, type, place, room, found, taken, note }.
 MI.log = MI.readTable("mining_log", [], true);
 MI.autoReport = get_variable("mining_autoreport") == "on";
+MI.autoClt = get_variable("mining_autoclt") == "on";
 // The clan log as read: per stronghold, the last prospect started there and
 // the last report after it ({ at, who, text }), kept across days.
 MI.seen = MI.readTable("mining_seen", {});
@@ -237,7 +238,7 @@ MI.returned = function (where, found, taken) {
   if (left > 0) {
     c.reported = false;
     MI.save();
-    MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " <built, yours included> <type left and claim, e.g. 1 coal available, claimed as city mine>.", "lime");
+    MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " " + taken + " (the lodes left are filled in from what you checked).", "lime");
     MI.say("draft: " + MI.reportLine(found, taken, "", place));
   } else {
     c.reported = true;
@@ -505,3 +506,90 @@ MI.entry = {
   if (MI.current && MI.current.place && MI.placeName(MI.current.place) != MI.current.place) { MI.current.place = MI.placeName(MI.current.place); fixed = true; }
   if (fixed) MI.save();
 })();
+
+// ---- Lodes (0.4, #576) ----
+// PROSPECT REPORTS lists the free lodes of your last prospect:
+//   ID Comm Room Area
+//   -------------------------------------------------------------------------------
+//   1 coal (48061) Steep mountain incline the Sarave Foothil
+//   -------------------------------------------------------------------------------
+// PROSPECT HERE in a lode's room: "You determine that there is a small lode of
+// coal here." Each lode is checked against the acceptance table: the
+// smallest size worth taking per commodity (a trainee: ironore and coal,
+// medium and up, Thundarsa). The report line's note is filled in from the
+// lodes left: "1 small coal and 1 small carbon available".
+MI.sizes = ["tiny", "small", "medium", "large", "huge", "massive"];
+MI.accept = MI.readTable("mining_accept", null) || { ironore: "medium", coal: "medium" };
+MI.comm = function (c) { return String(c || "").toLowerCase().replace(/\s+/g, ""); };
+// A lode's verdict: "take", "skip" (too small), "other" (not on the list), or "" (size unknown).
+MI.verdict = function (comm, size) {
+  var min = MI.accept[MI.comm(comm)];
+  if (!min) return "other";
+  var a = MI.sizes.indexOf(String(size || "").toLowerCase()), b = MI.sizes.indexOf(min);
+  if (a < 0) return "";
+  return a >= b ? "take" : "skip";
+};
+MI.lodes = function () { return (MI.current && Array.isArray(MI.current.lodes)) ? MI.current.lodes : []; };
+MI.repStart = function () { MI.rep = { rules: 0, rows: [] }; };
+MI.repRule = function () {
+  if (!MI.rep) return;
+  MI.rep.rules++;
+  if (MI.rep.rules >= 2) MI.repEnd();
+};
+MI.repRow = function (id, comm, room, rest) {
+  if (!MI.rep || MI.rep.rules != 1) return;
+  MI.rep.rows.push({ id: parseInt(id, 10), comm: MI.comm(comm), room: String(room), name: String(rest || "").trim() });
+};
+MI.repEnd = function () {
+  var rows = MI.rep ? MI.rep.rows : [];
+  MI.rep = null;
+  if (!MI.current) MI.current = { at: Date.now(), type: "general", what: "general", place: "", room: "", readyTold: true, untimed: true };
+  var old = MI.lodes(), keep = {};
+  for (var i = 0; i < old.length; i++) keep[old[i].room] = old[i];
+  for (var j = 0; j < rows.length; j++) {
+    var o = keep[rows[j].room];
+    if (o && o.comm == rows[j].comm) { rows[j].size = o.size; rows[j].pct = o.pct; rows[j].claim = o.claim; }
+  }
+  MI.current.lodes = rows;
+  MI.save();
+  if (!rows.length) { MI.say("no free lodes listed."); return; }
+  var mine = [], other = [];
+  for (var k = 0; k < rows.length; k++) (MI.accept[rows[k].comm] ? mine : other).push(rows[k].comm + " at " + rows[k].room);
+  MI.say(rows.length + " free lode" + (rows.length == 1 ? "" : "s") + ". " + (mine.length ? "On your list: " + mine.join(", ") + ": PROSPECT HERE there for the size." : "None on your list (MINING ACCEPT).") + (other.length ? " Others: " + other.join(", ") + "." : ""), mine.length ? "lime" : "cyan");
+};
+// "You determine that there is a small lode of coal here." Anything after
+// "here" is kept for the partly mined wording, not yet seen (a % is read).
+MI.here = function (size, comm, tail) {
+  comm = MI.comm(comm);
+  size = String(size || "").toLowerCase();
+  var pct = /(\d+)\s*%/.exec(String(tail || ""));
+  var l = null, ls = MI.lodes();
+  for (var i = 0; i < ls.length; i++) if (ls[i].room == MI.room) l = ls[i];
+  if (l) { l.size = size; if (pct) l.pct = parseInt(pct[1], 10); MI.save(); }
+  var v = MI.verdict(comm, size);
+  var what = size + " " + comm + (pct ? " (" + pct[1] + "% mined)" : "");
+  if (v == "take") MI.say(what + ": worth taking (your minimum for " + comm + " is " + MI.accept[comm] + ")." + (pct ? " Partly mined: your call." : ""), "lime");
+  else if (v == "skip") MI.say(what + ": too small (your minimum for " + comm + " is " + MI.accept[comm] + ").", "orange");
+  else if (v == "other") MI.say(what + ": not on your list (MINING ACCEPT " + comm.toUpperCase() + " <size> to add it).");
+  else MI.say(what + ": a size Mining doesn't know; tell it about this one.", "orange");
+};
+// The note for the report line from the lodes left: "1 small coal available,
+// claimed as city mine, and 1 small carbon available".
+MI.autoNote = function () {
+  var ls = MI.lodes(), claimed = [], free = {}, order = [];
+  for (var i = 0; i < ls.length; i++) {
+    var d = (ls[i].size ? ls[i].size + " " : "") + ls[i].comm;
+    if (ls[i].claim) claimed.push("1 " + d + " available, claimed as " + ls[i].claim + " mine");
+    else { if (!free[d]) { free[d] = 0; order.push(d); } free[d]++; }
+  }
+  var bits = claimed.slice();
+  var fr = [];
+  for (var j = 0; j < order.length; j++) fr.push(free[order[j]] + " " + order[j]);
+  if (fr.length) bits.push(fr.join(" and ") + " available");
+  return bits.join(", and ");
+};
+// AUTOCLT: a find announced on the clan's channel without switching it.
+MI.announce = function (line) {
+  if (!MI.autoClt || MI.paused()) return;
+  send_command("clan " + MI.clan + " tell " + line, 1);
+};

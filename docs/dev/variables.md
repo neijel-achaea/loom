@@ -411,6 +411,8 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 
 | Variable | Kind | Since | Holds | Was |
 |---|---|---|---|---|
+| `mining_accept` | setting | 1.2 | per commodity, the smallest lode worth taking (default ironore and coal, medium) |  |
+| `mining_autoclt` | setting | 1.2 | "on" when report lines with free lodes are told on the clan's channel (default off) |  |
 | `mining_autoreport` | setting | 1.2 | "on" when log lines are written to the clan log (default off) |  |
 | `mining_prospect` | data | 1.2 | the prospect under way: when, crew type, place, room |  |
 | `mining_next` | data | 1.2 | when the next prospect can be hired (ms) |  |
