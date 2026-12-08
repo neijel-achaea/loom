@@ -12,6 +12,8 @@ var hlRows = [
   ["MINING AUTOCLT [ON|OFF]", "tell report lines with free lodes on the clan's channel (default OFF)"],
   ["MINING AUTOREPORT [ON|OFF]", "write log lines to the clan log yourself, or let Mining (default OFF)"],
   ["MINING WHERE [CACHED]", "reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read"],
+  ["MINING MINES", "your mines (from MINE LIST and MINE SHOW): lode, upkeep, squads; the last collapse"],
+  ["MINING READY", "what building needs: 1,100 stone and 460 iron in the rift (RIFT COMMODITIES), 100,000 in the bank"],
   ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],
   ["MINING RESET", "forget the prospect under way, the cooldown and a clan log read in progress (history kept)"],
   ["MINING DEBUG", "internal state"],

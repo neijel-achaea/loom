@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.4.0.*
+*This page describes mining 0.5.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -26,6 +26,14 @@ When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and roo
 
 `MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
 
+## Mines
+
+`MINE LIST` and `MINE SHOW <id>` are read as you type them: `MINING MINES` then shows each mine with the lode it sits on (a large mine on a small lode is still a small lode), its upkeep (MINE SHOW's "daily" upkeep is paid every Achaean day, a real hour; the ministry refunds city mines') and its squads. `CONSTRUCT` notes a new mine on the lode in the room until `MINE LIST` gives it a number.
+
+`MINING READY` checks what building needs, with ✓ and ✗: **1,100 stone and 460 iron** in the rift (the clan guide: 550 stone and 230 iron, twice over; read from `RIFT COMMODITIES` and kept up to date by every "You store" and "You remove"), and **100,000** in the bank. After a build, Mining says what's short now.
+
+A collapse arrives as a message. When you read it (`MESSAGES`), Mining notes what came out and where it went, takes the mine off the list, and reminds you: rare minerals are yours; for a city mine, forward the message to the minister and hand the commodities to an aide. Commodities sent to your inventory decay, and Mining says so.
+
 ## Where to prospect
 
 A stronghold's lodes come back about 12 hours after a prospect (the clan's rule of thumb), so the place to go is the one left alone longest. `MINING WHERE` reads the clan log (`READLOG CMG 0 1` and `READLOG CMG`: yesterday and today, answers hidden) and lists every stronghold, the one with the oldest prospect first: its room, whether its lodes should be back ("ready", or "in 3h 20m"), who prospected it last and when, and the last report after that. The first one is named as the place to go. The Fissure comes last: only ice spawns there, so no generals.
@@ -34,7 +42,7 @@ Clan members write the log in their own ways (`[Dakhota Hills] General prospect 
 
 Mining walks nowhere and hires nothing: you choose the stronghold, walk there (`ATLAS GO <room>`) and type `PROSPECT HIRE`.
 
-Coming next: reading `PROSPECT REPORTS` and `PROSPECT HERE` to judge lodes, and following your mines to their collapse.
+Coming next: the Mining tab, with requirement checks and deploying squads by clicking.
 
 ## Working with other packages
 
@@ -57,6 +65,8 @@ Mining works on its own. Loom's integrations add to it; each is a link, on as so
 | `MINING AUTOCLT [ON\|OFF]` | tell report lines with free lodes on the clan's channel (default OFF) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |
 | `MINING WHERE [CACHED]` | reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read |
+| `MINING MINES` | your mines (from MINE LIST and MINE SHOW): lode, upkeep, squads; the last collapse |
+| `MINING READY` | what building needs: 1,100 stone and 460 iron in the rift (RIFT COMMODITIES), 100,000 in the bank |
 | `MINING STRONGHOLDS` | every stronghold, its room, and your last prospect there |
 | `MINING RESET` | forget the prospect under way, the cooldown and a clan log read in progress (history kept) |
 | `MINING DEBUG` | internal state |

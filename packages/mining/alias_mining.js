@@ -81,6 +81,29 @@ if (miA[0] === "" || miA[0] === "status") {
   // Read yesterday's and today's clan log, then rank; WHERE CACHED skips the read.
   if (miA[1] === "cached") run_function("mining_where", [], "mining");
   else MI.read(function () { run_function("mining_where", [], "mining"); });
+} else if (miA[0] === "mines") {
+  // MINES: what MINE LIST and MINE SHOW said, and the collapses seen.
+  var miKs = Object.keys(MI.mines);
+  if (!miKs.length) MI.say("no mines known: MINE LIST notes them, MINE SHOW <id> their upkeep and squads.");
+  for (var miQ = 0; miQ < miKs.length; miQ++) {
+    var miMn = MI.mines[miKs[miQ]];
+    MI.say((miMn.id ? "#" + miMn.id : "new (MINE LIST to number it)") + ": " + (miMn.size ? miMn.size + " " : "") + (miMn.comm || "?") + " mine" + (miMn.lode ? " on a " + miMn.lode + " lode" : "") + " at " + (miMn.name || "room " + miMn.room) + (miMn.place ? ", " + miMn.place : "") +
+      (miMn.upkeep ? ", " + MI.fmt(miMn.upkeep) + " gold an hour" : "") + (miMn.squads ? ", " + miMn.squads.length + " squads" : "") + (miMn.storage && miMn.storage != "nothing" ? ", storage: " + miMn.storage : "") + ".");
+  }
+  if (miKs.length) MI.say("upkeep" + (MI.upkeepText() || ": unknown (MINE SHOW <id>)").replace(/^, upkeep/, "") + ".");
+  if (MI.collapses.length) { var miCl = MI.collapses[MI.collapses.length - 1]; MI.say("last collapse: " + miCl.comm + " at " + miCl.where + ", " + MI.age(Date.now() - miCl.at) + " ago (" + MI.collapses.length + " seen)."); }
+} else if (miA[0] === "ready") {
+  // READY: is everything in place to build a mine?
+  var miRows = [
+    ["stone in the rift", MI.rift.stone, MI.reserve.stone],
+    ["iron in the rift", MI.rift.iron, MI.reserve.iron],
+    ["bank", MI.bank, MI.reserve.bank]
+  ];
+  for (var miRr = 0; miRr < miRows.length; miRr++) {
+    var miRw = miRows[miRr];
+    if (miRw[1] === undefined) MI.say("? " + miRw[0] + ": unknown (" + (miRr < 2 ? "RIFT COMMODITIES" : "SCORE or a bank visit") + ").");
+    else MI.say((miRw[1] >= miRw[2] ? "✓ " : "✗ ") + miRw[0] + ": " + MI.fmt(miRw[1]) + " of " + MI.fmt(miRw[2]) + ".", miRw[1] >= miRw[2] ? "lime" : "orange");
+  }
 } else if (miA[0] === "strongholds") {
   run_function("mining_strongholds", [], "mining");
 } else if (miA[0] === "reset") {
