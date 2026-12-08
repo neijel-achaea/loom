@@ -10,7 +10,12 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
-client.loom.registry.mining = { version: "0.2.0", keyword: "MINING", desc: "{{description}}" };
+// busy (#318): true while a READLOG it sent is unanswered, so other packages
+// reading game output wait for it.
+client.loom.registry.mining = { version: "0.2.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+  var m = client.loom.mining;
+  return !!(m && (m.cap || m.queue));
+} };
 
 // Strongholds (CLHELP STRONGHOLDS): name, the room's name (the crew's return
 // names it), room number, region, and the short names clan members write in
@@ -329,6 +334,14 @@ MI.ownStarts = function () {
     if (!e.start || e.start.at < l.at) e.start = { at: l.at, who: "you", text: "" };
   }
 };
+MI.othersBusy = function () {
+  var r = client.loom.registry || {};
+  for (var k in r) {
+    if (!r.hasOwnProperty(k) || k == "mining" || !r[k] || typeof r[k].busy != "function") continue;
+    try { if (r[k].busy()) return k; } catch (e) {}
+  }
+  return "";
+};
 MI.byName = function (n) {
   for (var i = 0; i < MI.strongholds.length; i++) if (MI.strongholds[i].name == n) return MI.strongholds[i];
   return null;
@@ -341,6 +354,10 @@ if (MI.cap === undefined) MI.cap = null;
 MI.read = function (then) {
   if (MI.paused()) { MI.say("Loom is paused: not reading the clan log. Showing what was read before.", "orange"); if (then) then(); return; }
   if (MI.cap || MI.queue) { MI.say("already reading the clan log."); return; }
+  // Another package waiting on its own answer (Archive reading logs at
+  // login): two captures at once could take each other's lines.
+  var other = MI.othersBusy();
+  if (other) { MI.say(other + " is waiting on the game's answer: MINING WHERE again in a moment.", "orange"); return; }
   MI.queue = ["readlog " + MI.clan + " 0 1", "readlog " + MI.clan];
   MI.got = [];
   MI.then = then || null;
