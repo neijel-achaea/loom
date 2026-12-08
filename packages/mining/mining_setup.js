@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.4.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+client.loom.registry.mining = { version: "0.5.0", keyword: "MINING", desc: "{{description}}", busy: function () {
   var m = client.loom.mining;
   return !!(m && (m.cap || m.queue));
 } };
@@ -621,4 +621,155 @@ MI.autoNote = function () {
 MI.announce = function (line) {
   if (!MI.autoClt || MI.paused()) return;
   send_command("clan " + MI.clan + " tell " + line, 1);
+};
+
+// ---- Mines (0.5, #577) ----
+// MINE LIST numbers your mines:
+//   ID Room Size Commodity
+//   --------------------------------------------------------------------------------
+//   78 (48061) Steep mountain incline large coal
+//   --------------------------------------------------------------------------------
+// MINE SHOW <id> adds storage, upkeep ("Daily upkeep:1600 gold sovereigns",
+// paid each Achaean day, a real hour) and the squads deployed. CONSTRUCT
+// notes a new mine on the lode in the room until MINE LIST gives its number.
+// A collapse comes as a message (MESSAGES): "… Your large carbon mine at Atop
+// a narrow ridge collapsed, depleted of resources. 5000 carbon were placed in
+// your rift and a translucent piece of melodar was placed in your inventory."
+MI.mines = MI.readTable("mining_mines", {});
+MI.collapses = MI.readTable("mining_collapses", [], true);
+MI.rift = MI.readTable("mining_rift", {});
+// What to keep for building (the clan guide: 550 stone and 230 iron, twice
+// over; 100,000 in the bank for upkeep and emergencies).
+MI.reserve = { stone: 1100, iron: 460, bank: 100000 };
+MI.saveMines = function () {
+  set_variable("mining_mines", MI.mines);
+  if (MI.collapses.length > 50) MI.collapses = MI.collapses.slice(MI.collapses.length - 50);
+  set_variable("mining_collapses", MI.collapses);
+  set_variable("mining_rift", MI.rift);
+  if (client.loom.notify) client.loom.notify("mining");
+};
+MI.num = function (t) { return parseInt(String(t || "0").replace(/[^0-9]/g, ""), 10) || 0; };
+MI.lodeAt = function (room) {
+  var ls = MI.lodes();
+  for (var i = 0; i < ls.length; i++) if (ls[i].room == room) return ls[i];
+  return null;
+};
+// "You construct a large mine."
+MI.built = function (size) {
+  var l = MI.lodeAt(MI.room);
+  var key = "room" + (MI.room || "?");
+  MI.mines[key] = { id: "", room: MI.room, name: "", size: String(size || ""), comm: l ? l.comm : "", lode: l ? (l.size || "") : "",
+    place: MI.current ? MI.current.place : "", claim: l ? (l.claim || "") : "", at: Date.now() };
+  if (l && !l.claim) l.claim = "built";
+  // A large mine takes 550 stone and 230 iron from the rift (the guide).
+  if (MI.rift.stone !== undefined) MI.rift.stone = Math.max(0, MI.rift.stone - 550);
+  if (MI.rift.iron !== undefined) MI.rift.iron = Math.max(0, MI.rift.iron - 230);
+  MI.save();
+  MI.saveMines();
+  var low = MI.shortfall();
+  MI.say("mine built" + (l ? " on the " + (l.size ? l.size + " " : "") + l.comm + " lode" : "") + ". MINE LIST gives it its number. Deploy miners at the end of the tunnel, soldiers at the entrance." +
+    (low.length ? " Now short: " + low.join(", ") + ": for a city mine, ask the minister to replace it." : ""), "lime");
+};
+MI.listStart = function () { MI.mlist = { rules: 0, rows: [] }; };
+MI.listRule = function () { if (!MI.mlist) return; MI.mlist.rules++; if (MI.mlist.rules >= 2) MI.listEnd(); };
+MI.listRow = function (id, room, rest) {
+  if (!MI.mlist || MI.mlist.rules != 1) return;
+  var m = /^(.*?)\s+(tiny|small|medium|large|huge|massive)\s+([a-z][a-z ]*?)\s*$/i.exec(String(rest || ""));
+  MI.mlist.rows.push({ id: String(id), room: String(room), name: m ? m[1].trim() : String(rest || "").trim(), size: m ? m[2].toLowerCase() : "", comm: m ? MI.comm(m[3]) : "" });
+};
+MI.listEnd = function () {
+  var rows = MI.mlist ? MI.mlist.rows : [];
+  MI.mlist = null;
+  var next = {}, gone = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i], old = MI.mines[r.id] || MI.mines["room" + r.room] || {};
+    var m = {};
+    for (var k in old) if (old.hasOwnProperty(k)) m[k] = old[k];
+    m.id = r.id; m.room = r.room; m.name = r.name; m.size = r.size; m.comm = r.comm || m.comm;
+    if (!m.at) m.at = Date.now();
+    next[r.id] = m;
+  }
+  for (var o in MI.mines) if (MI.mines.hasOwnProperty(o) && MI.mines[o].id && !next[MI.mines[o].id]) gone.push("#" + MI.mines[o].id + " " + MI.mines[o].comm);
+  MI.mines = next;
+  MI.saveMines();
+  MI.say(rows.length ? rows.length + " mine" + (rows.length == 1 ? "" : "s") + " noted" + MI.upkeepText() + "." + (gone.length ? " No longer listed: " + gone.join(", ") + "." : "") : "no mines." + (gone.length ? " Gone: " + gone.join(", ") + "." : ""));
+};
+MI.upkeepText = function () {
+  var t = 0, known = 0, n = 0;
+  for (var k in MI.mines) if (MI.mines.hasOwnProperty(k)) { n++; if (MI.mines[k].upkeep) { t += MI.mines[k].upkeep; known++; } }
+  if (!known) return "";
+  return ", upkeep " + MI.fmt(t) + " gold an hour" + (known < n ? " (" + known + " of " + n + " known: MINE SHOW the others)" : "");
+};
+MI.fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+// MINE SHOW: "Mine #78:", then Location/Size/Storage/Daily upkeep/Deployed squads.
+MI.showStart = function (id) { MI.mshow = { id: String(id), at: Date.now() }; };
+MI.showField = function (key, val) {
+  var c = MI.mshow;
+  if (!c || Date.now() - c.at > 10000) { MI.mshow = null; return; }
+  var m = MI.mines[c.id] || (MI.mines[c.id] = { id: c.id, at: Date.now() });
+  val = String(val || "").trim();
+  if (key == "location") m.name = val;
+  else if (key == "size") m.size = val.toLowerCase();
+  else if (key == "storage") m.storage = val;
+  else if (key == "upkeep") m.upkeep = MI.num(val);
+  else if (key == "squads") {
+    var ids = [], re = /\(#(\d+)\)/g, x;
+    while ((x = re.exec(val))) ids.push(parseInt(x[1], 10));
+    m.squads = ids;
+    MI.mshow = null;
+  }
+  MI.saveMines();
+};
+// RIFT COMMODITIES: "Glancing into your rift, you see:", a rule, "Commodities",
+// rows of "[ 844] coal [ 800] dust", a closing rule. Only stone and iron
+// matter here (and the rest is kept for the tab).
+MI.riftTitle = function () { MI.rreading = { at: Date.now(), got: {} }; };
+MI.riftRow = function (line) {
+  if (!MI.rreading) return;
+  var re = /\[\s*([\d,]+)\]\s+([^\[]+?)\s*(?=\[|$)/g, x;
+  while ((x = re.exec(String(line || "")))) MI.rreading.got[x[2].trim().toLowerCase()] = MI.num(x[1]);
+};
+MI.riftEnd = function () {
+  var r = MI.rreading;
+  MI.rreading = null;
+  if (!r) return;
+  MI.rift = r.got;
+  MI.rift.at = Date.now();
+  MI.saveMines();
+  var low = MI.shortfall();
+  if (low.length) MI.say("short for building: " + low.join(", ") + ".", "orange");
+};
+// "You store 550 stone, bringing the total in the rift to 1,100." and "You
+// remove …": the rift's stone and iron kept up to date.
+MI.riftTotal = function (what, total) {
+  what = String(what || "").toLowerCase();
+  if (what != "stone" && what != "iron") return;
+  MI.rift[what] = MI.num(total);
+  MI.saveMines();
+};
+// What's short of the reserve: ["stone 174/1100", …]. bank from Char.Status.
+MI.shortfall = function () {
+  var out = [];
+  if (MI.rift.stone !== undefined && MI.rift.stone < MI.reserve.stone) out.push("stone " + MI.rift.stone + "/" + MI.reserve.stone);
+  if (MI.rift.iron !== undefined && MI.rift.iron < MI.reserve.iron) out.push("iron " + MI.rift.iron + "/" + MI.reserve.iron);
+  if (MI.bank !== undefined && MI.bank < MI.reserve.bank) out.push("bank " + MI.fmt(MI.bank) + "/" + MI.fmt(MI.reserve.bank));
+  return out;
+};
+// The collapse message.
+MI.collapsed = function (size, comm, where, why, rest) {
+  var key = [size, comm, where, rest].join("|");
+  for (var i = 0; i < MI.collapses.length; i++) if (MI.collapses[i].key == key) return;   // read again
+  var got = [], re = /(?:(\d[\d,]*)|an?)\s+([^.,]+?)\s+(?:were|was) placed in your (rift|warehouse|inventory)/g, x;
+  while ((x = re.exec(String(rest || "")))) got.push({ n: x[1] ? MI.num(x[1]) : 1, what: x[2].trim(), to: x[3] });
+  var mine = null;
+  for (var k in MI.mines) if (MI.mines.hasOwnProperty(k) && MI.mines[k].name == where && (!MI.mines[k].comm || MI.mines[k].comm == MI.comm(comm))) mine = k;
+  var rec = { key: key, at: Date.now(), size: size, comm: MI.comm(comm), where: where, why: why, got: got, id: mine && MI.mines[mine].id || "", claim: mine && MI.mines[mine].claim || "" };
+  MI.collapses.push(rec);
+  if (mine) delete MI.mines[mine];
+  MI.saveMines();
+  var bits = [];
+  for (var j = 0; j < got.length; j++) bits.push((got[j].n > 1 ? MI.fmt(got[j].n) + " " : "") + got[j].what + (got[j].to != "rift" ? " (" + got[j].to + ")" : ""));
+  var depleted = /deplet/i.test(why);
+  MI.say("your " + comm + " mine at " + where + " collapsed" + (depleted ? ", worked out" : " (" + why + ")") + (bits.length ? ": " + bits.join(", ") : "") + ". Rare minerals are yours to keep; for a city mine, forward this message to the minister and hand the commodities to an aide.", depleted ? "lime" : "orange");
+  for (var g = 0; g < got.length; g++) if (got[g].to == "inventory" && got[g].n > 1) MI.say(got[g].what + " went to your inventory, where it decays: put it in your rift or warehouse.", "orange");
 };
