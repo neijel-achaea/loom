@@ -10,7 +10,12 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
-client.loom.registry.mining = { version: "0.1.0", keyword: "MINING", desc: "{{description}}" };
+// busy (#318): true while a READLOG it sent is unanswered, so other packages
+// reading game output wait for it.
+client.loom.registry.mining = { version: "0.2.0", keyword: "MINING", desc: "{{description}}", busy: function () {
+  var m = client.loom.mining;
+  return !!(m && (m.cap || m.queue));
+} };
 
 // Strongholds (CLHELP STRONGHOLDS): name, the room's name (the crew's return
 // names it), room number, region, and the short names clan members write in
@@ -22,12 +27,12 @@ MI.strongholds = [
   { name: "Siroccian Mountains", desc: "Scrubby slope of Siroccian mountains", room: 2982, region: "mainland", alias: ["siroccians", "siroccian"] },
   { name: "Shamtota Hills", desc: "Northern Shamtota nearing Pachacacha", room: 1431, region: "mainland", alias: ["shamtota"] },
   { name: "Pash Valley", desc: "Along the southern rim of Pash Valley", room: 1721, region: "mainland", alias: ["pash"], note: "only a few rooms: do it last" },
-  { name: "Central Vashnars", desc: "Valley in the shadow of Dun mountain", room: 2014, region: "mainland", alias: ["central vashnars", "cv"] },
-  { name: "Dun Valley", desc: "The base of the descent into Dun Valley", room: 3796, region: "mainland", alias: ["dun valley", "dun"] },
-  { name: "Granite Hills East", desc: "Pathway between steep hills", room: 9097, region: "mainland", alias: ["ghe", "granite east"] },
-  { name: "Granite Hills West", desc: "Through the rolling hills", room: 9146, region: "mainland", alias: ["ghw", "granite west"] },
-  { name: "Southern Vashnars S", desc: "Among some small mountains", room: 10295, region: "mainland", alias: ["southern vashnars south", "sv s", "svs"] },
-  { name: "Southern Vashnars N", desc: "Into the mountains", room: 10409, region: "mainland", alias: ["southern vashnars north", "sv n", "svn"] },
+  { name: "Central Vashnars", desc: "Valley in the shadow of Dun mountain", room: 2014, region: "mainland", alias: ["central vashnars"] },
+  { name: "Dun Valley", desc: "The base of the descent into Dun Valley", room: 3796, region: "mainland", alias: ["dun valley"] },
+  { name: "Granite Hills East", desc: "Pathway between steep hills", room: 9097, region: "mainland", alias: ["ghe", "granite east", "granite hills east"] },
+  { name: "Granite Hills West", desc: "Through the rolling hills", room: 9146, region: "mainland", alias: ["ghw", "granite west", "granite hills west"] },
+  { name: "Southern Vashnars S", desc: "Among some small mountains", room: 10295, region: "mainland", alias: ["southern vashnars south", "southern vashnars s", "sv s", "svs"] },
+  { name: "Southern Vashnars N", desc: "Into the mountains", room: 10409, region: "mainland", alias: ["southern vashnars north", "southern vashnars n", "sv n", "svn"] },
   { name: "Tundra", desc: "Ice plains", room: 11254, region: "mainland", alias: ["tundra"], note: "only coal, iron and bone" },
   { name: "Fissure", desc: "Broad overlook above the fissure", room: 20259, region: "mainland", alias: ["fissure"], note: "only ice: no generals", noGeneral: true },
   { name: "Sarave Foothills", desc: "A dank cavern entrance", room: 48413, region: "Meropis", alias: ["sarave"] },
@@ -49,6 +54,9 @@ for (var miI = 0; miI < MI.strongholds.length; miI++) {
 MI.times = { general: { report: 15 * 60000, cooldown: 60 * 60000 }, specific: { report: 5 * 60000, cooldown: 20 * 60000 } };
 // The clan log the lines are written to.
 MI.clan = "cmg";
+// A stronghold's lodes come back about 12 hours after a prospect (the clan's
+// rule of thumb, 2026-12-08).
+MI.respawnMs = 12 * 3600000;
 // How late the crew can be before Mining suggests PROSPECT REPORTS.
 MI.graceMs = 3 * 60000;
 MI.keepLog = 200;
@@ -69,6 +77,9 @@ MI.nextTold = MI.next > 0 && MI.next <= Date.now();
 // Your own prospects, newest last: { at, type, place, room, found, taken, note }.
 MI.log = MI.readTable("mining_log", [], true);
 MI.autoReport = get_variable("mining_autoreport") == "on";
+// The clan log as read: per stronghold, the last prospect started there and
+// the last report after it ({ at, who, text }), kept across days.
+MI.seen = MI.readTable("mining_seen", {});
 
 // Room state, cleared on every Room.Info.
 if (MI.room === undefined) MI.room = "";
@@ -82,6 +93,7 @@ MI.save = function () {
   set_variable("mining_next", MI.next || 0);
   if (MI.log.length > MI.keepLog) MI.log = MI.log.slice(MI.log.length - MI.keepLog);
   set_variable("mining_log", MI.log);
+  set_variable("mining_seen", MI.seen);
   if (client.loom.notify) client.loom.notify("mining");
 };
 // "12m", "1h 05m", "40s".
@@ -233,4 +245,171 @@ MI.itemsSeen = function (method, g) {
   MI.stronghold = false;
   for (var k in MI.items) if (MI.items.hasOwnProperty(k) && /^a stronghold$/i.test(MI.items[k])) MI.stronghold = true;
   if (MI.stronghold && !was && !MI.at(MI.room) && MI.next <= Date.now()) MI.say("a stronghold (room " + (MI.room || "?") + ", not in the table): you can prospect here.");
+};
+
+// ---- The clan log (0.2) ----
+// MINING WHERE reads READLOG <clan> 0 1 and READLOG <clan> (yesterday and
+// today: with lodes back after 12 hours, that's all a choice needs), hides
+// the answers, and notes per stronghold the last prospect anyone started.
+// Clan members write it every which way (claude/mining-design.md), so a
+// start is any line with "general"/"GP" and "prospect"/"initiat"/"start",
+// and the stronghold is found by its names; a report goes with its writer's
+// latest start. Lines that look like starts but name no stronghold are
+// counted, not guessed.
+MI.reHead = /^General log for the (.+):$/;
+MI.reEntry = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2}) - (.+)$/;
+MI.reBad = /^No such organisation, I'm afraid\.$/;
+MI.promptRe = /^\s*\d+h, \d+m\b/;
+MI.unent = function (t) {
+  return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(?:#0*39|apos);/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, "&");
+};
+MI.isPrompt = function (raw) {
+  if (MI.promptRe.test(raw)) return true;
+  var hm = MI.vitHM;
+  if (!hm || !hm[0] || !hm[1]) return false;
+  return new RegExp("(^|\\D)" + hm[0] + "(\\D|$)").test(raw) && new RegExp("(^|\\D)" + hm[1] + "(\\D|$)").test(raw);
+};
+MI.gag = function () { if (typeof gag_current_line == "function") gag_current_line(); };
+// Every name a stronghold goes by, longest first, as word-bounded patterns.
+MI.names = [];
+for (var miN = 0; miN < MI.strongholds.length; miN++) {
+  var miSh = MI.strongholds[miN];
+  var miAll = [miSh.name.toLowerCase()].concat(miSh.alias || []);
+  for (var miK = 0; miK < miAll.length; miK++) MI.names.push({ s: miSh, n: miAll[miK] });
+}
+MI.names.sort(function (a, b) { return b.n.length - a.n.length; });
+for (var miM2 = 0; miM2 < MI.names.length; miM2++) MI.names[miM2].re = new RegExp("(^|[^a-z])" + MI.names[miM2].n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)", "i");
+MI.which = function (text) {
+  var t = String(text || "");
+  var b = /\[([^\]]+)\]/.exec(t);
+  var tries = b ? [b[1], t] : [t];
+  for (var i = 0; i < tries.length; i++) {
+    for (var j = 0; j < MI.names.length; j++) if (MI.names[j].re.test(tries[i])) return MI.names[j].s;
+  }
+  return null;
+};
+MI.isStart = function (text) {
+  var t = String(text || "").toLowerCase();
+  if (/report|lodes?\b|found|taken|mines?\b/.test(t)) return false;
+  return /(general|\bgp\b)/.test(t) && /(prospect|initiat|start|\bgp\b)/.test(t);
+};
+MI.isReport = function (text) { return /report|lodes?\b|found|taken|with mines/i.test(String(text || "")); };
+// Server time is GMT: "2026/12/08 11:34:22" -> ms.
+MI.tsMs = function (ts) {
+  var m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(ts);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : 0;
+};
+// Read entries ({ ts, text }) in order: starts and reports per stronghold.
+MI.digest = function (ents) {
+  var last = {};   // writer -> stronghold of their latest start
+  var news = 0, unread = 0;
+  ents.sort(function (a, b) { return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0; });
+  for (var i = 0; i < ents.length; i++) {
+    var m = /^(\S+) > (.*)$/.exec(ents[i].text);
+    if (!m) continue;
+    var who = m[1], text = m[2], at = MI.tsMs(ents[i].ts);
+    if (MI.isStart(text)) {
+      var s = MI.which(text);
+      if (!s) { unread++; continue; }
+      last[who] = s.name;
+      var e = MI.seen[s.name] || (MI.seen[s.name] = {});
+      if (!e.start || e.start.at < at) { e.start = { at: at, who: who, text: text }; news++; }
+    } else if (MI.isReport(text)) {
+      var s2 = MI.which(text);
+      var nm = s2 ? s2.name : last[who];
+      if (!nm) continue;
+      var e2 = MI.seen[nm] || (MI.seen[nm] = {});
+      if (!e2.report || e2.report.at < at) e2.report = { at: at, who: who, text: text };
+    }
+  }
+  return { news: news, unread: unread };
+};
+// Your own hires count too, in case nobody logged them.
+MI.ownStarts = function () {
+  for (var i = 0; i < MI.log.length; i++) {
+    var l = MI.log[i];
+    if (!l || !l.place || !MI.byName(l.place)) continue;
+    var e = MI.seen[l.place] || (MI.seen[l.place] = {});
+    if (!e.start || e.start.at < l.at) e.start = { at: l.at, who: "you", text: "" };
+  }
+};
+MI.othersBusy = function () {
+  var r = client.loom.registry || {};
+  for (var k in r) {
+    if (!r.hasOwnProperty(k) || k == "mining" || !r[k] || typeof r[k].busy != "function") continue;
+    try { if (r[k].busy()) return k; } catch (e) {}
+  }
+  return "";
+};
+MI.byName = function (n) {
+  for (var i = 0; i < MI.strongholds.length; i++) if (MI.strongholds[i].name == n) return MI.strongholds[i];
+  return null;
+};
+
+// The read: one command at a time, each answer captured from its header to
+// its prompt (never on a timer; a safety timeout for an answer that never
+// comes).
+if (MI.cap === undefined) MI.cap = null;
+MI.read = function (then) {
+  if (MI.paused()) { MI.say("Loom is paused: not reading the clan log. Showing what was read before.", "orange"); if (then) then(); return; }
+  if (MI.cap || MI.queue) { MI.say("already reading the clan log."); return; }
+  // Another package waiting on its own answer (Archive reading logs at
+  // login): two captures at once could take each other's lines.
+  var other = MI.othersBusy();
+  if (other) { MI.say(other + " is waiting on the game's answer: MINING WHERE again in a moment.", "orange"); return; }
+  MI.queue = ["readlog " + MI.clan + " 0 1", "readlog " + MI.clan];
+  MI.got = [];
+  MI.then = then || null;
+  MI.next1();
+};
+MI.next1 = function () {
+  if (!MI.queue || !MI.queue.length) {
+    MI.queue = null;
+    var r = MI.digest(MI.got || []);
+    MI.got = null;
+    MI.ownStarts();
+    MI.readAt = Date.now();
+    MI.save();
+    if (r.unread) MI.say(r.unread + " clan log line" + (r.unread == 1 ? "" : "s") + " looked like a prospect but named no stronghold Mining knows.");
+    var t = MI.then; MI.then = null;
+    if (t) t();
+    return;
+  }
+  var cmd = MI.queue.shift();
+  MI.cap = { cmd: cmd, head: false, ents: [] };
+  if (MI.capT) clearTimeout(MI.capT);
+  MI.capT = setTimeout(function () { MI.capT = null; if (MI.cap) { MI.cap = null; MI.queue = null; MI.say("the clan log didn't answer: stopped reading.", "orange"); var t = MI.then; MI.then = null; if (t) t(); } }, 20000);
+  send_command(cmd, 1);
+};
+MI.line = function (raw) {
+  var c = MI.cap;
+  if (!c) return;
+  var line = MI.unent(raw == null ? "" : raw);
+  if (!c.head) {
+    if (line.trim().toLowerCase() === c.cmd) { MI.gag(); return; }
+    if (MI.reBad.test(line)) {
+      MI.gag();
+      MI.cap = null; MI.queue = null;
+      if (MI.capT) { clearTimeout(MI.capT); MI.capT = null; }
+      MI.say("READLOG " + MI.clan.toUpperCase() + ": no such organisation. Are you in the clan?", "orange");
+      MI.then = null;
+      return;
+    }
+    if (MI.reHead.test(line)) { MI.gag(); c.head = true; }
+    return;
+  }
+  MI.gag();
+  if (MI.isPrompt(line)) { MI.capEnd(); return; }
+  var m = MI.reEntry.exec(line);
+  if (m) { c.ents.push({ ts: m[1] + "/" + m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] + ":" + m[6], text: m[7] }); return; }
+  // A wrapped entry's next line.
+  if (c.ents.length && line.trim() && !/^No activity\.$/.test(line.trim())) c.ents[c.ents.length - 1].text += " " + line.trim();
+};
+MI.capEnd = function () {
+  var c = MI.cap;
+  MI.cap = null;
+  if (MI.capT) { clearTimeout(MI.capT); MI.capT = null; }
+  if (c && MI.got) MI.got = MI.got.concat(c.ents);
+  setTimeout(MI.next1, 0);
 };

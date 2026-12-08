@@ -1,9 +1,9 @@
 # Mining
 
-*Times your prospects, knows the strongholds, and drafts the clan log lines.*
+*Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.1.0.*
+*This page describes mining 0.2.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -20,9 +20,15 @@ It also drafts your lines for the clan log, in the format the Cyrenian Mining Gu
 
 By default the lines are only shown, as a `WRITELOG CMG …` command to copy. With `MINING AUTOREPORT ON` Mining writes them to the log itself (never while Loom is paused).
 
-Mining walks nowhere and hires nothing: you choose the stronghold and type `PROSPECT HIRE`.
+## Where to prospect
 
-Coming next: where to prospect from the clan log (read through [archive](archive.md)), reading `PROSPECT REPORTS` and `PROSPECT HERE` to judge lodes, and following your mines to their collapse.
+A stronghold's lodes come back about 12 hours after a prospect (the clan's rule of thumb), so the place to go is the one left alone longest. `MINING WHERE` reads the clan log (`READLOG CMG 0 1` and `READLOG CMG`: yesterday and today, answers hidden) and lists every stronghold, the one with the oldest prospect first: its room, whether its lodes should be back ("ready", or "in 3h 20m"), who prospected it last and when, and the last report after that. The first one is named as the place to go. The Fissure comes last: only ice spawns there, so no generals.
+
+Clan members write the log in their own ways (`[Dakhota Hills] General prospect initiated.`, `GP started GHE …`, `Initiating a prospect for general in Mhojave Desert.`), so a prospect is any line with "general" or "GP" and "prospect", "initiated" or "started", and the stronghold is found by any of its names (GHE, Siroccians, SV N…). A report goes with its writer's last prospect. A line that looks like a prospect but names no stronghold is counted, not guessed. What's read is kept, so strongholds prospected before the last two days keep their dates; your own hires count too. `MINING WHERE CACHED` lists from what was read before, without reading.
+
+Mining walks nowhere and hires nothing: you choose the stronghold, walk there (`ATLAS GO <room>`) and type `PROSPECT HIRE`.
+
+Coming next: reading `PROSPECT REPORTS` and `PROSPECT HERE` to judge lodes, and following your mines to their collapse.
 
 ## Commands
 
@@ -32,8 +38,9 @@ Coming next: where to prospect from the clan log (read through [archive](archive
 | `MINING` | status: the prospect under way, the next one, and the stronghold here |
 | `MINING REPORT <found> <taken> [note]` | the report line for your last prospect (note: lodes left) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |
+| `MINING WHERE [CACHED]` | reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read |
 | `MINING STRONGHOLDS` | every stronghold, its room, and your last prospect there |
-| `MINING RESET` | forget the prospect under way and the cooldown (history kept) |
+| `MINING RESET` | forget the prospect under way, the cooldown and a clan log read in progress (history kept) |
 | `MINING DEBUG` | internal state |
-| **PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining.** | |
+| **PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining. A stronghold's lodes come back about 12 hours after a prospect.** | |
 <!-- /loom:commands -->

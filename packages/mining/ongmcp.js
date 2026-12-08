@@ -5,6 +5,10 @@ if (miM == "Room.Info" || miM == "Char.Vitals" || /^Char\.Items\.(List|Add|Remov
   var MI = client.loom.mining;
   var miG = (args.gmcp_args && typeof args.gmcp_args == "object") ? args.gmcp_args : {};
   if (miM == "Room.Info") MI.enter(miG);
-  else if (miM == "Char.Vitals") MI.tick();
+  else if (miM == "Char.Vitals") {
+    // The prompt's health and mana, to know the prompt line that ends a READLOG answer.
+    if (miG.hp !== undefined && miG.mp !== undefined) MI.vitHM = [String(miG.hp).replace(/\D/g, ""), String(miG.mp).replace(/\D/g, "")];
+    MI.tick();
+  }
   else if (miG.location == "room") MI.itemsSeen(miM, miG);
 }
