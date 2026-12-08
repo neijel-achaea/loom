@@ -27,7 +27,7 @@ if (miA[0] === "" || miA[0] === "status") {
     if (miL) { miL.found = miF; miL.taken = miT; if (miM[3]) miL.note = miM[3]; }
     if (MI.current) MI.current.reported = true;
     MI.save();
-    MI.post(MI.reportLine(miF, miT, miM[3]));
+    MI.post(MI.reportLine(miF, miT, miM[3], MI.placeName(miL ? miL.place : (MI.current ? MI.current.place : ""))));
   }
 } else if (miA[0] === "where") {
   // Read yesterday's and today's clan log, then rank; WHERE CACHED skips the read.
