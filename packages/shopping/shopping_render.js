@@ -166,7 +166,51 @@ if (wShops.length) {
 // column won't fit. Per commodity: the cheapest offer, how much sits at it,
 // and the cheapest city shop to compare (the market's price green when it's
 // cheaper, orange when a shop is). SCAN reads every commodity with CM LIST.
-var mNames = Object.keys(SH.market).filter(function (k) { return SH.market[k].asks.length; }).sort();
+var mNames = SH.mktNames();
+// A commodity's best offer over the last SH.histDays days (click its name):
+// a dot per day read (its last best offer), a thin bar from the day's low to
+// its high, joined by a line; the cheapest shop (BUY) and the best payer
+// (SELL) as dashed lines when they're within reach of the chart.
+var mktChart = function (key, shopBest, shopPays) {
+  var H = (SH.mhist[key] || []), DAY = 86400000, now = Date.now();
+  var from = SH.dayOf(now - (SH.histDays - 1) * DAY);
+  var pts = H.filter(function (e) { return e[0] >= from; });
+  var css = 'font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';';
+  if (!pts.length) return '<div style="padding:4px 6px;' + css + '">No readings in the last ' + SH.histDays + ' days: each SCAN (or CM LIST) adds today\'s.</div>';
+  var GR = "#8fd18f";
+  var W2 = 520, H2 = 120, L = 46, R = 8, T = 8, B = 18, iw = W2 - L - R, ih = H2 - T - B;
+  var lo = Infinity, hi = 0;
+  pts.forEach(function (e) { if (e[1] < lo) lo = e[1]; if (e[2] > hi) hi = e[2]; });
+  // A shop line joins the scale only when it isn't far off (Targossas's 60,000s).
+  var refs = [];
+  if (shopBest) refs.push({ p: shopBest.p, c: TXT, t: 'shop BUY ' + SH.n(shopBest.p) + ' ' + shopBest.c });
+  if (shopPays) refs.push({ p: shopPays.p, c: GR, t: 'shop SELL ' + SH.n(shopPays.p) + ' ' + shopPays.c });
+  refs = refs.filter(function (r) { return r.p <= hi * 3 && r.p * 3 >= lo; });
+  refs.forEach(function (r) { if (r.p < lo) lo = r.p; if (r.p > hi) hi = r.p; });
+  var pad = Math.max(1, (hi - lo) * 0.1); lo = Math.max(0, lo - pad); hi = hi + pad;
+  var day0 = new Date(from + 'T00:00:00').getTime();
+  var xOf = function (d) { var i = Math.round((new Date(d + 'T00:00:00').getTime() - day0) / DAY); return L + (SH.histDays > 1 ? i * iw / (SH.histDays - 1) : iw / 2); };
+  var yOf = function (v) { return T + ih - (v - lo) / (hi - lo) * ih; };
+  var svg = '<svg viewBox="0 0 ' + W2 + ' ' + H2 + '" width="100%" style="display:block;max-width:' + W2 + 'px;" xmlns="http://www.w3.org/2000/svg">';
+  svg += '<line x1="' + L + '" y1="' + (T + ih) + '" x2="' + (W2 - R) + '" y2="' + (T + ih) + '" stroke="' + RULE + '" stroke-width="1"/>';
+  [hi, (hi + lo) / 2, lo].forEach(function (v) { svg += '<text x="' + (L - 4) + '" y="' + (yOf(v) + 3) + '" text-anchor="end" font-size="9" font-family="monospace" fill="' + MUTED + '">' + SH.n(Math.round(v)) + '</text>'; });
+  svg += '<text x="' + L + '" y="' + (H2 - 4) + '" font-size="9" font-family="monospace" fill="' + MUTED + '">' + from.slice(5) + '</text>';
+  svg += '<text x="' + (W2 - R) + '" y="' + (H2 - 4) + '" text-anchor="end" font-size="9" font-family="monospace" fill="' + MUTED + '">today</text>';
+  refs.forEach(function (r) { var y = yOf(r.p); svg += '<line x1="' + L + '" y1="' + y + '" x2="' + (W2 - R) + '" y2="' + y + '" stroke="' + r.c + '" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"><title>' + esc(r.t) + '</title></line>'; });
+  if (pts.length > 1) svg += '<polyline fill="none" stroke="' + AMBER + '" stroke-width="1.5" points="' + pts.map(function (e) { return xOf(e[0]).toFixed(1) + ',' + yOf(e[3]).toFixed(1); }).join(' ') + '"/>';
+  pts.forEach(function (e) {
+    var x = xOf(e[0]).toFixed(1);
+    if (e[2] > e[1]) svg += '<line x1="' + x + '" y1="' + yOf(e[2]).toFixed(1) + '" x2="' + x + '" y2="' + yOf(e[1]).toFixed(1) + '" stroke="' + AMBER + '" stroke-width="3" opacity="0.35"/>';
+    svg += '<circle cx="' + x + '" cy="' + yOf(e[3]).toFixed(1) + '" r="2.5" fill="' + AMBER + '"><title>' + esc(e[0] + ': best offer ' + SH.money(e[3]) + (e[2] > e[1] ? ' (' + SH.n(e[1]) + '–' + SH.n(e[2]) + ' that day)' : '') + (e[4] ? ', ' + SH.n(e[4]) + ' at it' : '')) + '</title></circle>';
+  });
+  svg += '</svg>';
+  var first = pts[0][3], last = pts[pts.length - 1][3], mn = Infinity, mx = 0;
+  pts.forEach(function (e) { if (e[1] < mn) mn = e[1]; if (e[2] > mx) mx = e[2]; });
+  var ch = first ? Math.round((last - first) / first * 100) : 0;
+  var sum = pts.length + (pts.length === 1 ? ' day' : ' days') + ' read · low ' + SH.n(mn) + ' · high ' + SH.n(mx) + ' · now ' + SH.n(last) + (pts.length > 1 ? ' (' + (ch > 0 ? '+' : '') + ch + '% since ' + pts[0][0].slice(5) + ')' : '');
+  return '<div style="padding:4px 6px 6px;background:rgba(224,180,108,0.04);">' + svg +
+    '<div style="margin-top:2px;' + css + '">' + esc(sum) + '. Dashed: ' + (refs.length ? refs.map(function (r) { return esc(r.t); }).join(', ') : 'no shop within the chart') + '. Each SCAN (or CM LIST) adds today\'s best offer.</div></div>';
+};
 if (mNames.length || wShops.length || SH.scan) {
   var GRN = "#8fd18f", ORG = "#ff9a4c";
   var agoM = function (t) { var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + "m" : (m < 2880 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"); };
@@ -200,7 +244,8 @@ if (mNames.length || wShops.length || SH.scan) {
         var mcol = !shopBest ? TXT : (best[0] < shopBest.p ? GRN : (best[0] > shopBest.p ? ORG : TXT));
         var depth = MK.asks.slice(0, 6).map(function (a) { return SH.n(a[1]) + ' at ' + SH.money(a[0]); }).join('\n');
         var mine2 = wl[key];
-        html += '<tr class="loom-sh-row"><td style="padding:2px 4px;border-bottom:1px dotted ' + RULE + ';font-family:' + SERIF + ';font-size:12px;color:' + (mine2 ? TXT : MUTED) + ';"' + (mine2 ? ' title="you keep a minimum of ' + esc(mine2) + '"' : '') + '>' + esc(MK.name) + (mine2 ? ' <span style="color:' + AMBER + ';">&bull;</span>' : '') + '</td>' +
+        var mOpen = SH.mktOpen === key;
+        html += '<tr class="loom-sh-row"><td onclick="window.loomShopping&&window.loomShopping.mktOpen(' + mr + ')" title="' + (mOpen ? 'hide' : 'show') + ' its best offer over the last ' + SH.histDays + ' days' + (mine2 ? '; you keep a minimum of ' + esc(mine2) : '') + '" style="cursor:pointer;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';font-family:' + SERIF + ';font-size:12px;color:' + (mine2 || mOpen ? TXT : MUTED) + ';"><span style="font-size:9px;color:' + (mOpen ? AMBER : DIM) + ';margin-right:3px;">' + (mOpen ? '&#9662;' : '&#9656;') + '</span>' + esc(MK.name) + (mine2 ? ' <span style="color:' + AMBER + ';">&bull;</span>' : '') + '</td>' +
           '<td title="' + esc('cheapest offers (read ' + agoM(MK.at) + ' ago):\n' + depth) + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + mcol + ';">' + SH.n(best[0]) + '</td>' +
           '<td style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + MUTED + ';">' + SH.n(best[1]) + '</td>' ;
         var rk = inRift[key], rn = rk ? SH.rift[rk][0] : null, rmin = rk && SH.mins[rk] !== undefined ? SH.mins[rk] : null, rlow = rmin !== null && rn < rmin;
@@ -208,9 +253,10 @@ if (mNames.length || wShops.length || SH.scan) {
         html += '<td title="' + esc(shopBest ? 'cheapest city shop to buy from: ' + shopBest.c + ' sells at ' + SH.money(shopBest.p) : 'no shop read sells it (in stock)') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + (shopBest ? TXT : DIM) + ';white-space:nowrap;">' + (shopBest ? SH.n(shopBest.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopBest.c) + '</span>' : '&mdash;') + '</td>';
         var pcol = !shopPays ? DIM : (shopPays.p > best[0] ? GRN : TXT);
         html += '<td title="' + esc(shopPays ? 'city shop paying the most: ' + shopPays.c + ' pays ' + SH.money(shopPays.p) + (shopPays.p > best[0] ? ', more than the market\'s best offer' : '') : 'no shop read buys it') + '" style="text-align:right;padding:2px 4px;border-bottom:1px dotted ' + RULE + ';color:' + pcol + ';white-space:nowrap;">' + (shopPays ? SH.n(shopPays.p) + ' <span style="font-family:' + SERIF + ';color:' + MUTED + ';">' + esc(shopPays.c) + '</span>' : '&mdash;') + '</td></tr>';
+        if (mOpen) html += '<tr><td colspan="6" style="padding:0;border-bottom:1px dotted ' + RULE + ';">' + mktChart(key, shopBest, shopPays) + '</td></tr>';
       }
       html += '</table>';
-      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats every shop, orange when a shop is cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. <i>Shop BUY</i>: the cheapest city shop to buy from; <i>shop SELL</i>: the one paying the most, green when it pays more than the market\'s best offer. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
+      html += '<div style="margin-top:3px;font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">The cheapest offer per commodity, green when it beats every shop, orange when a shop is cheaper; hover it for the next offers. <i>Rift</i>: yours, orange under your minimum. <i>Shop BUY</i>: the cheapest city shop to buy from; <i>shop SELL</i>: the one paying the most, green when it pays more than the market\'s best offer. Click a commodity for its best offer over the last ' + SH.histDays + ' days. Click <i>Delos market</i> to walk there: CM BUY works only in the market.</div>';
     }
   }
 }

@@ -9,7 +9,7 @@ if (!client.loom.shopping) client.loom.shopping = {};
 var SH = client.loom.shopping;
 // busy (#318): true while our DIRECTORY's answer is still coming, so other
 // packages' probes don't take its lines (or we theirs).
-client.loom.registry.shopping = { version: "0.4.0", keyword: "SHOPPING", desc: "{{description}}",
+client.loom.registry.shopping = { version: "0.5.0", keyword: "SHOPPING", desc: "{{description}}",
   redraw: function () { run_function("shopping_render", [], "shopping"); },
   busy: function () {
     var S = client.loom.shopping, q = S.q, r = S.r;
@@ -1089,6 +1089,45 @@ for (var shMc in shMk) {
   SH.market[SH.key(shMc)] = { at: Number(shMk[shMc].at) || 0, name: String(shMk[shMc].name || shMc).slice(0, 40), asks: shMa };
 }
 SH.saveMarket = function () { SH.saveTable("shopping_market", SH.market); };
+// Price history per commodity (Ricardo, 2026-12-08): one entry per local
+// day, from every listing read (SCAN or a typed CM LIST): the day's lowest
+// and highest best offer, the last one, and the amount at it. Kept for
+// SH.histKeep days; the tab draws the last SH.histDays.
+// Saved: shopping_market_hist { comm: [["YYYY-MM-DD", low, high, last, qty], …] } (oldest first)
+SH.histDays = 30;
+SH.histKeep = 45;
+SH.dayOf = function (ts) {
+  var d = new Date(ts), p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+};
+SH.mhist = {};
+var shHr = SH.readTable("shopping_market_hist");
+for (var shHc in shHr) {
+  if (!shHr.hasOwnProperty(shHc) || !Array.isArray(shHr[shHc])) continue;
+  var shHe = shHr[shHc].filter(function (e) { return Array.isArray(e) && /^\d{4}-\d\d-\d\d$/.test(String(e[0])) && Number(e[3]) > 0; })
+    .map(function (e) { var l = Number(e[3]); return [String(e[0]), Number(e[1]) > 0 ? Number(e[1]) : l, Number(e[2]) > 0 ? Number(e[2]) : l, l, Math.max(0, Number(e[4]) || 0)]; });
+  if (shHe.length) SH.mhist[SH.key(shHc)] = shHe.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); }).slice(-SH.histKeep);
+}
+SH.saveHist = function () { SH.saveTable("shopping_market_hist", SH.mhist); };
+// Note one reading's best offer; true when something changed.
+SH.histNote = function (comm, ts, price, qty) {
+  if (!(price > 0) || !ts) return false;
+  var k = SH.key(comm), day = SH.dayOf(ts), H = SH.mhist[k] || (SH.mhist[k] = []);
+  var e = null;
+  for (var i = 0; i < H.length; i++) if (H[i][0] === day) e = H[i];
+  if (e) { e[1] = Math.min(e[1], price); e[2] = Math.max(e[2], price); e[3] = price; e[4] = qty || 0; }
+  else { H.push([day, price, price, price, qty || 0]); H.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); }); }
+  var cut = SH.dayOf(Date.now() - SH.histKeep * 86400000);
+  while (H.length && H[0][0] < cut) H.shift();
+  return true;
+};
+// The offers already saved start the history (once, on the first load).
+(function () {
+  var seeded = false;
+  for (var c in SH.market) if (SH.market.hasOwnProperty(c) && !SH.mhist[c] && SH.market[c].asks.length) seeded = SH.histNote(c, SH.market[c].at, SH.market[c].asks[0][0], SH.market[c].asks[0][1]) || seeded;
+  if (seeded) SH.saveHist();
+})();
+SH.mktOpen = SH.mktOpen || "";   // the commodity whose history is open in the tab
 // The word CM LIST and CM BUY take, where the commodity's name won't do
 // ("CM LIST stag's horn" lists everything; HORN works, Ricardo).
 SH.cmWords = { "stag's horn": "horn" };
@@ -1099,6 +1138,8 @@ SH.cmComm = function (name) {
   for (var c in SH.cmWords) if (SH.cmWords.hasOwnProperty(c) && SH.cmWords[c] === k) return c;
   return k;
 };
+// The market's commodities in the tab's order.
+SH.mktNames = function () { return Object.keys(SH.market).filter(function (k) { return SH.market[k].asks.length; }).sort(); };
 // Buying n from the asks read: the ceiling to give CM BUY (the dearest ask
 // needed), the average price, and how much the read offers held in all.
 SH.mktFill = function (comm, n) {
@@ -1157,11 +1198,13 @@ SH.mktDone = function () {
     if (!M.rows.hasOwnProperty(k)) continue;
     var a = M.rows[k].sort(function (x, y) { return x[0] - y[0]; }).slice(0, 12);
     SH.market[k] = { at: Date.now(), name: M.names[k] || k, asks: a };
+    if (a.length) SH.histNote(k, Date.now(), a[0][0], a[0][1]);
     got++;
   }
   // A scanned commodity nobody sells now: its old offers go.
   if (M.comm && !M.rows[M.comm] && M.hidden && SH.market[M.comm]) delete SH.market[M.comm];
   if (got || M.hidden) SH.saveMarket();
+  if (got) SH.saveHist();
   if (!M.hidden && got) SH.say("noted the market's offers for " + got + (got === 1 ? " commodity" : " commodities") + ".", "lime");
   run_function("shopping_render", [], "shopping");
   if (SH.scan) setTimeout(SH.scanNext, 300);
@@ -1245,6 +1288,7 @@ try {
     refresh: function (i) { var S = client.loom.shopping, l = S.waresShops(); if (l[i] !== undefined) S.refresh(l[i]); },
     scan: function () { var S = client.loom.shopping; if (S.scan) S.scanStop(); else S.scanStart(); },
     market: function () { client.loom.shopping.walk(client.loom.shopping.MKT); },
+    mktOpen: function (i) { var S = client.loom.shopping, l = S.mktNames ? S.mktNames() : []; if (l[i] === undefined) return; S.mktOpen = S.mktOpen === l[i] ? "" : l[i]; run_function("shopping_render", [], "shopping"); },
     marketFold: function () { var S = client.loom.shopping; S.marketFolded = !S.marketFolded; S.savePrices(); }
   };
 } catch (e) {}
