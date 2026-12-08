@@ -28,14 +28,14 @@ When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and roo
 
 ## The Mining tab
 
-Make a custom tab called **Mining**. It has four views, like Ripples, under a header that always shows when you can prospect next and, in orange, anything building a mine would lack (click it for the Mines view):
+Make a custom tab called **Mining**. It has four views, like Ripples, under a header that always shows when you can prospect next and what building a mine needs, in one row: **Gold**, **Stone**, **Iron** and **Warehouse**, each with ✓, ✕ or ? (not known yet); hover one for its numbers.
 
 ![The Mining tab](img/mining.png)
 
 - **Prospect**: the prospect under way (report and next-prospect bars), its free lodes with their verdicts and a city / personal claim to click, and the report line as it stands, with **write to the log** and **tell the clan** buttons. With nothing under way, it names the stronghold to go to next.
-- **Where**: every stronghold, the one left alone longest first, with how far its lodes are from coming back; all / mainland / Meropis. Click a name to walk there (with Atlas); **read the log** reads the clan log again.
-- **Mines**: your mines (lode, upkeep, squads), the ✓/✗ checklist for building, and the last collapses.
-- **Legions**: your squads from `LEGION LIST` (and `MORE`). Inside your mine, the tab says where you are, and a free squad's tile deploys it with one click (`LEGION DEPLOY SQUAD <n>`): miners at the end of the tunnel, soldiers at the entrance.
+- **Where**: every stronghold as a chip, as many per row as fit, the one left alone longest first, each with a clock that fills as its lodes come back (hover for who prospected it last and the last report); all / mainland / Meropis. Click one to walk there (with Atlas); **read the log** reads the clan log again.
+- **Mines**: your mines (lode, upkeep, squads) and the last collapses.
+- **Legions**: your squads from `LEGION LIST` (and `MORE`), miners first, then soldiers grouped by type. Inside your mine, the tab says where you are, and a free squad's tile deploys it with one click (`LEGION DEPLOY SQUAD <n>`): miners at the end of the tunnel, soldiers at the entrance.
 
 The tab moves on its own only three times: to Prospect when a crew returns, to Legions when you enter your mine, and back when you leave.
 

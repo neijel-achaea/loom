@@ -885,6 +885,23 @@ MI.checks = function () {
     ["Iron in the rift", MI.rift.iron, MI.reserve.iron, "RIFT COMMODITIES"]
   ];
 };
+// The header's row: Gold, Stone, Iron, Warehouse. ok is true, false, or null
+// (not known yet); tip is the hover.
+MI.reqs = function () {
+  var k = function (v) { return v !== undefined && v !== null; };
+  var gold = null, gtip = [];
+  if (k(MI.bank)) { gtip.push("bank " + MI.fmt(MI.bank) + " of " + MI.fmt(MI.reserve.bank)); gold = MI.bank >= MI.reserve.bank; }
+  if (k(MI.gold)) { gtip.push("gold on hand " + MI.fmt(MI.gold) + " of 50,000 (for legions)"); gold = (gold !== false) && MI.gold >= 50000; }
+  var one = function (label, have, need, how) {
+    return { label: label, ok: k(have) ? have >= need : null, tip: k(have) ? label + " in the rift: " + MI.fmt(have) + " of " + MI.fmt(need) + (have < need ? ", " + MI.fmt(need - have) + " short" : "") + " (550 and 230 a mine, kept twice over)" : label + ": not read yet (" + how + ")" };
+  };
+  return [
+    { label: "Gold", ok: gold, tip: gtip.length ? gtip.join(" · ") : "gold: not known yet (it comes with your login or a bank visit)" },
+    one("Stone", MI.rift.stone, MI.reserve.stone, "RIFT COMMODITIES"),
+    one("Iron", MI.rift.iron, MI.reserve.iron, "RIFT COMMODITIES"),
+    { label: "Warehouse", ok: MI.warehouse === undefined ? null : !!MI.warehouse, tip: MI.warehouse === undefined ? "warehouse: not checked yet (WAREHOUSE LIST)" : MI.warehouse ? "warehouse leased: " + MI.warehouse : "no warehouse: commodities from a collapse could end up in your inventory and decay (LEASE LIST at the Commodities shop, 6538)" }
+  ];
+};
 // The strongholds, ranked for the Where view (and the hint in Prospect).
 MI.ranked = function () {
   var now = Date.now(), out = [];

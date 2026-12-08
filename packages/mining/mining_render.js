@@ -45,11 +45,18 @@ function fmt(n) { return MI.fmt(n); }
 var html = '<div id="loom-mining" style="font-family:' + MONO + ';font-size:11px;color:' + TXT + ';background:' + BG + ';border:1px solid ' + RULE + ';padding:7px 8px 8px;min-height:100%;box-sizing:border-box;">';
 var glyph = '<svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align:-3px;margin-right:6px;" xmlns="http://www.w3.org/2000/svg"><path d="M2 5 Q8 0 14 5" fill="none" stroke="' + ACC + '" stroke-width="1.6"/><path d="M8 3 L8 15" stroke="' + EDGE + '" stroke-width="1.8"/></svg>';
 var nextTxt = MI.next > now ? "next prospect " + MI.dur(MI.next - now) : "prospect ready";
-html += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid ' + EDGE + ';padding-bottom:3px;">';
-html += '<div style="font-family:' + SERIF + ';color:' + ACC + ';font-size:14px;letter-spacing:0.22em;">' + glyph + 'MINING</div>';
-html += '<div style="font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.1em;color:' + (MI.next > now ? DEEP : OK) + ';font-size:11px;">' + nextTxt + '</div></div>';
-var short = MI.shortfall();
-if (short.length) html += '<div onclick="window.loomMining&&window.loomMining.view(\'mines\')" style="cursor:pointer;margin-top:4px;color:' + BAD + ';" title="what building a mine needs: the Mines view">&#10005; short for building: ' + esc(short.join(" · ")) + '</div>';
+html += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid ' + EDGE + ';padding-bottom:4px;">';
+html += '<div style="font-family:' + SERIF + ';color:' + ACC + ';font-size:18px;letter-spacing:0.22em;">' + glyph + 'MINING</div>';
+html += '<div style="font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.1em;color:' + (MI.next > now ? DEEP : OK) + ';font-size:13px;">' + nextTxt + '</div></div>';
+// What building a mine needs, in one row: hover for the numbers.
+var REQ = MI.reqs(), reqh = "";
+for (var qi = 0; qi < REQ.length; qi++) {
+  var rq = REQ[qi], rc = rq.ok === null ? DIM : rq.ok ? OK : BAD;
+  reqh += '<span title="' + esc(rq.tip) + '" style="display:inline-flex;align-items:center;gap:5px;cursor:default;">' +
+    '<span style="display:inline-block;width:15px;height:15px;border-radius:8px;text-align:center;line-height:15px;font-size:10px;color:' + BG + ';background:' + rc + ';">' + (rq.ok === null ? "?" : rq.ok ? "&#10003;" : "&#10005;") + '</span>' +
+    '<span style="font-family:' + SERIF + ';font-size:12.5px;color:' + (rq.ok === false ? BAD : TXT) + ';">' + rq.label + '</span></span>';
+}
+html += '<div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;">' + reqh + '</div>';
 
 var VW = [["prospect", "Prospect"], ["where", "Where"], ["mines", "Mines"], ["legions", "Legions"]];
 html += '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:5px 0 0;border-bottom:1px solid ' + RULE + ';">';
@@ -113,26 +120,32 @@ if (MI.view === "where") {
   var RG = [["all", "all"], ["mainland", "mainland"], ["meropis", "Meropis"]];
   var rgh = "";
   for (var ri = 0; ri < RG.length; ri++) rgh += '<span onclick="window.loomMining&&window.loomMining.region(\'' + RG[ri][0] + '\')" style="cursor:pointer;margin-left:4px;">' + chip(RG[ri][1], MI.region == RG[ri][0] ? ACC : EDGE, MI.region == RG[ri][0]) + '</span>';
-  var list = MI.ranked(), wrows = "", first = true;
+  var list = MI.ranked(), cells = "", first = true;
   for (var wi = 0; wi < list.length; wi++) {
     var w = list[wi], reg = w.s.region == "Meropis" ? "meropis" : "mainland";
     if (MI.region != "all" && MI.region != reg) continue;
-    var pct = w.s.noGeneral ? 0 : (w.age === null ? 100 : Math.min(100, w.age / MI.respawnMs * 100));
-    var ready = !w.s.noGeneral && pct >= 100;
+    var frac = w.s.noGeneral ? 0 : (w.age === null ? 1 : Math.min(1, w.age / MI.respawnMs));
+    var ready = !w.s.noGeneral && frac >= 1;
     var st = w.s.noGeneral ? "ice only" : ready ? "ready" : "in " + MI.age(MI.respawnMs - w.age);
     var top = first && ready;
     if (!w.s.noGeneral) first = false;
-    var tip = (w.report ? "last report: " + w.report.text : "") + (w.s.note ? (w.report ? " · " : "") + w.s.note : "");
-    wrows += '<div style="padding:3px 4px;border-bottom:1px dotted ' + RULE + ';' + (top ? 'background:' + SEL + ';' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' +
-      '<div style="display:flex;justify-content:space-between;gap:6px;">' +
-      '<span><span onclick="window.loomMining&&window.loomMining.walk(' + w.s.room + ')" style="cursor:pointer;color:' + (top ? HI : TXT) + ';border-bottom:1px dotted ' + EDGE + ';" title="walk there (Atlas)">' + esc(w.s.name) + '</span>' + (reg == "meropis" ? ' <span style="color:' + DIM + ';">Meropis</span>' : '') + '</span>' +
-      '<span style="color:' + (ready ? OK : w.s.noGeneral ? DIM : MUTED) + ';white-space:nowrap;">' + st + '</span></div>' +
-      '<div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;">' + bar(pct, ready ? OK : w.s.noGeneral ? DIM : DEEP, 4) + '</div>' +
-      '<span style="color:' + MUTED + ';white-space:nowrap;min-width:110px;text-align:right;">' + (w.start ? MI.age(w.age) + " · " + esc(w.start.who) : "none on record") + '</span></div></div>';
+    var tip = w.s.name + " (room " + w.s.room + ", " + w.s.region + ")" + (w.start ? " · last prospect " + MI.age(w.age) + " ago by " + w.start.who : " · no prospect on record") +
+      (w.report ? " · last report: " + w.report.text : "") + (w.s.note ? " · " + w.s.note : "") + " · click to walk there";
+    var col = ready ? OK : w.s.noGeneral ? DIM : ACC;
+    // A clock face filling up as the lodes come back.
+    var r = 8, cf = 2 * Math.PI * r;
+    var clock = '<svg width="22" height="22" viewBox="0 0 22 22" style="flex:none;" aria-hidden="true"><circle cx="11" cy="11" r="' + r + '" fill="none" stroke="' + TRACK + '" stroke-width="3"/>' +
+      (frac > 0 ? '<circle cx="11" cy="11" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-dasharray="' + (cf * frac).toFixed(2) + ' ' + cf.toFixed(2) + '" transform="rotate(-90 11 11)"/>' : '') +
+      (ready ? '<circle cx="11" cy="11" r="3" fill="' + OK + '"/>' : '') + '</svg>';
+    cells += '<div onclick="window.loomMining&&window.loomMining.walk(' + w.s.room + ')" title="' + esc(tip) + '" style="cursor:pointer;display:flex;gap:6px;align-items:center;min-width:0;padding:4px 6px;border:1px solid ' + (top ? ACC : RULE) + ';background:' + (top ? SEL : 'rgba(255,255,255,0.02)') + ';">' + clock +
+      '<div style="min-width:0;display:flex;flex-direction:column;">' +
+      '<span style="font-family:' + SERIF + ';font-size:12.5px;line-height:1.2;color:' + (top ? HI : TXT) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(w.s.name) + '</span>' +
+      '<span style="color:' + (ready ? OK : MUTED) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + st + (w.start ? ' <span style="color:' + DIM + ';">· ' + MI.age(w.age) + ' ' + esc(w.start.who) + '</span>' : '') + (reg == "meropis" ? ' <span style="color:' + DIM + ';">· M</span>' : '') + '</span></div></div>';
   }
+  var wrows = cells ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:5px;">' + cells + '</div>' : "";
   var readTxt = MI.readAt ? "read " + MI.clock(MI.readAt) : "not read this session";
   html += section("Where to prospect", rgh, wrows || quiet("None in this region."), true);
-  html += '<div style="display:flex;justify-content:space-between;gap:6px;margin-top:5px;color:' + MUTED + ';"><span>clan log ' + readTxt + ' · lodes back ~12 h · click a name to walk</span>' + btn("read the log", "window.loomMining&&window.loomMining.read()") + '</div>';
+  html += '<div style="display:flex;justify-content:space-between;gap:6px;margin-top:5px;color:' + MUTED + ';"><span>clan log ' + readTxt + ' · lodes back ~12 h · M: Meropis · click to walk</span>' + btn("read the log", "window.loomMining&&window.loomMining.read()") + '</div>';
 }
 
 // ---- Mines: yours, what building needs, collapses ------------------------
@@ -154,15 +167,6 @@ if (MI.view === "mines") {
       (!m.upkeep || !m.squads ? note("MINE SHOW " + esc(m.id || "") + " fills in upkeep and squads.") : "") + '</div>';
   }
   html += section("Your mines", keys.length ? (upk ? fmt(upk) + " gold/h" : "") : "", cards || quiet("No mines known. MINE LIST notes them."), true);
-  var ck = MI.checks(), crows = "";
-  for (var ci = 0; ci < ck.length; ci++) {
-    var k = ck[ci], known = k[1] !== undefined && k[1] !== null, good = known && k[1] >= k[2];
-    crows += '<div style="display:flex;align-items:center;gap:7px;padding:2px 0;border-bottom:1px dotted ' + RULE + ';">' +
-      '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;text-align:center;line-height:14px;font-size:10px;color:' + BG + ';background:' + (!known ? DIM : good ? OK : BAD) + ';">' + (!known ? "?" : good ? "&#10003;" : "&#10005;") + '</span>' +
-      '<span style="flex:1;font-family:' + SERIF + ';font-size:12px;">' + k[0] + '</span>' +
-      '<span style="color:' + (!known ? MUTED : good ? OK : BAD) + ';">' + (known ? fmt(k[1]) + " of " + fmt(k[2]) : esc(k[3])) + '</span></div>';
-  }
-  html += section("Ready to build", "", crows + note("Stone and iron: 550 and 230 a mine, kept twice over. The ministry refunds city mines."));
   if (MI.collapses.length) {
     var col = "";
     for (var ki = MI.collapses.length - 1; ki >= 0 && ki >= MI.collapses.length - 5; ki--) {
@@ -189,23 +193,37 @@ if (MI.view === "legions") {
     for (var di = 0; di < ids.length; di++) { var dq = MI.squads[ids[di]]; if (dq.status == "deployed") { dep += dq.str || 0; if (MI.isMiner(dq)) depMin += dq.str || 0; } }
     var cap = MI.cap || 480;
     if (MI.inMine) html += section("Troops deployed", dep + " / " + cap, bar(dep / cap * 100, ACC, 6) + '<div style="color:' + MUTED + ';">miners ' + depMin + ' · soldiers ' + (dep - depMin) + ' (every squad you have deployed, across your mines)</div>', true);
+    var tile = function (q, click) {
+      var isDep = q.status == "deployed";
+      click = click && !isDep;
+      return '<span' + (click ? ' onclick="window.loomMining&&window.loomMining.deploy(' + q.id + ')"' : '') + ' title="' + esc(q.name + ", level " + q.lvl + ", strength " + q.str + (q.spec && q.spec != "None" ? ", " + q.spec : "") + (isDep ? ", deployed" : click ? ": click to deploy" : "")) + '" style="' + (click ? 'cursor:pointer;' : '') + 'display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:36px;margin:0 4px 4px 0;border-radius:3px;border:1px solid ' + (isDep ? RULE : click ? ACC : EDGE) + ';background:' + (isDep ? TRACK : PANEL) + ';color:' + (isDep ? DIM : HI) + ';">' +
+        '<span>#' + q.id + '</span><span style="font-size:9px;font-family:' + SERIF + ';color:' + (isDep ? DIM : MUTED) + ';">' + (isDep ? "deployed" : "lvl " + q.lvl) + '</span></span>';
+    };
+    // Miners, then soldiers grouped by type (heavies, assassins, archers, …).
     var groups = [["Miners", true, "end"], ["Soldiers", false, "entrance"]];
     for (var gi2 = 0; gi2 < groups.length; gi2++) {
-      var G = groups[gi2], tiles = "", n = 0, free = 0;
+      var G = groups[gi2], n = 0, free = 0, byType = {}, order = [];
       var here = MI.inMine && spot == G[2];
       for (var ti = 0; ti < ids.length; ti++) {
         var q = MI.squads[ids[ti]];
         if (MI.isMiner(q) != G[1]) continue;
         n++;
-        var isDep = q.status == "deployed";
-        if (!isDep) free++;
-        var click = here && !isDep;
-        tiles += '<span' + (click ? ' onclick="window.loomMining&&window.loomMining.deploy(' + q.id + ')"' : '') + ' title="' + esc(q.name + ", level " + q.lvl + ", strength " + q.str + (q.spec && q.spec != "None" ? ", " + q.spec : "") + (click ? ": click to deploy" : "")) + '" style="' + (click ? 'cursor:pointer;' : '') + 'display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:36px;margin:0 4px 4px 0;border-radius:3px;border:1px solid ' + (isDep ? RULE : click ? ACC : EDGE) + ';background:' + (isDep ? TRACK : PANEL) + ';color:' + (isDep ? DIM : HI) + ';">' +
-          '<span>#' + q.id + '</span><span style="font-size:9px;font-family:' + SERIF + ';color:' + (isDep ? DIM : MUTED) + ';">' + (isDep ? "deployed" : "lvl " + q.lvl) + '</span></span>';
+        if (q.status != "deployed") free++;
+        if (!byType[q.type]) { byType[q.type] = []; order.push(q.type); }
+        byType[q.type].push(q);
       }
       if (!n) continue;
+      var body = "";
+      for (var ot = 0; ot < order.length; ot++) {
+        var tl = byType[order[ot]], tt = "", tf = 0;
+        for (var tq = 0; tq < tl.length; tq++) { tt += tile(tl[tq], here); if (tl[tq].status != "deployed") tf++; }
+        if (G[1]) body += '<div style="display:flex;flex-wrap:wrap;">' + tt + '</div>';
+        else body += '<div style="display:flex;align-items:flex-start;gap:8px;">' +
+          '<span style="flex:none;width:68px;padding-top:6px;">' + caps(esc(order[ot]), MUTED, 11) + '<br><span style="color:' + DIM + ';">' + tf + ' free</span></span>' +
+          '<div style="display:flex;flex-wrap:wrap;">' + tt + '</div></div>';
+      }
       var gright = free + " free of " + n + (MI.inMine ? (here ? " · click to deploy" + (G[1] ? " (100 gold)" : "") : " · deploy at the " + (G[1] ? "end of the tunnel" : "entrance")) : "");
-      html += section(G[0], gright, '<div style="display:flex;flex-wrap:wrap;' + (MI.inMine && !here ? 'opacity:.55;' : '') + '">' + tiles + '</div>');
+      html += section(G[0], gright, '<div style="' + (MI.inMine && !here ? 'opacity:.55;' : '') + '">' + body + '</div>');
     }
     html += note("From LEGION LIST" + (MI.inMine ? "" : ". Inside your mine, free squads become clickable: one click, one LEGION DEPLOY SQUAD") + ".");
   }
