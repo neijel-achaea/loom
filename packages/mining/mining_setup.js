@@ -12,38 +12,45 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 client.loom.registry.mining = { version: "0.1.0", keyword: "MINING", desc: "{{description}}" };
 
-// Strongholds (CLHELP STRONGHOLDS): name, room number, region, and the short
-// names clan members write in the log (for reading it later). Data, so a
+// Strongholds (CLHELP STRONGHOLDS): name, the room's name (the crew's return
+// names it), room number, region, and the short names clan members write in
+// the log (for reading it later). Data, so a
 // player whose clan knows more of them can add rows.
 MI.strongholds = [
-  { name: "Mhojave Desert", room: 315, region: "mainland", alias: ["mhojave"] },
-  { name: "Dakhota Hills", room: 1106, region: "mainland", alias: ["dakhota"] },
-  { name: "Siroccian Mountains", room: 2982, region: "mainland", alias: ["siroccians", "siroccian"] },
-  { name: "Shamtota Hills", room: 1431, region: "mainland", alias: ["shamtota"] },
-  { name: "Pash Valley", room: 1721, region: "mainland", alias: ["pash"], note: "only a few rooms: do it last" },
-  { name: "Central Vashnars", room: 2014, region: "mainland", alias: ["central vashnars", "cv"] },
-  { name: "Dun Valley", room: 3796, region: "mainland", alias: ["dun valley", "dun"] },
-  { name: "Granite Hills East", room: 9097, region: "mainland", alias: ["ghe", "granite east"] },
-  { name: "Granite Hills West", room: 9146, region: "mainland", alias: ["ghw", "granite west"] },
-  { name: "Southern Vashnars S", room: 10295, region: "mainland", alias: ["southern vashnars south", "sv s", "svs"] },
-  { name: "Southern Vashnars N", room: 10409, region: "mainland", alias: ["southern vashnars north", "sv n", "svn"] },
-  { name: "Tundra", room: 11254, region: "mainland", alias: ["tundra"], note: "only coal, iron and bone" },
-  { name: "Fissure", room: 20259, region: "mainland", alias: ["fissure"], note: "only ice: no generals", noGeneral: true },
-  { name: "Sarave Foothills", room: 48413, region: "Meropis", alias: ["sarave"] },
-  { name: "N Vasnari Mountains N", room: 26500, region: "Meropis", alias: ["northern vasnari mountains n", "n vasnari n"] },
-  { name: "N Vasnari Mountains S", room: 26754, region: "Meropis", alias: ["northern vasnari mountains s", "n vasnari s"] },
-  { name: "C Vasnari Mountains N", room: 36857, region: "Meropis", alias: ["central vasnari mountains n", "c vasnari n"] },
-  { name: "C Vasnari Mountains S", room: 26942, region: "Meropis", alias: ["central vasnari mountains s", "c vasnari s"] },
-  { name: "Judgement Mountain", room: 35139, region: "Meropis", alias: ["judgement"] }
+  { name: "Mhojave Desert", desc: "Amid the vast Mhojave", room: 315, region: "mainland", alias: ["mhojave"] },
+  { name: "Dakhota Hills", desc: "Hillside near a lake", room: 1106, region: "mainland", alias: ["dakhota"] },
+  { name: "Siroccian Mountains", desc: "Scrubby slope of Siroccian mountains", room: 2982, region: "mainland", alias: ["siroccians", "siroccian"] },
+  { name: "Shamtota Hills", desc: "Northern Shamtota nearing Pachacacha", room: 1431, region: "mainland", alias: ["shamtota"] },
+  { name: "Pash Valley", desc: "Along the southern rim of Pash Valley", room: 1721, region: "mainland", alias: ["pash"], note: "only a few rooms: do it last" },
+  { name: "Central Vashnars", desc: "Valley in the shadow of Dun mountain", room: 2014, region: "mainland", alias: ["central vashnars", "cv"] },
+  { name: "Dun Valley", desc: "The base of the descent into Dun Valley", room: 3796, region: "mainland", alias: ["dun valley", "dun"] },
+  { name: "Granite Hills East", desc: "Pathway between steep hills", room: 9097, region: "mainland", alias: ["ghe", "granite east"] },
+  { name: "Granite Hills West", desc: "Through the rolling hills", room: 9146, region: "mainland", alias: ["ghw", "granite west"] },
+  { name: "Southern Vashnars S", desc: "Among some small mountains", room: 10295, region: "mainland", alias: ["southern vashnars south", "sv s", "svs"] },
+  { name: "Southern Vashnars N", desc: "Into the mountains", room: 10409, region: "mainland", alias: ["southern vashnars north", "sv n", "svn"] },
+  { name: "Tundra", desc: "Ice plains", room: 11254, region: "mainland", alias: ["tundra"], note: "only coal, iron and bone" },
+  { name: "Fissure", desc: "Broad overlook above the fissure", room: 20259, region: "mainland", alias: ["fissure"], note: "only ice: no generals", noGeneral: true },
+  { name: "Sarave Foothills", desc: "A dank cavern entrance", room: 48413, region: "Meropis", alias: ["sarave"] },
+  { name: "N Vasnari Mountains N", desc: "Among alpine bromeliads", room: 26500, region: "Meropis", alias: ["northern vasnari mountains n", "n vasnari n"] },
+  { name: "N Vasnari Mountains S", desc: "Dragonspine Ridge", room: 26754, region: "Meropis", alias: ["northern vasnari mountains s", "n vasnari s"] },
+  { name: "C Vasnari Mountains N", desc: "A plateau on the mountainside", room: 36857, region: "Meropis", alias: ["central vasnari mountains n", "c vasnari n"] },
+  { name: "C Vasnari Mountains S", desc: "Secluded hot springs", room: 26942, region: "Meropis", alias: ["central vasnari mountains s", "c vasnari s"] },
+  { name: "Judgement Mountain", desc: "Amid giant boulders", room: 35139, region: "Meropis", alias: ["judgement"] }
 ];
 MI.byRoom = {};
-for (var miI = 0; miI < MI.strongholds.length; miI++) MI.byRoom[String(MI.strongholds[miI].room)] = MI.strongholds[miI];
+MI.byDesc = {};
+for (var miI = 0; miI < MI.strongholds.length; miI++) {
+  MI.byRoom[String(MI.strongholds[miI].room)] = MI.strongholds[miI];
+  MI.byDesc[MI.strongholds[miI].desc.toLowerCase()] = MI.strongholds[miI];
+}
 
 // Timings (Thundarsa): a general crew reports after 15 minutes and can be
 // hired again after an hour; a specific one after 5 and 20.
 MI.times = { general: { report: 15 * 60000, cooldown: 60 * 60000 }, specific: { report: 5 * 60000, cooldown: 20 * 60000 } };
 // The clan log the lines are written to.
 MI.clan = "cmg";
+// How late the crew can be before Mining suggests PROSPECT REPORTS.
+MI.graceMs = 3 * 60000;
 MI.keepLog = 200;
 
 // Saved state. A variable that isn't a readable table starts afresh.
@@ -146,6 +153,42 @@ MI.cooldown = function (text) {
   MI.nextTold = false;
   MI.save();
 };
+// "Your prospecting crew returns to the mining camp located at The base of
+// the descent into Dun Valley, having discovered 2 lodes, with 2 having had
+// mines already built on them." The game does announce it (the clan guide
+// says it doesn't). The report line is drafted from it: written at once when
+// nothing is left, otherwise shown, for PROSPECT REPORTS and a note.
+MI.returned = function (where, found, taken) {
+  var now = Date.now();
+  var s = MI.byDesc[String(where || "").toLowerCase()];
+  var place = s ? s.name : String(where || "");
+  found = parseInt(found, 10) || 0;
+  taken = Math.min(found, parseInt(taken, 10) || 0);
+  var c = MI.current;
+  // A crew hired before Mining saw it: note it from here.
+  if (!c || c.place != place || c.returned) {
+    c = MI.current = { at: now, type: "general", what: "general", place: place, room: s ? String(s.room) : "", readyTold: true, untimed: true };
+    MI.log.push({ at: now, type: "general", what: "general", place: place, room: c.room });
+  }
+  c.returned = now;
+  c.readyTold = true;
+  c.found = found;
+  c.taken = taken;
+  var e = MI.log.length ? MI.log[MI.log.length - 1] : null;
+  if (e && e.place == place) { e.found = found; e.taken = taken; }
+  var left = found - taken;
+  if (left > 0) {
+    c.reported = false;
+    MI.save();
+    MI.say(place + ": " + left + " lode" + (left == 1 ? "" : "s") + " free of " + found + ". PROSPECT REPORTS for where, PROSPECT HERE there for the size; then MINING REPORT " + found + " <taken, yours included> <what's left, e.g. medium coal at 10418>.", "lime");
+    MI.say("draft: " + MI.reportLine(found, taken));
+  } else {
+    c.reported = true;
+    MI.save();
+    MI.say(place + ": " + found + " lode" + (found == 1 ? "" : "s") + " found, none free.");
+    MI.post(MI.reportLine(found, taken));
+  }
+};
 // At each prompt: say once when the report is in, and once when you can
 // prospect again.
 MI.tick = function () {
@@ -153,10 +196,11 @@ MI.tick = function () {
   var c = MI.current;
   if (c && !c.readyTold) {
     var t = MI.times[c.type] || MI.times.general;
-    if (now - c.at >= t.report) {
+    // The crew's return announces it; this is only for one that was missed.
+    if (now - c.at >= t.report + MI.graceMs) {
       c.readyTold = true;
       MI.save();
-      MI.say("the prospect at " + c.place + " should have reported: PROSPECT REPORTS, then MINING REPORT <found> <taken> for the log.", "lime");
+      MI.say("no word yet from the crew at " + c.place + ": PROSPECT REPORTS shows what it found.");
     }
   }
   if (MI.next && !MI.nextTold && now >= MI.next) {

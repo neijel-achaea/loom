@@ -99,6 +99,30 @@
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect crew returns",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "highlight",
+          "enabled": true,
+          "highlight_fg": "#00ffb3",
+          "highlight_bg": "#000000",
+          "highlight": "line",
+          "highlight_backref": ""
+        },
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_return.js"
+        }
+      ],
+      "text": "^Your prospecting crew returns to the mining camp located at (.+?), having discovered (\\d+|no) lodes?(?:, with (\\d+|no|none) having had (?:a )?mines? already built on (?:them|it))?",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
     }
   ],
   "description": "Times your prospects, knows the strongholds, drafts the clan log lines"

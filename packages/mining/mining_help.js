@@ -10,7 +10,7 @@ var hlRows = [
   ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],
   ["MINING RESET", "forget the prospect under way and the cooldown (history kept)"],
   ["MINING DEBUG", "internal state"],
-  ["PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). Mining says when each is due. COOLDOWNS sets the cooldown if you hired without Mining."]
+  ["PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining."]
 ];
 var hlW = 0;
 for (var hlI = 0; hlI < hlRows.length; hlI++) {
