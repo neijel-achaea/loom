@@ -132,6 +132,118 @@
     },
     {
       "type": "trigger",
+      "name": "Prospect reports header",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_reports_head.js"
+        }
+      ],
+      "text": "^ID\\s+Comm\\s+Room\\s+Area\\s*$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect reports rule",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_reports_rule.js"
+        }
+      ],
+      "text": "^-{20,}$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect reports row",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_reports_row.js"
+        }
+      ],
+      "text": "^\\s*(\\d+)\\s+([a-z][a-z ]*?)\\s+\\((\\d+)\\)\\s+(.*)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect here",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_here.js"
+        }
+      ],
+      "text": "^You determine that there is an? (\\w+) lode of ([a-z ]+?) here(.*)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Lode in this room",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_at_lode.js"
+        }
+      ],
+      "text": "Consulting your report, you note that there should be an? ([a-z ]+?) lode here\\.",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Lode yielded",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_yield.js"
+        }
+      ],
+      "text": "^Shuffling through the pages of your report, you extract the relevant one and hand it to (\\w+) to handle\\.",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Clan log written",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_scribe.js"
+        }
+      ],
+      "text": "^The scribe dutifully records your words: \\S+ \\S+ - (.+)$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
       "name": "Mining every line",
       "enabled": true,
       "actions": [

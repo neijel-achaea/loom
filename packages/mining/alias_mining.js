@@ -16,18 +16,66 @@ if (miA[0] === "" || miA[0] === "status") {
   MI.say("AUTOREPORT is " + (MI.autoReport ? "ON" : "OFF") + ". MINING AUTOREPORT ON|OFF to change it.");
 } else if (miA[0] === "report") {
   // REPORT <found> <built> [note]: the report line for the last prospect.
+  // built: the mines already there (the crew's count). Without a note, the
+  // lodes left are listed from PROSPECT REPORTS/HERE and MINING CLAIM.
   var miM = /^report\s+(\d+)\s+(\d+)\s*(.*)$/i.exec(miRaw);
   if (!miM) {
-    MI.say("MINING REPORT <found> <built> [type left and claim, e.g. 1 coal available, claimed as city mine].", "orange");
+    MI.say("MINING REPORT <found> <built> [note]. built: the mines already there; the note defaults to the lodes left (1 small coal and 1 carbon available).", "orange");
   } else if (parseInt(miM[2], 10) > parseInt(miM[1], 10)) {
     MI.say("more built (" + miM[2] + ") than found (" + miM[1] + ")?", "orange");
   } else {
     var miF = parseInt(miM[1], 10), miT = parseInt(miM[2], 10);
+    var miNote = miM[3] || (miF > miT ? MI.autoNote() : "");
     var miL = MI.log.length ? MI.log[MI.log.length - 1] : null;
-    if (miL) { miL.found = miF; miL.taken = miT; if (miM[3]) miL.note = miM[3]; }
+    if (miL) { miL.found = miF; miL.taken = miT; if (miNote) miL.note = miNote; }
     if (MI.current) MI.current.reported = true;
     MI.save();
-    MI.post(MI.reportLine(miF, miT, miM[3], MI.placeName(miL ? miL.place : (MI.current ? MI.current.place : ""))));
+    var miLine = MI.reportLine(miF, miT, miNote, MI.placeName(miL ? miL.place : (MI.current ? MI.current.place : "")));
+    MI.post(miLine);
+    if (miF > miT) MI.announce(miLine);
+  }
+} else if (miA[0] === "autoclt" && (miA[1] === "on" || miA[1] === "off")) {
+  MI.autoClt = miA[1] === "on";
+  set_variable("mining_autoclt", miA[1]);
+  if (client.loom.notify) client.loom.notify("mining");
+  MI.say("AUTOCLT " + miA[1].toUpperCase() + (MI.autoClt ? ": report lines with free lodes are told on the clan's channel (CLAN " + MI.clan.toUpperCase() + " TELL)." : "."), "lime");
+} else if (miA[0] === "autoclt") {
+  MI.say("AUTOCLT is " + (MI.autoClt ? "ON" : "OFF") + ". MINING AUTOCLT ON|OFF to change it.");
+} else if (miA[0] === "accept") {
+  // ACCEPT [<commodity> <size>|OFF]: the smallest lode worth taking.
+  if (!miA[1]) {
+    var miAc = [];
+    for (var miK in MI.accept) if (MI.accept.hasOwnProperty(miK)) miAc.push(miK + " " + MI.accept[miK] + "+");
+    MI.say("worth taking: " + (miAc.length ? miAc.join(", ") : "nothing yet") + ". MINING ACCEPT <commodity> <" + MI.sizes.join("|") + "|OFF> to change it.");
+  } else if (miA[2] === "off") {
+    var miWas = !!MI.accept[MI.comm(miA[1])];
+    delete MI.accept[MI.comm(miA[1])];
+    set_variable("mining_accept", MI.accept);
+    MI.say(MI.comm(miA[1]) + (miWas ? " taken off your list." : " wasn't on your list."), miWas ? "lime" : "cyan");
+  } else if (miA[2] && MI.sizes.indexOf(miA[2]) >= 0) {
+    MI.accept[MI.comm(miA[1])] = miA[2];
+    set_variable("mining_accept", MI.accept);
+    MI.say(MI.comm(miA[1]) + ": " + miA[2] + " and up is worth taking.", "lime");
+  } else {
+    MI.say("MINING ACCEPT <commodity> <" + MI.sizes.join("|") + "|OFF>.", "orange");
+  }
+} else if (miA[0] === "claim") {
+  // CLAIM <id> CITY|PERSONAL|NONE: who a free lode goes to, for the report.
+  var miLs = MI.lodes(), miLo = null;
+  for (var miJ = 0; miJ < miLs.length; miJ++) if (String(miLs[miJ].id) === miA[1] || miLs[miJ].room === miA[1]) miLo = miLs[miJ];
+  if (!miLo || ["city", "personal", "none"].indexOf(miA[2]) < 0) {
+    MI.say("MINING CLAIM <id|room> CITY|PERSONAL|NONE, with the ID from PROSPECT REPORTS.", "orange");
+  } else {
+    miLo.claim = miA[2] === "none" ? "" : miA[2];
+    MI.save();
+    MI.say(miLo.comm + " at " + miLo.room + (miLo.claim ? ": claimed as " + miLo.claim + " mine." : ": not claimed."), "lime");
+  }
+} else if (miA[0] === "lodes") {
+  var miLz = MI.lodes();
+  if (!miLz.length) MI.say("no lodes known: PROSPECT REPORTS lists them.");
+  for (var miZ = 0; miZ < miLz.length; miZ++) {
+    var miX = miLz[miZ], miV = MI.verdict(miX.comm, miX.size);
+    MI.say(miX.id + ". " + (miX.size ? miX.size + " " : "") + miX.comm + " at " + miX.room + " (" + miX.name + ")" + (miX.pct ? ", " + miX.pct + "% mined" : "") + (miV == "take" ? ": worth taking" : miV == "skip" ? ": too small" : miV == "other" ? ": not on your list" : ": size unknown (PROSPECT HERE)") + (miX.claim ? ", claimed as " + miX.claim + " mine" : "") + ".", miV == "take" ? "lime" : miV == "skip" ? "orange" : "cyan");
   }
 } else if (miA[0] === "where") {
   // Read yesterday's and today's clan log, then rank; WHERE CACHED skips the read.

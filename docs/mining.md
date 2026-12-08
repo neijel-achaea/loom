@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.3.2.*
+*This page describes mining 0.4.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -16,9 +16,15 @@ It also drafts your lines for the clan log, following the Cyrenian Mining Guild'
 
 - on hiring: `[Dakhota Hills] Initiating a general prospect.`
 - when the crew returns with every lode built on: `[Dun Valley] Prospect Report: 2 lodes found, with 2 built, none available.`
-- when some are free, after `PROSPECT REPORTS` and `PROSPECT HERE`, with `MINING REPORT 5 4 1 carbon available, claimed as city mine`: `[Dakhota Hills] Prospect Report: 5 lodes found, with 4 built, and 1 carbon available, claimed as city mine.` (Count your own new mine among those built; if you give a lode away or have no slots left, `MINING REPORT 5 4 1 carbon available`.)
+- when some are free: `[Sarave Foothills] Prospect Report: 5 lodes found, with 3 built, and 1 small coal and 1 small carbon available.` with `MINING REPORT 5 3`, once you've checked them (below). *Built* is the mines already there, the crew's count; a lode you take yourself stays among those available, with its claim: `…, and 1 medium coal available, claimed as city mine.` If you give a lode away or have no slots left, leave it unclaimed.
 
 By default the lines are only shown, as a `WRITELOG CMG …` command to copy. With `MINING AUTOREPORT ON` Mining writes them to the log itself (never while Loom is paused).
+
+## Lodes
+
+When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and room); Mining reads the table and says which are on your list. In a lode's room, `PROSPECT HERE` gives its size, and Mining says whether it's worth taking: by default **ironore and coal medium and up, carbon, silver and gold small and up** (Thundarsa: the city doesn't take small coal or most small lodes, and never passes carbon, silver or gold unless tiny). Walking into a lode's room (the game notes "there should be a coal lode here"), Mining reminds you to `PROSPECT HERE`. A lode you give away with `PROSPECT YIELD <id> TO <name>` (in its room) is noted, goes into the report as "yielded to …", and Mining reminds you to message the minister for your finder's fee. With AUTOREPORT on, Mining says when the scribe has recorded its line. `MINING ACCEPT coal small` or `MINING ACCEPT rawstone medium` changes the list, `MINING ACCEPT carbon OFF` takes one off. A partly mined lode (a % in the line) is flagged for you to judge.
+
+`MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
 
 ## Where to prospect
 
@@ -44,7 +50,11 @@ Mining works on its own. Loom's integrations add to it; each is a link, on as so
 | Command | What it does |
 |---|---|
 | `MINING` | status: the prospect under way, the next one, and the stronghold here |
-| `MINING REPORT <found> <built> [note]` | the report line for your last prospect; note: the type left and its claim (1 coal available, claimed as city mine) |
+| `MINING REPORT <found> <built> [note]` | the report line for your last prospect; built: the mines already there; the note defaults to the lodes left |
+| `MINING LODES` | the free lodes of your last prospect, with size and verdict |
+| `MINING ACCEPT [<commodity> <size>\|OFF]` | the smallest lode worth taking per commodity (default ironore and coal medium; carbon, silver, gold small) |
+| `MINING CLAIM <id> CITY\|PERSONAL\|NONE` | who a free lode goes to, for the report line |
+| `MINING AUTOCLT [ON\|OFF]` | tell report lines with free lodes on the clan's channel (default OFF) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |
 | `MINING WHERE [CACHED]` | reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read |
 | `MINING STRONGHOLDS` | every stronghold, its room, and your last prospect there |
