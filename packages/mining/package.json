@@ -1,0 +1,129 @@
+{
+  "type": "group",
+  "name": "mining",
+  "enabled": true,
+  "items": [
+    {
+      "type": "function",
+      "name": "onInstall",
+      "enabled": true,
+      "code": "@file:oninstall.js"
+    },
+    {
+      "type": "function",
+      "name": "onUninstall",
+      "enabled": true,
+      "code": "@file:onuninstall.js"
+    },
+    {
+      "type": "function",
+      "name": "onLoad",
+      "enabled": true,
+      "code": "@file:onload.js"
+    },
+    {
+      "type": "function",
+      "name": "onGMCP",
+      "enabled": true,
+      "code": "@file:ongmcp.js"
+    },
+    {
+      "type": "function",
+      "name": "mining_setup",
+      "enabled": true,
+      "code": "@file:mining_setup.js"
+    },
+    {
+      "type": "function",
+      "name": "mining_status",
+      "enabled": true,
+      "code": "@file:mining_status.js"
+    },
+    {
+      "type": "function",
+      "name": "mining_strongholds",
+      "enabled": true,
+      "code": "@file:mining_strongholds.js"
+    },
+    {
+      "type": "function",
+      "name": "mining_help",
+      "enabled": true,
+      "code": "@file:mining_help.js"
+    },
+    {
+      "type": "alias",
+      "name": "Mining control",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:alias_mining.js"
+        }
+      ],
+      "text": "^mining(?:\\s+(.*))?$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": false,
+      "prefix_suffix": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect hired",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_hire.js"
+        }
+      ],
+      "text": "^You pay the ([\\d,]+) gold sovereigns in order to hire (.+?) prospecting crew\\.",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospecting cooldown",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_cooldown.js"
+        }
+      ],
+      "text": "^Prospecting: (.+)\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Prospect crew returns",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "highlight",
+          "enabled": true,
+          "highlight_fg": "#00ffb3",
+          "highlight_bg": "#000000",
+          "highlight": "line",
+          "highlight_backref": ""
+        },
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_return.js"
+        }
+      ],
+      "text": "^Your prospecting crew returns to the mining camp located at (.+?), having discovered (\\d+|no) lodes?(?:, with (\\d+|no|none) having had (?:a )?mines? already built on (?:them|it))?",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    }
+  ],
+  "description": "Times your prospects, knows the strongholds, drafts the clan log lines"
+}

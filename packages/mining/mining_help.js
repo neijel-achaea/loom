@@ -1,0 +1,39 @@
+// mining_help -- the HELP screen. Printed in a monospace block through
+// nexusclient.add_html_line when this Nexus has it, so the columns line up;
+// otherwise as plain notices.
+var hlTitle = "[mining] keeps the time of your prospects and drafts the clan log lines. Commands:";
+// [command, what it does]; a one-element row is a note or section line.
+var hlRows = [
+  ["MINING", "status: the prospect under way, the next one, and the stronghold here"],
+  ["MINING REPORT <found> <taken> [note]", "the report line for your last prospect (note: lodes left)"],
+  ["MINING AUTOREPORT [ON|OFF]", "write log lines to the clan log yourself, or let Mining (default OFF)"],
+  ["MINING STRONGHOLDS", "every stronghold, its room, and your last prospect there"],
+  ["MINING RESET", "forget the prospect under way and the cooldown (history kept)"],
+  ["MINING DEBUG", "internal state"],
+  ["PROSPECT HIRE at a stronghold starts the clock: the report comes 15 minutes later (5 for a specific crew), and you can hire again after an hour (20 minutes). The crew's return is announced: Mining drafts the report line from it (and writes it when no lode is free), and says when you can hire again. COOLDOWNS sets the cooldown if you hired without Mining."]
+];
+var hlW = 0;
+for (var hlI = 0; hlI < hlRows.length; hlI++) {
+  if (hlRows[hlI].length > 1 && hlRows[hlI][0].length > hlW) hlW = hlRows[hlI][0].length;
+}
+var hlPad = "                                                            ";
+var hlHtml = (typeof nexusclient != "undefined" && nexusclient && typeof nexusclient.add_html_line == "function");
+var hlOut = [];
+if (!hlHtml) display_notice(hlTitle, "cyan");
+for (var hlJ = 0; hlJ < hlRows.length; hlJ++) {
+  var hlR = hlRows[hlJ];
+  var hlCmd = hlR.length > 1 ? hlR[0] : "";
+  var hlText = hlR.length > 1 ? hlR[1] : hlR[0];
+  if (hlR.length > 1) hlCmd = (hlCmd + hlPad).substring(0, hlW + 3);
+  if (hlHtml) {
+    hlCmd = hlCmd.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    hlText = hlText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    hlOut.push("  " + (hlR.length > 1 ? '<span style="color:#00ffff">' + hlCmd + '</span>' + '<span style="color:#9fc9c9">' + hlText + '</span>' : '<span style="color:#9fc9c9">' + hlText + '</span>'));
+  } else {
+    display_notice("  " + hlCmd + hlText, "cyan");
+  }
+}
+if (hlHtml) {
+  display_notice(hlTitle, "cyan");
+  nexusclient.add_html_line('<span style="font-family:\'Courier New\',monospace;white-space:pre">' + hlOut.join("\n") + '</span>');
+}

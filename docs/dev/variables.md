@@ -407,6 +407,15 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `crystalism_default_min` | legacy | 0.5 | old name of magi_default_min |  |
 | `crystalism_rift` | legacy | 0.5 | old name of magi_rift |  |
 
+## mining
+
+| Variable | Kind | Since | Holds | Was |
+|---|---|---|---|---|
+| `mining_autoreport` | setting | 1.2 | "on" when log lines are written to the clan log (default off) |  |
+| `mining_prospect` | data | 1.2 | the prospect under way: when, crew type, place, room |  |
+| `mining_next` | data | 1.2 | when the next prospect can be hired (ms) |  |
+| `mining_log` | data | 1.2 | your own prospects, the last 200: when, type, place, found, taken |  |
+
 ## partycomms
 
 | Variable | Kind | Since | Holds | Was |
