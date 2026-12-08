@@ -9,7 +9,7 @@ if (!client.loom.shopping) client.loom.shopping = {};
 var SH = client.loom.shopping;
 // busy (#318): true while our DIRECTORY's answer is still coming, so other
 // packages' probes don't take its lines (or we theirs).
-client.loom.registry.shopping = { version: "0.3.0", keyword: "SHOPPING", desc: "{{description}}",
+client.loom.registry.shopping = { version: "0.4.0", keyword: "SHOPPING", desc: "{{description}}",
   redraw: function () { run_function("shopping_render", [], "shopping"); },
   busy: function () {
     var S = client.loom.shopping, q = S.q, r = S.r;
@@ -842,7 +842,7 @@ for (var shWsk in shWr) {
   if (!shWr.hasOwnProperty(shWsk) || !shWr[shWsk] || typeof shWr[shWsk] != "object") continue;
   var shWo = shWr[shWsk], shWit = {};
   if (shWo.items && typeof shWo.items == "object") for (var shWc in shWo.items) if (shWo.items.hasOwnProperty(shWc) && Array.isArray(shWo.items[shWc])) shWit[SH.key(shWc)] = [Math.max(0, Number(shWo.items[shWc][0]) || 0), Math.max(0, Number(shWo.items[shWc][1]) || 0), String(shWo.items[shWc][2] || shWc).slice(0, 40), Math.max(0, Number(shWo.items[shWc][3]) || 0)];
-  SH.wares[String(shWsk).slice(0, 80)] = { area: String(shWo.area || "").slice(0, 80), room: String(shWo.room || ""), at: Number(shWo.at) || 0, items: shWit };
+  SH.wares[String(shWsk).slice(0, 80)] = { area: String(shWo.area || "").slice(0, 80), room: String(shWo.room || ""), at: Number(shWo.at) || 0, items: shWit, imported: !!shWo.imported };
 }
 SH.saveWares = function () { SH.saveTable("shopping_wares", SH.wares); };
 SH.w = null;            // the WARES table being read: { shop, at, head }
@@ -934,6 +934,89 @@ SH.savePrices = function () {
 SH.waresShops = function () {
   return Object.keys(SH.wares).sort(function (a, b) { var x = SH.wares[a].area || a, y = SH.wares[b].area || b; return x < y ? -1 : (x > y ? 1 : 0); });
 };
+// × on a city in the price table (Ricardo, 2026-12-08): forget that shop's
+// WARES reading; reading WARES there again brings it back. Items already on
+// the list keep their shop; RESTOCK no longer places anything there.
+SH.forgetWares = function (shop) {
+  if (!SH.wares[shop]) return;
+  var city = SH.wares[shop].area || shop;
+  delete SH.wares[shop];
+  if (SH.w && SH.w.shop === shop) SH.w = null;
+  SH.saveWares();
+  SH.say("forgot " + shop + "'s wares: " + city + " is out of the price table until you read WARES there again.", "lime");
+  run_function("shopping_render", [], "shopping");
+};
+// Importing a WARES table from text (Ricardo, 2026-12-08: for a city you
+// can't get into, like Mhaldor): someone else's WARES pasted in. Takes the
+// table with or without its header, line breaks kept or lost. The shop is
+// "<city> commodity shop", marked imported: in the price table and the
+// market's comparison, never used by RESTOCK (no room to walk to); a real
+// WARES there replaces it. Returns how many rows were read.
+SH.importWares = function (city, text) {
+  city = String(city || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  var t = String(text || "").replace(/\r/g, "");
+  var h = /We Sell At/i.exec(t);
+  if (h) t = t.substring(h.index + h[0].length);
+  t = t.replace(/\s+/g, " ");
+  var re = /([A-Za-z][A-Za-z' -]*?)\s+(-|[\d,]+\s*gp)\s+([\d,]+)\s+(-|[\d,]+\s*gp)(?=\s|$)/g, m, items = {}, n = 0, sold = 0;
+  while ((m = re.exec(t))) {
+    var name = m[1].replace(/^-+\s*/, "").trim();
+    if (!name) continue;
+    var sell = m[4] === "-" ? 0 : Number(m[4].replace(/[^\d]/g, "")), pays = m[2] === "-" ? 0 : Number(m[2].replace(/[^\d]/g, ""));
+    items[SH.key(name)] = [sell, Number(m[3].replace(/,/g, "")), name.slice(0, 40), pays];
+    n++; if (sell > 0) sold++;
+  }
+  if (!city) { SH.say("which city's prices are these? SHOPPING IMPORT <city>.", "orange"); return 0; }
+  if (!n) { SH.say("no WARES rows found in that text: paste the table as WARES shows it (Commodity, We Buy At, Stock, We Sell At).", "orange"); return 0; }
+  // The same city as a shop already read keeps its name; else capitalised.
+  var same = Object.keys(SH.wares).filter(function (x) { return SH.key(SH.wares[x].area) === SH.key(city); })[0];
+  city = same ? SH.wares[same].area : city.replace(/(^|\s)([a-z])/g, function (a, b, c) { return b + c.toUpperCase(); });
+  var shop = same || city + " commodity shop";
+  SH.wares[shop] = { area: city, room: (SH.wares[shop] && !SH.wares[shop].imported && SH.wares[shop].room) || "", at: Date.now(), items: items, imported: true };
+  SH.saveWares();
+  SH.say("imported " + city + "'s wares: " + sold + " of " + n + " commodities for sale. In the price table (marked ⇣), not used by RESTOCK; a WARES of your own there replaces it.", "lime");
+  run_function("shopping_render", [], "shopping");
+  return n;
+};
+// The paste box: outside the tab (Nexus redraws a tab from its last HTML
+// whenever output arrives, which would empty a textarea in it), on the page.
+SH.importOpen = function (city) {
+  try {
+    var old = document.getElementById("loom-sh-import");
+    if (old) old.parentNode.removeChild(old);
+    var d = document.createElement("div");
+    d.id = "loom-sh-import";
+    d.setAttribute("style", "position:fixed;z-index:100000;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;max-width:92vw;background:#16130f;border:1px solid #e0b46c;padding:10px;font-family:Georgia,serif;color:#e8dcc4;box-shadow:0 4px 24px rgba(0,0,0,0.6);");
+    var stop = ' onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()" onkeypress="event.stopPropagation()"';
+    d.innerHTML = '<div style="font-variant:small-caps;letter-spacing:0.1em;color:#e0b46c;margin-bottom:6px;">Import commodity prices</div>' +
+      '<div style="font-size:12px;font-style:italic;color:#9a8f7a;margin-bottom:6px;">Paste a WARES table (from a city you can\'t enter) and name its city. It goes in the price table, not into RESTOCK.</div>' +
+      '<input id="loom-sh-import-city" placeholder="city, e.g. Mhaldor"' + stop + ' style="width:100%;box-sizing:border-box;margin-bottom:6px;background:#0e0c0a;color:#e8dcc4;border:1px solid #5a4a30;padding:3px 5px;font-family:Georgia,serif;">' +
+      '<textarea id="loom-sh-import-text" rows="14" placeholder="Commodity      We Buy At   Stock   We Sell At&#10;coal           40gp        500     55gp&#10;…"' + stop + ' style="width:100%;box-sizing:border-box;background:#0e0c0a;color:#e8dcc4;border:1px solid #5a4a30;padding:4px;font-family:\'Courier New\',monospace;font-size:11px;"></textarea>' +
+      '<div style="text-align:right;margin-top:6px;"><span onclick="window.loomShopping&&window.loomShopping.importClose()" style="cursor:pointer;padding:1px 8px;border:1px solid #5a4a30;color:#9a8f7a;margin-right:6px;font-size:11px;letter-spacing:0.08em;">CANCEL</span>' +
+      '<span onclick="window.loomShopping&&window.loomShopping.importDo()" style="cursor:pointer;padding:1px 8px;border:1px solid #e0b46c;color:#e0b46c;font-size:11px;letter-spacing:0.08em;">IMPORT</span></div>';
+    document.body.appendChild(d);
+    var c = document.getElementById("loom-sh-import-city");
+    if (city) c.value = city;
+    (city ? document.getElementById("loom-sh-import-text") : c).focus();
+  } catch (e) { SH.say("couldn't open the paste box here: " + e, "orange"); }
+};
+SH.importClose = function () { try { var d = document.getElementById("loom-sh-import"); if (d) d.parentNode.removeChild(d); } catch (e) {} };
+SH.importDo = function () {
+  try {
+    var c = document.getElementById("loom-sh-import-city"), t = document.getElementById("loom-sh-import-text");
+    if (!c || !t) return;
+    if (!c.value.trim()) { SH.say("name the city first.", "orange"); c.focus(); return; }
+    if (SH.importWares(c.value, t.value)) SH.importClose();
+  } catch (e) { SH.say("import failed: " + e, "orange"); }
+};
+// A shop read with WARES, by its city (any case, or the start of it) or its
+// column in the price table.
+SH.waresShopOf = function (q) {
+  var l = SH.waresShops(), k = SH.key(q);
+  if (/^\d+$/.test(q)) return l[Number(q) - 1] || "";
+  var by = function (f) { return l.filter(function (s) { return f(SH.key(SH.wares[s].area || "")) || f(SH.key(s)); })[0] || ""; };
+  return by(function (x) { return x === k; }) || by(function (x) { return x.indexOf(k) === 0; });
+};
 // ↻ on a shop: walk there and read WARES on arrival (one walk, one WARES,
 // both from your click); in the shop already, WARES at once.
 SH.refresh = function (shop) {
@@ -941,7 +1024,7 @@ SH.refresh = function (shop) {
   if (!W) return;
   if (SH.paused()) { SH.say("Loom is paused (LOOM PAUSE OFF to walk).", "orange"); return; }
   if (SH.here && W.room && SH.here.id === W.room) { send_command("wares", 1); return; }
-  if (!W.room) { SH.say("no room known for " + shop + ": walk there and type WARES.", "orange"); return; }
+  if (!W.room) { SH.say(W.imported ? shop + "'s prices were imported from text: no room known. SHOPPING IMPORT " + (W.area || "<city>") + " again with fresher ones, or type WARES there if you can get in." : "no room known for " + shop + ": walk there and type WARES.", "orange"); return; }
   SH.waresOnArrival = { room: W.room, at: Date.now() };
   send_command("path find " + W.room, 1);
   SH.say("walking to " + shop + " to read its wares (WARES on arrival).");
@@ -959,6 +1042,7 @@ SH.putCommodity = function (item, n) {
   for (var s in SH.wares) {
     if (!SH.wares.hasOwnProperty(s)) continue;
     var e = SH.wares[s].items[c];
+    if (SH.wares[s].imported) continue;   // pasted from text: compared, never shopped at
     if (e && e[0] > 0 && e[1] !== 0) shops.push({ s: s, p: e[0], c: "gp", k: e[1], name: e[2], area: SH.wares[s].area });   // none in stock: not there
   }
   // The market: priced for the whole amount from the depth read (#473).
@@ -1154,6 +1238,10 @@ try {
     restock: function () { client.loom.shopping.readRift("restock"); },
     pricesFold: function () { var S = client.loom.shopping; S.pricesFolded = !S.pricesFolded; S.savePrices(); },
     pricesMode: function () { var S = client.loom.shopping; S.pricesSell = !S.pricesSell; S.savePrices(); },
+    importOpen: function () { client.loom.shopping.importOpen(""); },
+    importDo: function () { client.loom.shopping.importDo(); },
+    importClose: function () { client.loom.shopping.importClose(); },
+    forget: function (i) { var S = client.loom.shopping, l = S.waresShops(); if (l[i] !== undefined) S.forgetWares(l[i]); },
     refresh: function (i) { var S = client.loom.shopping, l = S.waresShops(); if (l[i] !== undefined) S.refresh(l[i]); },
     scan: function () { var S = client.loom.shopping; if (S.scan) S.scanStop(); else S.scanStart(); },
     market: function () { client.loom.shopping.walk(client.loom.shopping.MKT); },
