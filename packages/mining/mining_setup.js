@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.6.0", keyword: "MINING", desc: "{{description}}",
+client.loom.registry.mining = { version: "0.6.1", keyword: "MINING", desc: "{{description}}",
   redraw: function () { if (client.loom.mining && client.loom.mining.draw) client.loom.mining.draw(); },
   busy: function () {
   var m = client.loom.mining;
@@ -769,23 +769,54 @@ MI.shortfall = function () {
   if (MI.bank !== undefined && MI.bank < MI.reserve.bank) out.push("bank " + MI.fmt(MI.bank) + "/" + MI.fmt(MI.reserve.bank));
   return out;
 };
+// What a collapse message says came out, and where it went: "1656 coal were
+// placed in your rift", "261 coal were transferred to warehouse #1" (when the
+// rift is full), "a chunk of makaelicite was placed in your inventory".
+MI.collapseGot = function (rest) {
+  var got = [], x, re = /(?:(\d[\d,]*)|\ban?)\s+([^.,]+?)\s+(?:were|was)\s+(?:placed in|transferred to)\s+(?:your\s+)?(rift|warehouse|inventory)(?:\s+#(\d+))?/g;
+  while ((x = re.exec(String(rest || "")))) got.push({ n: x[1] ? MI.num(x[1]) : 1, what: x[2].trim(), to: x[3] + (x[4] ? " #" + x[4] : ""), rare: !x[1] });
+  return got;
+};
+// The commodities a collapse brought, added up across rift and warehouse:
+// what an aide is handed for a city mine. Rare minerals (one of each) are yours.
+MI.collapseTotals = function (got) {
+  var t = {}, order = [];
+  for (var i = 0; i < got.length; i++) {
+    if (got[i].rare) continue;
+    if (!t[got[i].what]) { t[got[i].what] = { n: 0, parts: [] }; order.push(got[i].what); }
+    t[got[i].what].n += got[i].n;
+    t[got[i].what].parts.push(MI.fmt(got[i].n) + " in your " + got[i].to);
+  }
+  var out = [];
+  for (var j = 0; j < order.length; j++) out.push(MI.fmt(t[order[j]].n) + " " + order[j] + (t[order[j]].parts.length > 1 ? " (" + t[order[j]].parts.join(", ") + ")" : " (in your " + t[order[j]].parts[0].replace(/^.* in your /, "") + ")"));
+  return out;
+};
 // The collapse message.
 MI.collapsed = function (size, comm, where, why, rest) {
   var key = [size, comm, where, rest].join("|");
-  for (var i = 0; i < MI.collapses.length; i++) if (MI.collapses[i].key == key) return;   // read again
-  var got = [], re = /(?:(\d[\d,]*)|an?)\s+([^.,]+?)\s+(?:were|was) placed in your (rift|warehouse|inventory)/g, x;
-  while ((x = re.exec(String(rest || "")))) got.push({ n: x[1] ? MI.num(x[1]) : 1, what: x[2].trim(), to: x[3] });
+  var got = MI.collapseGot(rest);
+  for (var i = 0; i < MI.collapses.length; i++) {
+    if (MI.collapses[i].key != key) continue;
+    // Read again: an older Mining may have missed part of it (the warehouse).
+    if ((MI.collapses[i].got || []).length < got.length) {
+      MI.collapses[i].got = got;
+      MI.saveMines();
+      MI.say("collapse at " + where + " read again: " + MI.collapseTotals(got).join(", ") + ".", "lime");
+    }
+    return;
+  }
   var mine = null;
   for (var k in MI.mines) if (MI.mines.hasOwnProperty(k) && MI.mines[k].name == where && (!MI.mines[k].comm || MI.mines[k].comm == MI.comm(comm))) mine = k;
   var rec = { key: key, at: Date.now(), size: size, comm: MI.comm(comm), where: where, why: why, got: got, id: mine && MI.mines[mine].id || "", claim: mine && MI.mines[mine].claim || "" };
   MI.collapses.push(rec);
   if (mine) delete MI.mines[mine];
   MI.saveMines();
-  var bits = [];
-  for (var j = 0; j < got.length; j++) bits.push((got[j].n > 1 ? MI.fmt(got[j].n) + " " : "") + got[j].what + (got[j].to != "rift" ? " (" + got[j].to + ")" : ""));
+  var tot = MI.collapseTotals(got), rares = [];
+  for (var j = 0; j < got.length; j++) if (got[j].rare) rares.push((/^[aeiou]/i.test(got[j].what) ? "an " : "a ") + got[j].what);
   var depleted = /deplet/i.test(why);
-  MI.say("your " + comm + " mine at " + where + " collapsed" + (depleted ? ", worked out" : " (" + why + ")") + (bits.length ? ": " + bits.join(", ") : "") + ". Rare minerals are yours to keep; for a city mine, forward this message to the minister and hand the commodities to an aide.", depleted ? "lime" : "orange");
-  for (var g = 0; g < got.length; g++) if (got[g].to == "inventory" && got[g].n > 1) MI.say(got[g].what + " went to your inventory, where it decays: put it in your rift or warehouse.", "orange");
+  MI.say("your " + comm + " mine at " + where + " collapsed" + (depleted ? ", worked out" : " (" + why + ")") + (tot.length ? ": " + tot.join(", ") : "") + (rares.length ? ", and " + rares.join(", ") + " (yours to keep)" : "") + ".", depleted ? "lime" : "orange");
+  if (tot.length) MI.say("for a city mine: forward this message to the minister and hand " + tot.join(", ") + " to an aide.");
+  for (var g = 0; g < got.length; g++) if (/^inventory/.test(got[g].to) && !got[g].rare) MI.say(got[g].what + " went to your inventory, where it decays: put it in your rift or warehouse.", "orange");
 };
 
 // ---- The Mining tab (0.6, #578) ----

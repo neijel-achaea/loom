@@ -171,7 +171,7 @@ if (MI.view === "mines") {
     var col = "";
     for (var ki = MI.collapses.length - 1; ki >= 0 && ki >= MI.collapses.length - 5; ki--) {
       var x = MI.collapses[ki], got = [];
-      for (var gi = 0; gi < (x.got || []).length; gi++) got.push((x.got[gi].n > 1 ? fmt(x.got[gi].n) + " " : "") + x.got[gi].what);
+      for (var gi = 0; gi < (x.got || []).length; gi++) got.push((x.got[gi].n > 1 ? fmt(x.got[gi].n) + " " : "") + x.got[gi].what + (x.got[gi].to && x.got[gi].to != "rift" ? " (" + x.got[gi].to + ")" : ""));
       col += '<div style="padding:2px 0;border-bottom:1px dotted ' + RULE + ';"><span style="color:' + HI + ';">' + esc(x.comm) + '</span> at ' + esc(x.where) + ' <span style="color:' + MUTED + ';">' + MI.age(now - x.at) + ' ago</span><br><span style="color:' + MUTED + ';">' + esc(got.join(", ")) + '</span></div>';
     }
     html += section("Collapses", MI.collapses.length + " seen", col);

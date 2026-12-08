@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.6.0.*
+*This page describes mining 0.6.1.*
 <!-- /loom:version -->
 
 ## What it is
@@ -45,7 +45,7 @@ The tab moves on its own only three times: to Prospect when a crew returns, to L
 
 `MINING READY` checks what building needs, with ✓ and ✗: **1,100 stone and 460 iron** in the rift (the clan guide: 550 stone and 230 iron, twice over; read from `RIFT COMMODITIES` and kept up to date by every "You store" and "You remove"), and **100,000** in the bank. After a build, Mining says what's short now.
 
-A collapse arrives as a message. When you read it (`MESSAGES`), Mining notes what came out and where it went, takes the mine off the list, and reminds you: rare minerals are yours; for a city mine, forward the message to the minister and hand the commodities to an aide. Commodities sent to your inventory decay, and Mining says so.
+A collapse arrives as a message. When you read it (`MESSAGES`), Mining notes what came out and where it went (the rift, and the warehouse when the rift is full: "261 coal were transferred to warehouse #1"), adds it up ("1,917 coal: 1,656 in your rift, 261 in your warehouse #1"), takes the mine off the list, and reminds you: rare minerals are yours; for a city mine, forward the message to the minister and hand the commodities to an aide. Commodities sent to your inventory decay, and Mining says so.
 
 ## Where to prospect
 
