@@ -165,7 +165,7 @@
           "script": "@file:trigger_ripple_end.js"
         }
       ],
-      "text": "flickers of power that may aide you",
+      "text": "flickers of power that may aid",
       "matching": "substring",
       "whole_words": false,
       "case_sensitive": false

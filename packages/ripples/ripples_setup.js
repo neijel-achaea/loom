@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.6.0", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.6.1", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -492,7 +492,8 @@ R.line = function (raw) {
     R.statusStart(parseInt(m[1], 10));
     return R.cap.ours;
   }
-  if (t.indexOf("flickers of power that may aide you") >= 0) { R.openScreen(); return false; }
+  // The game fixed its own typo (2026-12): "may aide you" became "may aid you". Match both.
+  if (/flickers of power that may aide? you/.test(t)) { R.openScreen(); return false; }
   if (R.scr && R.screenLine(t)) return false;
   if (t === "You silently slip beneath the water and the world is as it once was.") { R.startRun(); return false; }
   // Threads come by message a minute or so after you leave (Ricardo,
