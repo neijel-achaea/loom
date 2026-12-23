@@ -176,10 +176,11 @@ R.shareRipple = function (c) {
   if (!c || c.told === 2 || (!c.read && (c.told || R.poll > 0))) return;
   var at = c.intro || c.name ? ": " + R.place(c).replace(/\.$/, "") : "";
   var t = "Ripple " + c.n + at + ".";
-  if (c.read) t += (c.aff.length ? " Affixes: " + c.aff.join(", ") + "." : " No affixes.") + (c.obj ? " Objective: " + c.obj.replace(/\.$/, "") + "." : "");
+  if (c.read) t += (c.aff.length ? " Affixes: " + c.aff.join(", ") + "." : " No affixes.") + (c.obj ? " Objective: " + c.obj.replace(/\s*\(\d+\/\d+\)/, "").replace(/\b1 waves\b/, "1 wave").replace(/\.$/, "") + "." : "");
   if (R.share(t)) { c.told = c.read ? 2 : 1; R.shareMark(c); }
 };
-// How far the wave is: the quarter reached, and which wave ("1/3").
+// How far the Wade view's bar is: the quarter passed, and which wave ("1/3",
+// only to notice that the next one began).
 R.shareAt = function (c) {
   var m = /\((\d+)\/(\d+)\)/.exec(c.obj || "");
   return { q: Math.floor((c.wave || 0) / 25) * 25, w: m && m[2] !== "1" ? m[1] + "/" + m[2] : "" };
@@ -191,7 +192,7 @@ R.shareProgress = function (c) {
   if (a.w !== c.toldW || a.q < c.toldQ) { c.toldQ = 0; c.toldW = a.w; }   // the next wave
   if (a.q <= c.toldQ || a.q >= 100) return;
   var left = R.left(c);
-  if (R.share("Ripple " + c.n + ": wave progress " + c.wave + "%" + (a.w ? ", waves done " + a.w : "") + (left ? ", about " + left + " denizens left" : "") + ".")) c.toldQ = a.q;
+  if (R.share("Ripple " + c.n + ": wave past " + a.q + "%" + (left ? ", about " + left + " denizens left" : "") + ".")) c.toldQ = a.q;
 };
 R.shareBoon = function (nm) {
   if (nm === "Restoration") { R.share("Took Restoration instead of a boon."); return; }

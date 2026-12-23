@@ -41,8 +41,8 @@ Two things the game only says when asked:
 
 `RIPPLES SHARE ON` sends a short party tell, starting `[Ripples]`, as things happen in your wade:
 
-- **a new ripple**: its place, affixes and objective (`[Ripples] Ripple 5: Arcadia. Affixes: Steel Skin, Famine. Objective: defeat 1 waves of enemies (0/1).`);
-- **progress**: when a `WADE STATUS` shows the wave past 25%, 50% or 75%, with a guess at the denizens left;
+- **a new ripple**: its place, affixes and objective (`[Ripples] Ripple 5: Arcadia. Affixes: Steel Skin, Famine. Objective: defeat 1 wave of enemies.`);
+- **progress**: when the Wade view's progress bar passes 25%, 50% or 75%, with a guess at the denizens left (`[Ripples] Ripple 5: wave past 50%, about 6 denizens left.`). A jump past two at once tells only the higher;
 - **a life lost**, and how many are left;
 - **a ripple cleared**, with its time;
 - **the boon you claimed**, with its rarity and echoes;
