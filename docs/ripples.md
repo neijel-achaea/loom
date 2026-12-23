@@ -43,6 +43,7 @@ Two things the game only says when asked:
 
 - **a new ripple**: its place with your personal best there at that depth, its affixes with how often you survived each, and the objective (`[Ripples] Ripple 5: Arcadia (my best: 8:12). Affixes: Steel Skin (63% survived, 5/8), Famine. Objective: defeat 1 wave of enemies.`);
 - **progress**: when the Wade view's progress bar passes 25%, 50% or 75%, with a guess at the denizens left (`[Ripples] Ripple 5: wave past 50%, about 6 denizens left.`). A jump past two at once tells only the higher;
+- **a close call**, when your health drops below 25% (`[Ripples] Close call in ripple 5: down to 18% health!`), told again only after you've been back to 75%;
 - **a life lost**, and how many are left;
 - **a ripple cleared**, with its time, and the old one when it's a new personal best;
 - **the boon you claimed**, with its rarity and echoes, and the median depth your finished runs with it reached;
@@ -62,7 +63,7 @@ Only the answers themselves are hidden (the status from its first line to its la
 | `RIPPLES` | status: the run under way, or the last one |
 | `RIPPLES VIEW <view>` | WADE, RIPPLES, BOONS, AFFIXES or RUNS in the tab (or click them) |
 | `RIPPLES POLL <seconds>\|OFF` | how often WADE STATUS is asked quietly in a ripple (default 30) |
-| `RIPPLES SHARE ON\|OFF` | tell your party each ripple and its affixes, wave progress, lives lost and boons (default OFF) |
+| `RIPPLES SHARE ON\|OFF` | tell your party each ripple and its affixes, wave progress, close calls, lives lost and boons (default OFF) |
 | `RIPPLES NAME <name>\|DEFAULT` | name the place of this ripple (or the last one) |
 | `RIPPLES NAME <place> = <name>` | rename any place, for every ripple there (or click it in Ripples) |
 | `RIPPLES TOOK <boon>` | set the last boon claimed, when it couldn't tell |

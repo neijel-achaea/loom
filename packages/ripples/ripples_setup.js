@@ -157,7 +157,7 @@ R.draw = function () {
 
 // ---- Party tell (RIPPLES SHARE ON) -------------------------------------------
 // One short line per event, sent once: a ripple with its affixes, each quarter
-// of a wave, a life lost, a ripple cleared, the boon claimed, the run's end.
+// of a wave, a close call, a life lost, a ripple cleared, the boon claimed, the run's end.
 // Says true when it was sent.
 R.share = function (t) {
   if (!R.shareOn || R.shareHold || R.paused() || (R.run && R.run.leaving)) return false;
@@ -671,6 +671,10 @@ R.vitals = function (g) {
   if (!c) return;
   var p = Math.round(hp / mx * 100);
   if (c.minHp === null || c.minHp === undefined || hp < c.minHp) { c.minHp = hp; c.minPct = p; c.minAt = Date.now(); }
+  // SHARE: a close call, below a quarter of your health. Told again only once
+  // you've been back to 75%, so health hovering there isn't told each prompt.
+  if (hp / mx >= 0.75) c.low = false;
+  else if (hp > 0 && hp / mx < 0.25 && !c.low && R.share("Close call in ripple " + c.n + ": down to " + Math.max(1, Math.floor(hp / mx * 100)) + "% health!")) c.low = true;
 };
 // The basher's flees, through loom (link basher-ripples): a running count,
 // so a ripple's flees are the count now less the count when it began.

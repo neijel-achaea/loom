@@ -23,7 +23,7 @@ if (rpA[0] === "" || rpA[0] === "status") {
   R.shareOn = rpA[1] === "on";
   R.shareHold = false;
   set_variable("ripples_share", rpA[1]);
-  R.say(R.shareOn ? "SHARE ON: each ripple with its affixes, wave progress, lives lost, clears, boons and the run's end go to party tell." + (R.paused() ? " Loom is paused: nothing is sent until LOOM PAUSE OFF." : "") : "SHARE OFF: nothing goes to party tell.", "lime");
+  R.say(R.shareOn ? "SHARE ON: each ripple with its affixes, wave progress, close calls, lives lost, clears, boons and the run's end go to party tell." + (R.paused() ? " Loom is paused: nothing is sent until LOOM PAUSE OFF." : "") : "SHARE OFF: nothing goes to party tell.", "lime");
   if (R.shareOn) R.shareRipple(R.cur());   // where you are now, if it wasn't told
 } else if (rpA[0] === "share") {
   R.say("SHARE is " + (R.shareOn ? "ON" + (R.shareHold ? ", but you're not in a party: quiet until the next wade" : "") : "OFF") + ". RIPPLES SHARE ON|OFF: your wade's progress, affixes and boons to party tell.", rpA[1] ? "orange" : "cyan");
