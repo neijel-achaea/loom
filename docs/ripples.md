@@ -41,14 +41,14 @@ Two things the game only says when asked:
 
 `RIPPLES SHARE ON` sends a short party tell, starting `[Ripples]`, as things happen in your wade:
 
-- **a new ripple**: its place, affixes and objective (`[Ripples] Ripple 5: Arcadia. Affixes: Steel Skin, Famine. Objective: defeat 1 wave of enemies.`);
+- **a new ripple**: its place with your personal best there at that depth, its affixes with how often you survived each, and the objective (`[Ripples] Ripple 5: Arcadia (my best: 8:12). Affixes: Steel Skin (63% survived, 5/8), Famine. Objective: defeat 1 wave of enemies.`);
 - **progress**: when the Wade view's progress bar passes 25%, 50% or 75%, with a guess at the denizens left (`[Ripples] Ripple 5: wave past 50%, about 6 denizens left.`). A jump past two at once tells only the higher;
 - **a life lost**, and how many are left;
-- **a ripple cleared**, with its time;
-- **the boon you claimed**, with its rarity and echoes;
+- **a ripple cleared**, with its time, and the old one when it's a new personal best;
+- **the boon you claimed**, with its rarity and echoes, and the median depth your finished runs with it reached;
 - **the end of the run**: how deep, how long, the renown.
 
-It's off until you turn it on, and then stays on across sessions. Affixes, progress and lives come from `WADE STATUS`, so with `RIPPLES POLL OFF` the party gets only the place at `GO!`, unless you type `WADE STATUS`. Turned on mid-ripple, it tells the ripple you're in. If the game answers that you're in no party, nothing more is shared until your next wade, or `RIPPLES SHARE ON`.
+A record you don't have yet is left out: a first visit, a new affix or a new boon. It's off until you turn it on, and then stays on across sessions. Affixes, progress and lives come from `WADE STATUS`, so with `RIPPLES POLL OFF` the party gets only the place at `GO!`, unless you type `WADE STATUS`. Turned on mid-ripple, it tells the ripple you're in. If the game answers that you're in no party, nothing more is shared until your next wade, or `RIPPLES SHARE ON`.
 
 ### What it hides
 

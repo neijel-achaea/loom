@@ -175,8 +175,13 @@ R.livesTxt = function (n) { return n + (n === 1 ? " life" : " lives") + " left";
 R.shareRipple = function (c) {
   if (!c || c.told === 2 || (!c.read && (c.told || R.poll > 0))) return;
   var at = c.intro || c.name ? ": " + R.place(c).replace(/\.$/, "") : "";
-  var t = "Ripple " + c.n + at + ".";
-  if (c.read) t += (c.aff.length ? " Affixes: " + c.aff.join(", ") + "." : " No affixes.") + (c.obj ? " Objective: " + c.obj.replace(/\s*\(\d+\/\d+\)/, "").replace(/\b1 waves\b/, "1 wave").replace(/\.$/, "") + "." : "");
+  // Your best there at this depth, and how often you survived each affix
+  // (finished ripples, every run), when there is a record.
+  var pb = at ? R.pb(R.place(c), c.n, c) : null;
+  var t = "Ripple " + c.n + at + (pb ? " (my best: " + R.dur(pb.secs * 1000) + ")" : "") + ".";
+  var st = c.read && c.aff.length ? R.affixStats() : {};
+  var affs = c.aff.map(function (a) { var s = st[a]; return a + (s && s.seen ? " (" + Math.round(s.ok / s.seen * 100) + "% survived, " + s.ok + "/" + s.seen + ")" : ""); });
+  if (c.read) t += (affs.length ? " Affixes: " + affs.join(", ") + "." : " No affixes.") + (c.obj ? " Objective: " + c.obj.replace(/\s*\(\d+\/\d+\)/, "").replace(/\b1 waves\b/, "1 wave").replace(/\.$/, "") + "." : "");
   if (R.share(t)) { c.told = c.read ? 2 : 1; R.shareMark(c); }
 };
 // How far the Wade view's bar is: the quarter passed, and which wave ("1/3",
@@ -196,8 +201,8 @@ R.shareProgress = function (c) {
 };
 R.shareBoon = function (nm) {
   if (nm === "Restoration") { R.share("Took Restoration instead of a boon."); return; }
-  var cb = R.codex.boons[nm] || {}, e = R.run && R.run.echo ? R.run.echo[nm] : 0;
-  R.share("Boon claimed: " + nm + (cb.r ? " (" + cb.r + ")" : "") + (e > 1 ? ", " + e + " echoes" : "") + ".");
+  var cb = R.codex.boons[nm] || {}, e = R.run && R.run.echo ? R.run.echo[nm] : 0, b = R.boonStats()[nm];
+  R.share("Boon claimed: " + nm + (cb.r ? " (" + cb.r + ")" : "") + (e > 1 ? ", " + e + " echoes" : "") + "." + (b && b.reach !== null ? " My runs with it reached ripple " + b.reach + (b.depths.length > 1 ? " (median of " + b.depths.length + ")" : "") + "." : ""));
 };
 
 // ---- Class and race ---------------------------------------------------------
@@ -329,7 +334,7 @@ R.endRipple = function () {
   // window as you clear it.
   var pb = R.pb(R.place(c), c.n, c);
   var isPb = pb && R.secs(c) < pb.secs;
-  R.share("Ripple " + c.n + " cleared in " + R.dur(R.secs(c) * 1000) + (isPb ? " (a personal best)" : "") + (r.lives !== null ? ", " + R.livesTxt(r.lives) : "") + ".");
+  R.share("Ripple " + c.n + " cleared in " + R.dur(R.secs(c) * 1000) + (isPb ? ", a new personal best (was " + R.dur(pb.secs * 1000) + ")" : "") + (r.lives !== null ? ", " + R.livesTxt(r.lives) : "") + ".");
   if (isPb) R.say("personal best at " + R.place(c) + ", ripple " + c.n + ": " + R.dur(R.secs(c) * 1000) + " (was " + R.dur(pb.secs * 1000) + ").", "green");
   R.save();
   if (client.loom.notify) client.loom.notify("ripples");
