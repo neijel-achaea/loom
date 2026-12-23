@@ -3,7 +3,7 @@
 *The Mnemosyne's wades, ripple by ripple: places, boons, affixes and runs, in the Ripples tab.*
 
 <!-- loom:version ripples -->
-*This page describes ripples 0.6.1.*
+*This page describes ripples 0.7.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -37,7 +37,22 @@ Two things the game only says when asked:
 - **`WADE STATUS`** gives the lives, wave progress, objective and the affixes (affixes aren't printed anywhere else). Ripples asks it a moment after `GO!`, after kills, and every 30 seconds in a ripple (`RIPPLES POLL` changes that or turns it off).
 - **`BOON CLAIMED`**: the line that says you claimed a boon doesn't name it, so Ripples asks once after each claim. Its table (boon, echoes, rarity) tells which option you took, and gives each boon's rarity for the Boons view.
 
-Only the answers themselves are hidden (the status from its first line to its last, the boon table from its header to its closing rule); a `WADE STATUS` you type yourself is shown as usual (and read too). Nothing is sent between ripples, while Loom is paused (`LOOM PAUSE ON`), or after you start leaving.
+### Sharing with your party
+
+`RIPPLES SHARE ON` sends a short party tell, starting `[Ripples]`, as things happen in your wade:
+
+- **a new ripple**: its place, affixes and objective (`[Ripples] Ripple 5: Arcadia. Affixes: Steel Skin, Famine. Objective: defeat 1 waves of enemies (0/1).`);
+- **progress**: when a `WADE STATUS` shows the wave past 25%, 50% or 75%, with a guess at the denizens left;
+- **a life lost**, and how many are left;
+- **a ripple cleared**, with its time;
+- **the boon you claimed**, with its rarity and echoes;
+- **the end of the run**: how deep, how long, the renown.
+
+It's off until you turn it on, and then stays on across sessions. Affixes, progress and lives come from `WADE STATUS`, so with `RIPPLES POLL OFF` the party gets only the place at `GO!`, unless you type `WADE STATUS`. Turned on mid-ripple, it tells the ripple you're in. If the game answers that you're in no party, nothing more is shared until your next wade, or `RIPPLES SHARE ON`.
+
+### What it hides
+
+Only the answers themselves are hidden (the status from its first line to its last, the boon table from its header to its closing rule); a `WADE STATUS` you type yourself is shown as usual (and read too). No question is sent between ripples, and nothing at all while Loom is paused (`LOOM PAUSE ON`), or after you start leaving.
 
 ## Commands
 
@@ -47,6 +62,7 @@ Only the answers themselves are hidden (the status from its first line to its la
 | `RIPPLES` | status: the run under way, or the last one |
 | `RIPPLES VIEW <view>` | WADE, RIPPLES, BOONS, AFFIXES or RUNS in the tab (or click them) |
 | `RIPPLES POLL <seconds>\|OFF` | how often WADE STATUS is asked quietly in a ripple (default 30) |
+| `RIPPLES SHARE ON\|OFF` | tell your party each ripple and its affixes, wave progress, lives lost and boons (default OFF) |
 | `RIPPLES NAME <name>\|DEFAULT` | name the place of this ripple (or the last one) |
 | `RIPPLES NAME <place> = <name>` | rename any place, for every ripple there (or click it in Ripples) |
 | `RIPPLES TOOK <boon>` | set the last boon claimed, when it couldn't tell |
@@ -54,7 +70,7 @@ Only the answers themselves are hidden (the status from its first line to its la
 | `RIPPLES WIPE` | forget every run, boon and affix (CONFIRM) |
 | `RIPPLES RESET` | clear what it's reading, reload runs from saved variables |
 | `RIPPLES DEBUG` | internal state |
-| **Create a UI tab named 'Ripples'. While you wade it asks WADE STATUS after GO!, after kills and every POLL seconds, and BOON CLAIMED after each claim, and hides only those answers. It sends nothing while Loom is paused.** | |
+| **Create a UI tab named 'Ripples'. While you wade it asks WADE STATUS after GO!, after kills and every POLL seconds, and BOON CLAIMED after each claim, and hides only those answers. With SHARE ON it also sends party tells. It sends nothing while Loom is paused.** | |
 <!-- /loom:commands -->
 
 `RIPPLES NAME the old monastery` names the place of the ripple you're in (or the last one); `RIPPLES NAME the fey lake = Fey Lake` renames any place as it's shown, and clicking a place in the Ripples view does the same. Names are kept by the line the game prints before `GO!`, so every later ripple there takes the name. Some ripples print no such line: they show as "unnamed" with their depth and start time, and a name you give one (by clicking it in the Wade header, the run's ripples or Places, or `RIPPLES NAME` while you're in it) stays with that ripple alone. Name it after a place you know and it counts with that place from then on. The places met so far already have names. `RIPPLES TOOK Paean` fixes a claim it couldn't tell. `RIPPLES END` closes a run by hand, if the way out was missed.

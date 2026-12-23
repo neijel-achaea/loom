@@ -462,6 +462,7 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | Variable | Kind | Since | Holds | Was |
 |---|---|---|---|---|
 | `ripples_poll` | setting | 1.2 | seconds between quiet WADE STATUS reads in a ripple, or "off" (30) |  |
+| `ripples_share` | setting | 1.2 | party tells about your wade, on or off (off) (since ripples 0.7) |  |
 | `ripples_names` | setting | 1.2 | your names for places, by the line before GO! |  |
 | `ripples_runs` | data | 1.2 | finished runs, newest last (60 kept): ripples, boon screens, renown; class and race waded as (since ripples 0.5) |  |
 | `ripples_run` | data | 1.2 | the run under way, saved after each ripple, claim and status |  |
