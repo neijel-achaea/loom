@@ -12,4 +12,4 @@ if (R.run) {
 } else {
   R.say("not wading, and no runs yet. Wade the Mnemosyne and the Ripples tab fills itself.", "cyan");
 }
-R.say("WADE STATUS is asked " + (R.poll ? "every " + R.poll + "s in a ripple (RIPPLES POLL)" : "never: POLL is OFF") + ". RIPPLES HELP for commands.", "cyan");
+R.say("WADE STATUS is asked " + (R.poll ? "every " + R.poll + "s in a ripple (RIPPLES POLL)" : "never: POLL is OFF") + ". SHARE is " + (R.shareOn ? "ON: your wade goes to party tell" : "OFF") + ". RIPPLES HELP for commands.", "cyan");

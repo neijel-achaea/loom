@@ -19,6 +19,14 @@ if (rpA[0] === "" || rpA[0] === "status") {
   R.say("POLL " + R.poll + ": WADE STATUS is asked quietly every " + R.poll + "s in a ripple, after GO! and after kills.", "lime");
 } else if (rpA[0] === "poll") {
   R.say("RIPPLES POLL <seconds, 10 or more>|OFF (now " + (R.poll ? R.poll + "s" : "OFF") + ").", "orange");
+} else if (rpA[0] === "share" && (rpA[1] === "on" || rpA[1] === "off")) {
+  R.shareOn = rpA[1] === "on";
+  R.shareHold = false;
+  set_variable("ripples_share", rpA[1]);
+  R.say(R.shareOn ? "SHARE ON: each ripple with its affixes, wave progress, close calls, lives lost, clears, boons and the run's end go to party tell." + (R.paused() ? " Loom is paused: nothing is sent until LOOM PAUSE OFF." : "") : "SHARE OFF: nothing goes to party tell.", "lime");
+  if (R.shareOn) R.shareRipple(R.cur());   // where you are now, if it wasn't told
+} else if (rpA[0] === "share") {
+  R.say("SHARE is " + (R.shareOn ? "ON" + (R.shareHold ? ", but you're not in a party: quiet until the next wade" : "") : "OFF") + ". RIPPLES SHARE ON|OFF: your wade's progress, affixes and boons to party tell.", rpA[1] ? "orange" : "cyan");
 } else if (rpA[0] === "view" && /^(wade|ripples|boons|affixes|runs)$/.test(rpA[1] || "")) {
   R.view = rpA[1];
   run_function("ripples_render", [], "ripples");
@@ -54,10 +62,12 @@ if (rpA[0] === "" || rpA[0] === "status") {
   else if (!rpPick) R.say("the last screen offered: " + rpS.opts.join(", ") + ". RIPPLES TOOK <one of them>.", "orange");
   else {
     if (rpS.took && rpS.took !== "?" && rpS.took !== rpPick) { var rpH = R.run.held.indexOf(rpS.took); if (rpH >= 0) R.run.held.splice(rpH, 1); }
+    var rpTell = rpS.took === "?";   // SHARE had nothing to tell then
     rpS.took = rpPick;
     if (rpPick !== "Restoration" && R.run.held.indexOf(rpPick) < 0) R.run.held.push(rpPick);
     R.save();
     R.say("last claim: " + rpPick + ".", "lime");
+    if (rpTell) R.shareBoon(rpPick);
     run_function("ripples_render", [], "ripples");
   }
 } else if (rpA[0] === "end") {
@@ -80,7 +90,7 @@ if (rpA[0] === "" || rpA[0] === "status") {
   run_function("ripples_render", [], "ripples");
 } else if (rpA[0] === "debug") {
   var rpC = R.cur();
-  R.say("who=" + (R.cls || "?") + "/" + (R.race || "?") + (R.run ? " run as " + (R.run.cls || "?") + "/" + (R.run.race || "?") : "") + " run=" + (R.run ? "open, " + R.run.ripples.length + " ripples, " + R.run.screens.length + " screens, lives " + R.run.lives : "none") + " cur=" + (rpC ? JSON.stringify(rpC) : "-") + " cap=" + (R.cap ? JSON.stringify(R.cap) : "-") + " ccap=" + (R.ccap ? R.ccap.rows.length + " rows" : "-") + " scr=" + (R.scr ? JSON.stringify(R.scr) : "-") + " count=" + R.count + " poll=" + R.poll + " due in " + Math.round((R.due - Date.now()) / 1000) + "s runs=" + R.runs.length + " boons=" + Object.keys(R.codex.boons).length + " affixes=" + Object.keys(R.codex.affixes).length, "cyan");
+  R.say("who=" + (R.cls || "?") + "/" + (R.race || "?") + (R.run ? " run as " + (R.run.cls || "?") + "/" + (R.run.race || "?") : "") + " run=" + (R.run ? "open, " + R.run.ripples.length + " ripples, " + R.run.screens.length + " screens, lives " + R.run.lives : "none") + " cur=" + (rpC ? JSON.stringify(rpC) : "-") + " cap=" + (R.cap ? JSON.stringify(R.cap) : "-") + " ccap=" + (R.ccap ? R.ccap.rows.length + " rows" : "-") + " scr=" + (R.scr ? JSON.stringify(R.scr) : "-") + " count=" + R.count + " share=" + (R.shareOn ? (R.shareHold ? "held" : "on") : "off") + " poll=" + R.poll + " due in " + Math.round((R.due - Date.now()) / 1000) + "s runs=" + R.runs.length + " boons=" + Object.keys(R.codex.boons).length + " affixes=" + Object.keys(R.codex.affixes).length, "cyan");
 } else {
   R.say("unknown command '" + rpA[0] + "'. RIPPLES HELP for commands.", "orange");
 }

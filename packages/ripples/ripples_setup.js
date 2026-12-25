@@ -16,7 +16,7 @@ if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.ripples) client.loom.ripples = {};
 var R = client.loom.ripples;
-client.loom.registry.ripples = { version: "0.6.1", keyword: "RIPPLES", desc: "{{description}}",
+client.loom.registry.ripples = { version: "0.7.0", keyword: "RIPPLES", desc: "{{description}}",
   redraw: function () { run_function("ripples_render", [], "ripples"); },
   // Busy only while a quiet question it sent is unanswered.
   busy: function () { var X = client.loom && client.loom.ripples; return !!(X && (X.cap && X.cap.ours || X.ccap)); } };
@@ -75,6 +75,9 @@ if (R.poll === undefined) {
   R.poll = rpPoll === "off" ? 0 : parseInt(rpPoll, 10);
   if (isNaN(R.poll) || R.poll < 0) R.poll = 30;
 }
+if (R.shareOn === undefined) R.shareOn = String(get_variable("ripples_share") || "").trim().toLowerCase() === "on";   // RIPPLES SHARE: off by default
+if (R.shareHold === undefined) R.shareHold = false;   // the game said you're in no party: quiet until the next wade
+if (!R.sharedAt) R.sharedAt = 0;                      // when we last sent a party tell
 if (!R.view) R.view = "wade";
 if (!R.sort) R.sort = "taken";
 if (R.boonsAll === undefined) R.boonsAll = false;   // Boons view: yours (class and race now) or all
@@ -126,6 +129,7 @@ R.place = function (rip) {
 // Lines that can't be a ripple's place: QW's answer (social's own patterns
 // when it's loaded, else its "Plus another N" / "(M total)." last line).
 R.notPlace = function (t) {
+  if (/^\([^)]+\): /.test(t)) return true;                  // a channel line, "(Party): ..." (SHARE's own come back too)
   var S = client.loom && client.loom.social;
   if (S && S.capturing) return true;
   if (S && S.reNames && S.reNames.test(t)) return true;
@@ -149,6 +153,56 @@ R.saveAll = function () {
 R.draw = function () {
   if (R.drawT) return;
   R.drawT = setTimeout(function () { R.drawT = null; run_function("ripples_render", [], "ripples"); }, 60);
+};
+
+// ---- Party tell (RIPPLES SHARE ON) -------------------------------------------
+// One short line per event, sent once: a ripple with its affixes, each quarter
+// of a wave, a close call, a life lost, a ripple cleared, the boon claimed, the run's end.
+// Says true when it was sent.
+R.share = function (t) {
+  if (!R.shareOn || R.shareHold || R.paused() || (R.run && R.run.leaving)) return false;
+  // Names you gave places could hold the command separator (#410).
+  var sep = (client._settings && client._settings.stack_delimiter) || "|";
+  t = String(t).split("|").join(" ").split(sep).join(" ").replace(/\s+/g, " ");
+  R.sharedAt = Date.now();
+  send_command("pt [Ripples] " + t, 1);
+  return true;
+};
+R.livesTxt = function (n) { return n + (n === 1 ? " life" : " lives") + " left"; };
+// The ripple you're in. The affixes come only with WADE STATUS (c.read), so
+// it waits for the first one; with POLL OFF the place goes out alone at GO!,
+// and again in full if you type WADE STATUS. c.told: 1 place, 2 in full.
+R.shareRipple = function (c) {
+  if (!c || c.told === 2 || (!c.read && (c.told || R.poll > 0))) return;
+  var at = c.intro || c.name ? ": " + R.place(c).replace(/\.$/, "") : "";
+  // Your best there at this depth, and how often you survived each affix
+  // (finished ripples, every run), when there is a record.
+  var pb = at ? R.pb(R.place(c), c.n, c) : null;
+  var t = "Ripple " + c.n + at + (pb ? " (my best: " + R.dur(pb.secs * 1000) + ")" : "") + ".";
+  var st = c.read && c.aff.length ? R.affixStats() : {};
+  var affs = c.aff.map(function (a) { var s = st[a]; return a + (s && s.seen ? " (" + Math.round(s.ok / s.seen * 100) + "% survived, " + s.ok + "/" + s.seen + ")" : ""); });
+  if (c.read) t += (affs.length ? " Affixes: " + affs.join(", ") + "." : " No affixes.") + (c.obj ? " Objective: " + c.obj.replace(/\s*\(\d+\/\d+\)/, "").replace(/\b1 waves\b/, "1 wave").replace(/\.$/, "") + "." : "");
+  if (R.share(t)) { c.told = c.read ? 2 : 1; R.shareMark(c); }
+};
+// How far the Wade view's bar is: the quarter passed, and which wave ("1/3",
+// only to notice that the next one began).
+R.shareAt = function (c) {
+  var m = /\((\d+)\/(\d+)\)/.exec(c.obj || "");
+  return { q: Math.floor((c.wave || 0) / 25) * 25, w: m && m[2] !== "1" ? m[1] + "/" + m[2] : "" };
+};
+R.shareMark = function (c) { var a = R.shareAt(c); c.toldQ = a.q; c.toldW = a.w; };
+R.shareProgress = function (c) {
+  if (c.told !== 2) { R.shareRipple(c); return; }
+  var a = R.shareAt(c);
+  if (a.w !== c.toldW || a.q < c.toldQ) { c.toldQ = 0; c.toldW = a.w; }   // the next wave
+  if (a.q <= c.toldQ || a.q >= 100) return;
+  var left = R.left(c);
+  if (R.share("Ripple " + c.n + ": wave past " + a.q + "%" + (left ? ", about " + left + " denizens left" : "") + ".")) c.toldQ = a.q;
+};
+R.shareBoon = function (nm) {
+  if (nm === "Restoration") { R.share("Took Restoration instead of a boon."); return; }
+  var cb = R.codex.boons[nm] || {}, e = R.run && R.run.echo ? R.run.echo[nm] : 0, b = R.boonStats()[nm];
+  R.share("Boon claimed: " + nm + (cb.r ? " (" + cb.r + ")" : "") + (e > 1 ? ", " + e + " echoes" : "") + "." + (b && b.reach !== null ? " My runs with it reached ripple " + b.reach + (b.depths.length > 1 ? " (median of " + b.depths.length + ")" : "") + "." : ""));
 };
 
 // ---- Class and race ---------------------------------------------------------
@@ -231,6 +285,7 @@ R.startRun = function () {
   R.run = { id: now, t0: now, t1: 0, end: "", lives: null, rerolls: null, renown: 0, threads: null, ripples: [], screens: [], held: [], cls: "", race: "" };
   R.stamp(R.run);
   R.ready = 0;
+  R.shareHold = false;
   R.save();
   R.draw();
 };
@@ -249,6 +304,8 @@ R.endRun = function (why) {
   R.run = null;
   R.cap = null; R.ccap = null; R.scr = null;
   R.saveAll();
+  // Only a run the game ended, not one closed by hand.
+  if (!why) R.share("Run over (" + r.end + "): reached ripple " + r.depth + " in " + R.dur(r.t1 - r.t0) + (r.renown ? ", " + R.n(r.renown) + " renown" : "") + ".");
   R.say("run over: ripple " + r.depth + " in " + R.dur(r.t1 - r.t0) + (r.renown ? ", " + R.n(r.renown) + " renown" : "") + ".", "cyan");
   if (client.loom.notify) client.loom.notify("ripples");
   R.draw();
@@ -262,12 +319,13 @@ R.startRipple = function () {
   r.ripples.push({ n: last + 1, t0: now, t1: 0, done: false, intro: R.intro || "", kills: 0, xp: 0, xpLost: 0, gold: 0, dmg: {}, lost: 0, aff: [], obj: "", wave: null, lvl: null, spd: null, reroll: false, renown: 0, lives: r.lives, minHp: null, minPct: null, flees: 0, fleeBase: R.fleesNow() });
   R.intro = "";
   R.due = now + 1500;
+  R.shareRipple(R.cur());
   R.save();
   if (client.loom.notify) client.loom.notify("ripples");
   R.draw();
 };
 R.endRipple = function () {
-  var c = R.cur();
+  var c = R.cur(), r = R.run;
   if (!c) return;
   c.flees = R.fleesIn(c);
   c.t1 = Date.now();
@@ -275,7 +333,9 @@ R.endRipple = function () {
   // A new personal best for this place at this depth (Ricardo), in the main
   // window as you clear it.
   var pb = R.pb(R.place(c), c.n, c);
-  if (pb && R.secs(c) < pb.secs) R.say("personal best at " + R.place(c) + ", ripple " + c.n + ": " + R.dur(R.secs(c) * 1000) + " (was " + R.dur(pb.secs * 1000) + ").", "green");
+  var isPb = pb && R.secs(c) < pb.secs;
+  R.share("Ripple " + c.n + " cleared in " + R.dur(R.secs(c) * 1000) + (isPb ? ", a new personal best (was " + R.dur(pb.secs * 1000) + ")" : "") + (r.lives !== null ? ", " + R.livesTxt(r.lives) : "") + ".");
+  if (isPb) R.say("personal best at " + R.place(c) + ", ripple " + c.n + ": " + R.dur(R.secs(c) * 1000) + " (was " + R.dur(pb.secs * 1000) + ").", "green");
   R.save();
   if (client.loom.notify) client.loom.notify("ripples");
 };
@@ -414,6 +474,7 @@ R.claimDone = function () {
     r.echo = now;
   }
   q.s.took = took;
+  if (took !== "?") R.shareBoon(took);
   if (took === "?") R.say("couldn't tell which boon you claimed (RIPPLES TOOK <boon> sets it).", "orange");
   R.save();
   R.draw();
@@ -456,9 +517,9 @@ R.statusDone = function () {
   var r = R.run, f = q.f;
   var c = R.cur();
   if (!c && r.ripples.length === 0) { R.intro = ""; R.startRipple(); c = R.cur(); }
-  var lives = parseInt(f["remaining lives"], 10);
+  var lives = parseInt(f["remaining lives"], 10), died = false;
   if (!isNaN(lives)) {
-    if (c && r.lives !== null && lives < r.lives) { c.lost += r.lives - lives; R.died(c); }
+    if (c && r.lives !== null && lives < r.lives) { c.lost += r.lives - lives; R.died(c); died = true; }
     r.lives = lives;
   }
   var rr = parseInt(f["rerolls"], 10);
@@ -474,6 +535,9 @@ R.statusDone = function () {
     var sp = parseInt(f["denizen speed increased by"], 10);
     if (!isNaN(sp)) c.spd = sp;
     for (var i = 0; i < q.aff.length; i++) if (c.aff.indexOf(q.aff[i]) < 0) c.aff.push(q.aff[i]);
+    c.read = true;
+    if (died) R.share("Lost a life in ripple " + c.n + (c.killer ? " to " + c.killer : "") + ": " + R.livesTxt(lives) + ".");
+    R.shareProgress(c);
   }
   R.due = Date.now() + (R.poll > 0 ? R.poll * 1000 : 1e12);
   R.save();
@@ -485,6 +549,14 @@ R.statusDone = function () {
 R.line = function (raw) {
   var t = String(raw === undefined || raw === null ? "" : raw).replace(/\u00a0/g, " ").replace(/\s+$/, "");
   if (/^\d+h, \d+m\b/.test(t)) return false;                 // a prompt
+  // Our party tell with no party to hear it: quiet until the next wade.
+  if (t === "You are not the member of any party.") {
+    if (R.shareOn && !R.shareHold && Date.now() - R.sharedAt < 5000) {
+      R.shareHold = true;
+      R.say("not in a party, so nothing more is shared this wade. RIPPLES SHARE ON once you join one.", "orange");
+    }
+    return false;
+  }
   if (R.ccap && R.claimLine(t)) return true;
   var m;
   if (/^You wade (\d+) ripples? deep into the tides of memory:$/.test(t)) {
@@ -599,6 +671,10 @@ R.vitals = function (g) {
   if (!c) return;
   var p = Math.round(hp / mx * 100);
   if (c.minHp === null || c.minHp === undefined || hp < c.minHp) { c.minHp = hp; c.minPct = p; c.minAt = Date.now(); }
+  // SHARE: a close call, below a quarter of your health. Told again only once
+  // you've been back to 75%, so health hovering there isn't told each prompt.
+  if (hp / mx >= 0.75) c.low = false;
+  else if (hp > 0 && hp / mx < 0.25 && !c.low && R.share("Close call in ripple " + c.n + ": down to " + Math.max(1, Math.floor(hp / mx * 100)) + "% health!")) c.low = true;
 };
 // The basher's flees, through loom (link basher-ripples): a running count,
 // so a ripple's flees are the count now less the count when it began.
