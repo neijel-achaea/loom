@@ -16,7 +16,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.atlas) client.loom.atlas = {};
-client.loom.registry.atlas = { version: "0.18.1", keyword: "ATLAS", desc: "{{description}}",
+client.loom.registry.atlas = { version: "0.19.0", keyword: "ATLAS", desc: "{{description}}",
   redraw: function () { run_function("atlas_render", { full: true }, "atlas"); run_function("atlas_areas_render", [], "atlas"); } };
 var AT = client.loom.atlas;
 
@@ -619,6 +619,7 @@ AT.roomInfo = function (g) {
   // sent, never a crowdmap area's number standing in for it.
   if (atNum(co[0]) > 0) AT.envFetch(atNum(co[0]));
   AT.placeView();
+  if (AT.found[id]) AT.found = {};      // you've reached a room ATLAS FIND ringed
   if (AT.walk) AT.walkArrive(id);
   run_function("atlas_render", {}, "atlas");
   // The Areas tab: when a count changed, or you crossed into another area.
@@ -1584,6 +1585,114 @@ AT.goDenizen = function (q) {
     (more > 0 ? ". Also matching: " + others.join("; ") + (more > others.length ? " and " + (more - others.length) + " more" : "") + "." : "."), "cyan");
   AT.go(to);
 };
+// ---- Finding a room by name (ATLAS FIND <words> [IN <area>]) ----------------
+// Every word you type starts a word of the room's name, in any order; exact
+// names come first, then names with the words as typed, then the rest, your
+// own area ahead in each. Rooms of one name in one area share a line (924
+// rooms are "An earthen tunnel"). A click on a name shows it in the Atlas
+// tab, those rooms ringed (AT.found, this session only: until you walk into
+// one, the next search, or ATLAS FIND alone); "walk" goes to the nearest.
+AT.findMax = 25;
+if (!AT.found || typeof AT.found != "object") AT.found = {};      // { room: true }
+AT.findWords = function (s) { return String(s || "").toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean); };
+// The matches, best first: [{ id, name, area, ids, rank }]; inAreas is
+// { area: true } to look only there, or null.
+AT.findRooms = function (text, inAreas) {
+  var words = AT.findWords(text), phrase = " " + words.join(" "), exact = phrase.replace(/^ (?:an?|the) /, " ") + " ", by = {}, out = [];
+  if (!words.length || !AT.map) return out;
+  var hereA = AT.here && AT.here.area;
+  for (var id in AT.map.rooms) {
+    if (!AT.map.rooms.hasOwnProperty(id)) continue;
+    var R = AT.map.rooms[id];
+    if (R[0] === AT.SKETCH || (inAreas && !inAreas[R[0]])) continue;
+    var name = " " + AT.findWords(R[4]).join(" ") + " ", all = true;
+    for (var i = 0; i < words.length && all; i++) all = name.indexOf(" " + words[i]) >= 0;
+    if (!all) continue;
+    var key = R[0] + "|" + name;
+    if (by[key]) { by[key].ids.push(atNum(id)); continue; }
+    by[key] = { id: atNum(id), name: R[4], area: R[0], ids: [atNum(id)], title: AT.sortKey(R[0]),
+      rank: name.replace(/^ (?:an?|the) /, " ") === exact ? 0 : (name.indexOf(phrase) >= 0 ? 1 : 2) };
+    out.push(by[key]);
+  }
+  out.sort(function (p, q) {
+    return p.rank - q.rank || (q.area === hereA) - (p.area === hereA) || (p.title < q.title ? -1 : p.title > q.title ? 1 : 0) || (p.name < q.name ? -1 : p.name > q.name ? 1 : p.id - q.id);
+  });
+  return out;
+};
+// "<words> IN <area>": { text, areas }, or null when no area is named. The
+// area is HERE, its number or its name, as the other commands take it.
+AT.findSplit = function (t) {
+  for (var at = t.toLowerCase().lastIndexOf(" in "); at > 0; at = t.toLowerCase().lastIndexOf(" in ", at - 1)) {
+    var tail = t.substring(at + 4).trim(), fa = AT.findArea(tail), aids = fa && !fa.rest ? [fa.aid] : AT.areasNamed(tail);
+    if (!aids.length) continue;
+    var areas = {};
+    for (var i = 0; i < aids.length; i++) areas[aids[i]] = true;
+    return { text: t.substring(0, at).trim(), areas: areas, title: aids.length === 1 ? AT.title(aids[0]) : tail };
+  }
+  return null;
+};
+AT.find = function (text) {
+  var t = String(text || "").replace(/["“”]/g, "").replace(/\s+/g, " ").trim();
+  if (!AT.map) { display_notice("[atlas] the map isn't loaded (ATLAS RELOAD).", "orange"); return; }
+  if (!AT.findWords(t).length) { display_notice("[atlas] ATLAS FIND <room name> [IN <area>].", "orange"); return; }
+  // Room names have "in" too ("Laboratory in the White Tower"): the whole text
+  // as part of a name comes before reading the end as an area.
+  var found = AT.findRooms(t, null), where = "", S = found.length && found[0].rank < 2 ? null : AT.findSplit(t);
+  if (S && AT.findWords(S.text).length) { found = AT.findRooms(S.text, S.areas); t = S.text; where = " in " + S.title; }
+  AT.found = {};
+  if (!found.length) {
+    display_notice("[atlas] no room called " + t + where + " on the community map.", "orange");
+    run_function("atlas_render", { full: true }, "atlas");
+    return;
+  }
+  var esc = function (v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var n = 0, i;
+  for (i = 0; i < found.length; i++) n += found[i].ids.length;
+  var list = found.slice(0, AT.findMax), html = (typeof nexusclient != "undefined" && nexusclient && typeof nexusclient.add_html_line == "function");
+  var head = "[atlas] " + n.toLocaleString("en-US") + (n === 1 ? " room matches " : " rooms match ") + t + where;
+  var more = found.length > list.length ? "and " + (found.length - list.length).toLocaleString("en-US") + " more: add a word, or IN <area>." : "";
+  var rows = list.map(function (F) {
+    var many = F.ids.length > 1;
+    var tail = " (" + F.id + (many ? " and " + (F.ids.length - 1) + " more" : "") + ") · " + AT.title(F.area) +
+      (AT.known[F.area] && !F.ids.some(function (r) { return AT.exAll[r]; }) ? " · not explored" : "");
+    if (!html) return "  " + F.name + tail;
+    var link = function (fn, label, tip) { return '<span onclick="window.loomAtlas&&window.loomAtlas.' + fn + '(' + F.id + ')" title="' + tip + '" style="cursor:pointer;color:#7fd4ff;text-decoration:underline">' + esc(label) + '</span>'; };
+    return "  " + link("findShow", F.name, "show " + (many ? "them" : "it") + " in the Atlas tab") + '<span style="color:#9fc9c9">' + esc(tail) + "</span> " + link("findGo", "walk", many ? "walk to the nearest of them" : "walk there");
+  });
+  if (html) nexusclient.add_html_line('<span style="color:cyan;white-space:pre-wrap">' + esc(head + " (click a name to see it on the map):") + "\n" + rows.join("\n") + (more ? "\n  " + esc(more) : "") + "</span>");
+  else {
+    display_notice(head + " (ATLAS GO <number> walks there):", "cyan");
+    for (i = 0; i < rows.length; i++) display_notice(rows[i], "cyan");
+    if (more) display_notice("  " + more, "cyan");
+  }
+  // One place: shown at once.
+  if (found.length === 1) AT.findShow(found[0].id);
+  else run_function("atlas_render", { full: true }, "atlas");
+};
+// The rooms sharing a line with this one: its name, in its area. Worked out
+// again at each click, so the links of an older search still work.
+AT.findSame = function (id) {
+  var R = AT.room(id);
+  if (!R) return [];
+  var name = AT.findWords(R.n).join(" ");
+  return AT.areaRooms(R.a).filter(function (r) { return AT.findWords(AT.map.rooms[r][4]).join(" ") === name; });
+};
+AT.findShow = function (id) {
+  var ids = AT.findSame(id);
+  if (!ids.length) return;
+  AT.found = {};
+  for (var i = 0; i < ids.length; i++) AT.found[ids[i]] = true;
+  AT.showRoom(id);
+};
+AT.findGo = function (id) {
+  var ids = AT.findSame(id), here = AT.here && AT.here.id;
+  if (!ids.length) return;
+  if (ids.length > 1 && ids.indexOf(here) < 0) {
+    var P = AT.routeAny(here, function (u) { return ids.indexOf(u) >= 0; });
+    if (P) id = P.to;
+  } else if (ids.indexOf(here) >= 0) id = here;
+  AT.go(id);
+};
 // Moving too fast ("Now now, don't be so hasty!", the trigger "Atlas walk too
 // hasty"): the step wasn't taken, so it's sent again after AT.hastyMs, at
 // most AT.hastyMax times in a row (Ricardo's log: two quick steps, the third
@@ -1894,6 +2003,8 @@ try {
     show: function (aid) { client.loom.atlas.showArea(aid); },
     sort: function (k) { client.loom.atlas.setSort(k); },
     showRoom: function (id) { client.loom.atlas.showRoom(id); },
+    findShow: function (id) { client.loom.atlas.findShow(id); },
+    findGo: function (id) { client.loom.atlas.findGo(id); },
     down: function (ev) { client.loom.atlas.down(ev); },
     move: function (ev) { client.loom.atlas.move(ev); },
     up: function (ev) { client.loom.atlas.up(ev); },

@@ -56,6 +56,14 @@ if (atCmd === "" || atCmd === "status") {
 } else if (atCmd === "go") {
   if (atRest) AT.goPlace(atRest);
   else display_notice("[atlas] ATLAS GO <room number | area | denizen>.", "orange");
+} else if (atCmd === "find") {
+  if (atRest) AT.find(atRest);
+  else {
+    var atFr = Object.keys(AT.found).length;
+    AT.found = {};
+    if (atFr) run_function("atlas_render", { full: true }, "atlas");
+    display_notice("[atlas] " + (atFr ? "found rooms no longer ringed. " : "") + "ATLAS FIND <room name> [IN <area>].", "cyan");
+  }
 } else if (atCmd === "walk") {
   var atWk = atRest.toLowerCase();
   // PATHFIND | CUSTOM (Ricardo); ATLAS | GAME still understood (test builds).
