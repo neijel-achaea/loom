@@ -265,8 +265,8 @@ var roomLine = H ? esc(H.name || "?") + ' &middot; ' + H.id : "";
       var R = AT.room(ids[i]);
       if (R.z !== V.z) continue;
       var known = !expl || !!expl[R.id] || (here && here.id === R.id);
-      if (fogOn && !known) continue;
-      shown[R.id] = known ? 1 : 2;           // 2: unexplored, shown faint (fog off)
+      if (fogOn && !known && !AT.found[R.id]) continue;
+      shown[R.id] = known ? 1 : 2;           // 2: unexplored, shown faint (fog off, or a room ATLAS FIND found)
       list.push(R);
     }
     var lines = '', stubs = '', rooms = '', marks = '';
@@ -280,8 +280,9 @@ var roomLine = H ? esc(H.name || "?") + ' &middot; ' + H.id : "";
         // With fog, an exit shows when it leads somewhere explored, or the
         // game itself lists it: for the room you're in (Room.Info), or in the
         // area's official map, which has no hidden exits (the crowdmap does).
-        // A crowdmap-only exit into the unknown stays hidden.
-        if (fogOn && !AT.exAll[Q.ex[d]] && !(here && Q.id === here.id && H.exits && H.exits[Q.ex[d]]) &&
+        // A crowdmap-only exit into the unknown stays hidden, and out of it (a
+        // found room you haven't explored).
+        if (fogOn && (!AT.exAll[Q.ex[d]] || shown[Q.id] === 2) && !(here && Q.id === here.id && H.exits && H.exits[Q.ex[d]]) &&
           !(AT.offEx && AT.offEx[Q.id] && AT.offEx[Q.id][d] === Q.ex[d])) continue;
         exl.push(d);
         if (ins.hasOwnProperty(d)) { ins[d] = 1; continue; }
@@ -444,6 +445,10 @@ var roomLine = H ? esc(H.name || "?") + ' &middot; ' + H.id : "";
       var RD = AT.room(RT.to);
       if (RD && shown[RT.to]) route += '<circle cx="' + RD.x + '" cy="' + (-RD.y) + '" r="0.62" fill="none" stroke-dasharray="0.2 0.12"><title>' + esc("Walking to " + (RD.n || RT.to)) + '</title></circle>';
     }
+    // The rooms picked from ATLAS FIND, ringed in the links' blue.
+    var foundRings = '';
+    for (var fr = 0; fr < list.length; fr++) if (AT.found[list[fr].id])
+      foundRings += '<circle class="loom-atlas-found" cx="' + list[fr].x + '" cy="' + (-list[fr].y) + '" r="0.56"/>';
     var ring = '';
     if (here && here.a === aid) {
       ring = '<g class="loom-atlas-me" transform="translate(' + here.x + ' ' + (-here.y) + ')"' + (here.z !== V.z ? ' opacity="0.35"' : '') + ' pointer-events="none">' +
@@ -459,6 +464,7 @@ var roomLine = H ? esc(H.name || "?") + ' &middot; ' + H.id : "";
     html += '<g stroke="' + BG + '" stroke-width="0.04">' + rooms + '</g>';
     // The arrows outlined in black so they read on light rooms too (Ricardo).
     html += '<g fill="' + TXT + '" stroke="#000" stroke-width="0.06" stroke-linejoin="round" paint-order="stroke" pointer-events="none">' + marks + '</g>';
+    if (foundRings) html += '<g fill="none" stroke="#7fd4ff" stroke-width="0.1" pointer-events="none">' + foundRings + '</g>';
     html += partyRings + ring + '<g>' + pins + '</g></svg>';   // party rings under yours, markers on top   // markers over the ring, so yours stay visible
     if (!list.length) html += '<div style="position:absolute;left:12px;top:12px;font-family:' + SERIF + ';font-style:italic;font-size:12px;color:' + MUTED + ';">' + (ids.length ? "Nothing explored on this level yet." : "This area isn't on the community map.") + '</div>';
   }

@@ -13,6 +13,7 @@ var hlRows = [
   ["ATLAS GO <room number>", "walk there, as a click on a room in the tab (the game's PATH FIND, or Atlas's own route with ATLAS WALK CUSTOM)"],
   ["ATLAS GO <area>", "walk to the nearest room of an area (by name, as the Areas tab shows it)"],
   ["ATLAS GO <denizen>", "walk to the nearest room where the crowdmap lists a denizen by that name (its list is old: denizens move)"],
+  ["ATLAS FIND <room name> [IN <area>]", "find rooms on the community map by name (any words of it): click one to see it in the tab, or walk there; ATLAS FIND alone takes the rings off"],
   ["ATLAS WALK PATHFIND|CUSTOM", "clicks use the game's PATH FIND (the default), or walk Atlas's own route, a step at a time"],
   ["ATLAS WORMHOLES ON|OFF", "Atlas's routes take wormholes (WORM WARP) where they're shorter, or leave them out (default OFF: most characters can't use them)"],
   ["ATLAS EXITS ON|OFF", "routes take the map's special exits: enter, climb, jump, pull, touch, push, say… (default ON; never buy, kneel or scripts)"],
