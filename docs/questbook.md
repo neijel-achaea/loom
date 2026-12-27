@@ -3,7 +3,7 @@
 *Your own repeatable quests, written down as steps in a tab, ticked as you play.*
 
 <!-- loom:version questbook -->
-*This page describes questbook 1.0.1.*
+*This page describes questbook 1.1.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -30,6 +30,8 @@ Most steps are commands: anything after `QUESTBOOK STEP` that isn't GO, KILL or 
 In the tab each step shows a small icon; hover it for what it is. Commands starting with GREET, TALK, ASK, SAY, GET, BUY, GIVE or DROP have their own icons, the rest a prompt. Click any step to make it the current one (the steps before it count as done). `QUESTBOOK NEXT` ticks the current step by hand, `QUESTBOOK BACK` steps back.
 
 When the last step ticks, the quest is done: its count goes up, it's stamped with the time and it waits for its next reset.
+
+To mark a quest done without going through its steps (you did it without following it, or its steps don't tick for you), click the **✓** beside its status in the list, **MARK DONE** under an open quest, or type `QUESTBOOK DONE [name|number]`. It counts the same as finishing the last step. Both buttons show only for a quest you can do now, not one that's waiting.
 
 ### Backing up a quest
 
@@ -74,7 +76,7 @@ The code holds only letters, digits, `-` and `_`, so quotes, accents, `|` or lin
 | `QUESTBOOK NEXT` | tick the current step by hand |
 | `QUESTBOOK BACK` | one step back |
 | `QUESTBOOK RESTART` | start the open quest over (also START OVER in the tab) |
-| `QUESTBOOK DONE` | mark the open quest done now |
+| `QUESTBOOK DONE [name\|number]` | mark a quest done now, skipping its steps (default: the open one) |
 | **Settings:** | |
 | `QUESTBOOK SHOW [ALL\|READY\|WAITING]` | which quests the tab lists (also in the tab; kept) |
 | `QUESTBOOK MIDNIGHT [hh:mm]` | the game's midnight on your clock, when monthly quests reset (default 02:00) |

@@ -9,7 +9,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.questbook) client.loom.questbook = {};
-client.loom.registry.questbook = { version: "1.0.1", keyword: "QUESTBOOK", desc: "{{description}}",
+client.loom.registry.questbook = { version: "1.1.0", keyword: "QUESTBOOK", desc: "{{description}}",
   redraw: function () { run_function("questbook_render", [], "questbook"); } };
 var QU = client.loom.questbook;
 
@@ -712,6 +712,8 @@ try {
     next: function () { client.loom.questbook.tick("Ticked by hand"); },
     jump: function (i) { var Q = client.loom.questbook, q = Q.open ? Q.byId(Q.open) : null; if (q && !Q.edit) Q.jump(q, i); },
     restart: function () { var Q = client.loom.questbook, q = Q.open ? Q.byId(Q.open) : null; if (q) { Q.restart(q); Q.say(q.name + ": started over.", "lime"); Q.check(); } },
+    // ✓ in the list, MARK DONE under a quest: done now, steps or not.
+    done: function (id) { var Q = client.loom.questbook, q = Q.byId(id); if (q) Q.finish(q); },
     follow: function () { var Q = client.loom.questbook, q = Q.open ? Q.byId(Q.open) : null; if (q) { Q.follow = q.id; Q.check(); run_function("questbook_render", [], "questbook"); } },
     edit: function () { var Q = client.loom.questbook; if (Q.edit) Q.editDone(); else { Q.edit = true; Q.struck = {}; run_function("questbook_render", [], "questbook"); } },
     // ✎: "questbook step edit <n> <the step as typed>" into the input line,

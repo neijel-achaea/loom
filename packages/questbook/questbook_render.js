@@ -8,7 +8,8 @@
 //     in the input line);
 //   - one quest: rewards, a progress bar, its steps two lines each with the
 //     current one highlighted and its button (WALK, the line to send, DONE),
-//     START OVER, EDIT STEPS and EXPORT, when it was last done.
+//     START OVER, MARK DONE, EDIT STEPS and EXPORT, when it was last done.
+// A quest you can do now also has a ✓ in the list that marks it done at once.
 if (!client.loom || !client.loom.questbook || !client.loom.questbook.list) run_function("questbook_setup", [], "questbook");
 var QU = client.loom.questbook;
 var TH = (client.loom && client.loom.theme) || {};
@@ -120,7 +121,10 @@ if (!open) {
       var q = vis[k], s = QU.status(q), waiting = s === "waiting" || s === "done", going = s === "going";
       html += '<div onclick="' + click("open('" + js(q.id) + "')") + '" title="open ' + esc(q.name) + '" style="cursor:pointer;padding:3px 4px;border-bottom:1px dotted ' + RULE + ';' + (going ? 'background:rgba(224,180,108,0.08);' : '') + '">';
       html += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">';
-      html += '<span style="min-width:0;font-family:' + SERIF + ';font-size:14px;color:' + (waiting ? MUTED : (going ? HI : TXT)) + ';">' + esc(q.name) + '</span>' + statusChip(q) + '</div>';
+      // A quest you can do now can be marked done from the list, without
+      // opening it or going through its steps (Ricardo).
+      var quick = waiting ? '' : chip('<span style="font-family:' + SYM + ';">&#10003;</span>', "done('" + js(q.id) + "')", MUTED, DEEP, 'mark ' + q.name + ' done now, without going through its steps');
+      html += '<span style="min-width:0;font-family:' + SERIF + ';font-size:14px;color:' + (waiting ? MUTED : (going ? HI : TXT)) + ';">' + esc(q.name) + '</span><span style="flex:none;display:flex;gap:4px;">' + quick + statusChip(q) + '</span></div>';
       var line2 = QU.rewardText(q).concat([QU.repeatText(q.repeat), record(q)]);
       html += '<div style="font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + (waiting ? DIM : MUTED) + ';">' + line2.map(esc).join(' &middot; ') + '</div>';
       html += '</div>';
@@ -222,7 +226,7 @@ if (!open) {
 
   // Footer.
   html += '<div style="margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">';
-  html += '<span style="display:flex;gap:6px;">' + chip('START OVER', 'restart()', MUTED, DEEP, 'back to step 1, and follow this quest') + chip(QU.edit ? 'DONE EDITING' : 'EDIT STEPS', 'edit()', QU.edit ? AMBER : MUTED, QU.edit ? AMBER : DEEP, QU.edit ? 'drop the struck steps' : 'strike steps out') + (QU.edit ? '' : chip('EXPORT', 'exportOpen()', MUTED, DEEP, 'this quest as a backup code, copied to your clipboard (QUESTBOOK EXPORT)')) + '</span>';
+  html += '<span style="display:flex;gap:6px;">' + chip('START OVER', 'restart()', MUTED, DEEP, 'back to step 1, and follow this quest') + chip(QU.edit ? 'DONE EDITING' : 'EDIT STEPS', 'edit()', QU.edit ? AMBER : MUTED, QU.edit ? AMBER : DEEP, QU.edit ? 'drop the struck steps' : 'strike steps out') + (QU.edit || s1 === "waiting" || s1 === "done" ? '' : chip('MARK DONE', "done('" + js(q1.id) + "')", MUTED, DEEP, 'done now, without going through its steps (QUESTBOOK DONE)')) + (QU.edit ? '' : chip('EXPORT', 'exportOpen()', MUTED, DEEP, 'this quest as a backup code, copied to your clipboard (QUESTBOOK EXPORT)')) + '</span>';
   html += '<span style="font-family:' + SERIF + ';font-style:italic;font-size:11px;color:' + MUTED + ';">' + (st.last ? 'last done ' + QU.ago(st.last) + ' &middot; ' : '') + record(q1) + '</span></div>';
 }
 html += '</div>';
