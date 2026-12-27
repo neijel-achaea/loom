@@ -76,7 +76,9 @@ if (quCmd === "" || quCmd === "status") {
 } else if (quCmd === "restart") {
   if (quNeedOpen()) { QU.restart(quOpen); QU.say(quOpen.name + ": started over.", "lime"); QU.check(); }
 } else if (quCmd === "done") {
-  if (quNeedOpen()) QU.finish(quOpen);
+  // QUESTBOOK DONE [name|number]: the open quest, or the one named.
+  if (quRest) { quQ = QU.find(quRest); if (quQ) QU.finish(quQ); else QU.say("no quest '" + quRest + "'. QUESTBOOK DONE [name|number].", "orange"); }
+  else if (quNeedOpen()) QU.finish(quOpen);
 } else if (quCmd === "repeat") {
   var quRp = quRest.toLowerCase();
   if (quRp === "off" || quRp === "once") quRp = "none";

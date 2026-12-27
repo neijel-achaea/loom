@@ -32,7 +32,7 @@ var hlRows = [
   ["QUESTBOOK NEXT", "tick the current step by hand"],
   ["QUESTBOOK BACK", "one step back"],
   ["QUESTBOOK RESTART", "start the open quest over (also START OVER in the tab)"],
-  ["QUESTBOOK DONE", "mark the open quest done now"],
+  ["QUESTBOOK DONE [name|number]", "mark a quest done now, skipping its steps (default: the open one)"],
   ["Settings:"],
   ["QUESTBOOK SHOW [ALL|READY|WAITING]", "which quests the tab lists (also in the tab; kept)"],
   ["QUESTBOOK MIDNIGHT [hh:mm]", "the game's midnight on your clock, when monthly quests reset (default 02:00)"],
