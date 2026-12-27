@@ -6,7 +6,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.coffers) client.loom.coffers = {};
-client.loom.registry.coffers = { version: "1.4.2", keyword: "COFFERS", desc: "{{description}}",
+client.loom.registry.coffers = { version: "1.5.0", keyword: "COFFERS", desc: "{{description}}",
   // Redrawn by loom when the tab theme changes (#310).
   redraw: function () { run_function("coffers_render", [], "coffers"); } };
 var CO = client.loom.coffers;
@@ -362,6 +362,143 @@ CO.srcDefs = [
 CO.srcNames = { pickup: "picked up", gift: "gifts", container: "out of containers", gave: "given away", drop: "dropped", shop: "shops", "?": "unknown" };
 CO.srcOrder = ["pickup", "gift", "container", "gave", "drop", "shop"];
 CO.srcName = function (id) { return CO.srcNames[id] || id; };
+
+// Your own money lines (Ricardo, 2026-12-27): rules made in game, so an
+// unknown line becomes a source without a new package. Kept in
+// coffers_rules as [{ c: source, p: pattern, s: sign }]. A pattern is the
+// line as the game shows it, with # for the amount and * for any text; no #
+// makes an open line (it takes what the move leaves unexplained). The
+// source is a name of yours ("bounties") or one of the built-in ids.
+// Built-in lines are tried first, then the rules in the order made.
+CO.ruleRe = function (p) {
+  var out = "", amt = false;
+  for (var i = 0; i < p.length; i++) {
+    var ch = p.charAt(i);
+    if (ch === "#") { out += amt ? "[\\d,]+" : "([\\d,]+)"; amt = true; }
+    else if (ch === "*") out += ".+?";
+    else out += ch.replace(/[\\^$.+?()[\]{}|\/]/g, "\\$&");
+  }
+  return { re: new RegExp("^" + out + "$"), amt: amt };
+};
+CO.ruleId = function (name) {
+  var n = String(name || "").toLowerCase().replace(/[^a-z0-9 \-]/g, "").replace(/\s+/g, " ").replace(/^ | $/g, "").slice(0, 24);
+  if (!n || n === "?" || n === "unknown") return "";
+  for (var k in CO.srcNames) if (CO.srcNames.hasOwnProperty(k) && (k === n || CO.srcNames[k] === n) && k !== "?") return k;
+  return n;
+};
+CO.rulesBuild = function () {
+  var defs = [];
+  for (var i = 0; i < CO.rules.length; i++) {
+    var R = CO.rules[i], c;
+    try { c = CO.ruleRe(R.p); } catch (e) { continue; }
+    defs.push({ id: R.c, re: c.re, sign: R.s, amt: c.amt ? 1 : 0, rule: i + 1 });
+  }
+  CO.userDefs = defs;
+};
+CO.rulesSave = function () {
+  try { if (CO.rules.length) set_variable("coffers_rules", JSON.stringify(CO.rules)); else delete_variable("coffers_rules"); } catch (e) {}
+  CO.rulesBuild();
+};
+if (!CO.rules) {
+  var ruRaw = gcArr("coffers_rules"), ruOk = [];
+  for (var ruI = 0; ruI < ruRaw.length; ruI++) {
+    var ru = ruRaw[ruI];
+    if (ru && typeof ru === "object" && typeof ru.p === "string" && ru.p && typeof ru.c === "string" && ru.c && (ru.s === 1 || ru.s === -1)) ruOk.push({ c: ru.c, p: ru.p, s: ru.s });
+  }
+  CO.rules = ruOk;
+}
+CO.rulesBuild();
+// The first definition a line matches, built-in or yours, with its match.
+CO.match = function (t) {
+  var lists = [CO.srcDefs, CO.userDefs || []];
+  for (var j = 0; j < lists.length; j++) for (var i = 0; i < lists[j].length; i++) {
+    var m = lists[j][i].re.exec(t);
+    if (m) return { D: lists[j][i], m: m };
+  }
+  return null;
+};
+// A pattern from one kept line of an unknown move (u, its unknown part): the
+// number that equals the unknown becomes the amount (#), or the only number
+// when there is one; any other number becomes *. No amount: an open line.
+CO.linePattern = function (t, u) {
+  var nums = [], m, re = /\d{1,3}(?:,\d{3})+(?!\d)|\d+/g;
+  while ((m = re.exec(t)) !== null) nums.push({ i: m.index, s: m[0], v: parseInt(m[0].replace(/,/g, ""), 10) });
+  var pick = -1;
+  for (var i = 0; i < nums.length; i++) if (nums[i].v === Math.abs(u)) { pick = i; break; }
+  if (pick < 0 && nums.length === 1) pick = 0;
+  var out = "", at = 0;
+  for (var j = 0; j < nums.length; j++) {
+    out += t.slice(at, nums[j].i).replace(/[#*]/g, "*") + (j === pick ? "#" : "*");
+    at = nums[j].i + nums[j].s.length;
+  }
+  // A literal # or * in the line can't be told from the wildcards: any text.
+  return out + t.slice(at).replace(/[#*]/g, "*");
+};
+// Add (or re-file) a rule, then explain the kept unknown moves it fits.
+// -> { n: rule number, fixed: moves explained, gold: amount explained }.
+CO.ruleAdd = function (src, p, sign) {
+  var id = CO.ruleId(src);
+  if (!id || !p || (sign !== 1 && sign !== -1)) return null;
+  // A pattern that is nearly all wildcards would name every line on the screen.
+  if (String(p).replace(/[#*\s]/g, "").length < 8) return { bad: true };
+  var n = 0;
+  for (var i = 0; i < CO.rules.length; i++) if (CO.rules[i].p === p && CO.rules[i].s === sign) { CO.rules[i].c = id; n = i + 1; }
+  if (!n) { CO.rules.push({ c: id, p: p, s: sign }); n = CO.rules.length; }
+  CO.rulesSave();
+  var r = CO.reexplain();
+  r.n = n; r.id = id;
+  return r;
+};
+// Move gold from unknown to a source in a { id: [in, out] } total.
+function gcShift(o, id, a) {
+  if (!o || typeof o !== "object") return;
+  var side = a > 0 ? 0 : 1;
+  if (Array.isArray(o["?"])) o["?"][side] = Math.max(0, (o["?"][side] || 0) - Math.abs(a));
+  CO.addSrc(o, id, a);
+}
+// Run the kept lines of every unknown move through the definitions again: a
+// line now known explains its part, as it would have when booked (exact
+// amounts only if they fit inside the unknown, open lines take the rest).
+// The session and day totals follow.
+CO.reexplain = function () {
+  var M = CO.moves || [], fixed = 0, gold = 0;
+  for (var i = 0; i < M.length; i++) {
+    var row = M[i];
+    if (!row.u || !row.x || !row.x.length) continue;
+    // row.xu: the kept lines already counted, so a later rule doesn't count them twice.
+    var labs = [], sum = 0, opens = [], used = [], used0 = row.xu || [];
+    for (var j = 0; j < row.x.length; j++) {
+      if (used0.indexOf(j) >= 0) continue;
+      var hit = CO.match(row.x[j]);
+      if (!hit || !hit.D.rule) continue;
+      if (!hit.D.amt) { opens.push([hit.D, j]); continue; }
+      var a = parseInt(String(hit.m[hit.D.amt]).replace(/,/g, ""), 10) * hit.D.sign;
+      if (a) { labs.push([hit.D.id, a, ""]); used.push(j); sum += a; }
+    }
+    if (labs.length && !(sum * row.u > 0 && Math.abs(sum) <= Math.abs(row.u))) { labs = []; used = []; }
+    var left = row.u - (labs.length ? sum : 0);
+    for (j = 0; j < opens.length && left; j++) if ((left > 0 ? 1 : -1) === opens[j][0].sign) { labs.push([opens[j][0].id, left, ""]); used.push(opens[j][1]); left = 0; }
+    if (!labs.length) continue;
+    row.xu = used0.concat(used);
+    var S = CO.sess, DY = CO.days || [], SS = CO.sessions || [], k;
+    for (j = 0; j < labs.length; j++) {
+      row.l.push(labs[j]);
+      if (S && S.src && row.t >= S.s) gcShift(S.src, labs[j][0], labs[j][1]);
+      for (k = SS.length - 1; k >= 0; k--) if (SS[k].src && row.t >= SS[k].s && row.t <= SS[k].e) { gcShift(SS[k].src, labs[j][0], labs[j][1]); break; }
+      for (k = DY.length - 1; k >= 0; k--) if (CO.f.dayKey(DY[k][0]) === CO.f.dayKey(row.t)) { if (DY[k][5]) gcShift(DY[k][5], labs[j][0], labs[j][1]); break; }
+      gold += Math.abs(labs[j][1]);
+    }
+    if (left) row.u = left; else { delete row.u; delete row.x; delete row.xu; }
+    fixed++;
+  }
+  if (fixed) {
+    try { set_variable("coffers_moves", JSON.stringify(CO.moves)); } catch (e) {}
+    try { set_variable("coffers_days", JSON.stringify(CO.days)); } catch (e) {}
+    try { set_variable("coffers_sess", JSON.stringify(CO.sess)); } catch (e) {}
+    try { set_variable("coffers_sessions", JSON.stringify(CO.sessions)); } catch (e) {}
+  }
+  return { fixed: fixed, gold: gold };
+};
 CO.movesMax = 200;     // rows kept
 CO.movesLines = 40;    // newest unknown rows that keep their lines
 CO.linesPerRow = 15;   // lines kept with one unknown row
@@ -411,14 +548,12 @@ CO.line = function (t) {
   CO.lineBuf.push(t.length > 200 ? t.slice(0, 200) + "…" : t);
   if (CO.lineBuf.length > 40) CO.lineBuf.shift();
   CO.lineN++;
-  for (var i = 0; i < CO.srcDefs.length; i++) {
-    var D = CO.srcDefs[i], m = D.re.exec(t);
-    if (m) {
-      if (!D.amt) { CO.note(D.id, null, D.det ? m[D.det] : "", D.sign); return; }
-      var a = parseInt(String(m[D.amt]).replace(/,/g, ""), 10);
-      if (a > 0) CO.note(D.id, D.sign * a, D.det ? m[D.det] : "");
-      return;
-    }
+  var hit = CO.match(t);
+  if (hit) {
+    var D = hit.D, m = hit.m;
+    if (!D.amt) { CO.note(D.id, null, D.det ? m[D.det] : "", D.sign); return; }
+    var a = parseInt(String(m[D.amt]).replace(/,/g, ""), 10);
+    if (a > 0) CO.note(D.id, D.sign * a, D.det ? m[D.det] : "");
   }
 };
 // { id: [in, out] } totals; "?" is unknown.
@@ -466,7 +601,7 @@ CO.book = function (d, now, S, T) {
   while (CO.moves.length > CO.movesMax) CO.moves.shift();
   var withLines = 0;
   for (i = CO.moves.length - 1; i >= 0; i--) {
-    if (CO.moves[i].x) { withLines++; if (withLines > CO.movesLines) delete CO.moves[i].x; }
+    if (CO.moves[i].x) { withLines++; if (withLines > CO.movesLines) { delete CO.moves[i].x; delete CO.moves[i].xu; } }
   }
   if (S) { if (!S.src || typeof S.src !== "object") S.src = {}; }
   if (T) { if (!T[5] || typeof T[5] !== "object") T[5] = {}; }
@@ -519,6 +654,24 @@ if (!CO.view) { var cvRaw = gcRaw("coffers_view"); CO.view = String(cvRaw) === "
 if (!CO.period) { var cpRaw = String(gcRaw("coffers_period")); CO.period = (cpRaw === "today" || cpRaw === "week") ? cpRaw : "session"; }
 if (CO.unknownOnly === undefined) CO.unknownOnly = false;
 if (CO.openRow === undefined) CO.openRow = 0;
+if (CO.openGroup === undefined) CO.openGroup = 0;
+if (CO.pick === undefined) CO.pick = null;   // { n: move, i: kept line } picked to file
+// File the picked line under a source (COFFERS FILE, or a click in the tab).
+// -> a sentence for the player, and the line is let go when it worked.
+CO.fileLine = function (name) {
+  var P = CO.pick, mv = null, i;
+  if (P) for (i = CO.moves.length - 1; i >= 0; i--) if (CO.moves[i].n === P.n) { mv = CO.moves[i]; break; }
+  if (!P || !mv || !mv.u || !mv.x || !mv.x[P.i]) { CO.pick = null; return { ok: false, t: "no line picked. Open an unknown move in the Accounts view and click the line that moved the money, then COFFERS FILE <source>." }; }
+  var line = mv.x[P.i], known = CO.match(line);
+  if (known && !known.D.rule) return { ok: false, t: "that line is already known as " + CO.srcName(known.D.id) + "; another line moved the rest of that money." };
+  var sign = mv.u > 0 ? 1 : -1, pat = CO.linePattern(line, mv.u);
+  var r = CO.ruleAdd(name, pat, sign);
+  if (!r) return { ok: false, t: "'" + name + "' can't be a source name: use letters, numbers, spaces or dashes." };
+  if (r.bad) return { ok: false, t: "that line is too short to tell from others; COFFERS RULE can take a longer one." };
+  CO.pick = null;
+  run_function("coffers_render", [], "coffers");
+  return { ok: true, t: "rule " + r.n + ": \"" + pat + "\" is now " + (sign > 0 ? "income" : "spending") + " from " + CO.srcName(r.id) + "." + (r.fixed ? " It explains " + CO.f.n(r.gold) + " gold in " + r.fixed + " kept move(s)." : " It counts from the next time the line comes.") };
+};
 CO.setView = function (v) {
   CO.view = v === "accounts" ? "accounts" : "wealth";
   try { if (CO.view === "accounts") set_variable("coffers_view", "accounts"); else delete_variable("coffers_view"); } catch (e) {}
@@ -534,5 +687,11 @@ window.loomCoffers = {
   view: function (v) { var C = client.loom && client.loom.coffers; if (C && C.setView) C.setView(v); },
   period: function (p) { var C = client.loom && client.loom.coffers; if (C && C.setPeriod) C.setPeriod(p); },
   unknown: function () { var C = client.loom && client.loom.coffers; if (C) { C.unknownOnly = !C.unknownOnly; run_function("coffers_render", [], "coffers"); } },
-  open: function (t) { var C = client.loom && client.loom.coffers; if (C) { C.openRow = C.openRow === t ? 0 : t; run_function("coffers_render", [], "coffers"); } }
+  open: function (t) { var C = client.loom && client.loom.coffers; if (C) { C.openRow = C.openRow === t ? 0 : t; C.pick = null; run_function("coffers_render", [], "coffers"); } },
+  group: function (t) { var C = client.loom && client.loom.coffers; if (C) { C.openGroup = C.openGroup === t ? 0 : t; run_function("coffers_render", [], "coffers"); } },
+  pick: function (t, i) { var C = client.loom && client.loom.coffers; if (C) { C.pick = (C.pick && C.pick.n === t && C.pick.i === i) ? null : { n: t, i: i }; run_function("coffers_render", [], "coffers"); } },
+  file: function (id) {
+    var C = client.loom && client.loom.coffers;
+    if (C && C.fileLine) { var r = C.fileLine(id); display_notice("[coffers] " + r.t, r.ok ? "lime" : "orange"); }
+  }
 };

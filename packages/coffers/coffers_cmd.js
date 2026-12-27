@@ -128,8 +128,46 @@ else if (c === "log") {
         for (var lgK = 0; lgK < lgX.length; lgK++) display_notice("    | " + lgX[lgK], "#8c8170");
       }
     }
-    if (lgUnk) say("copy the line that moved the money into an issue or a chat, and it can become a source.");
+    if (lgUnk) say("pick the line that moved the money in the Accounts view and file it under a source, or COFFERS RULE IN|OUT <source> = <line> (# the amount, * any text).");
   }
+}
+else if (c === "file") {
+  // COFFERS FILE <source>: the line picked in the Accounts view becomes a rule.
+  var flName = (CO.argRaw || "").replace(/^\S+\s*/, "");
+  if (!flName) say("usage: COFFERS FILE <source>, after picking a line under an unknown move in the Accounts view. The source is a name of yours (bounties, sales) or one of the tab's.", "orange");
+  else { var flR = CO.fileLine(flName); say(flR.t, flR.ok ? "lime" : "orange"); }
+}
+else if (c === "rules") {
+  var RL = CO.rules || [];
+  if (!RL.length) say("no rules of your own yet. Pick a line under an unknown move in the Accounts view to make one, or COFFERS RULE IN|OUT <source> = <line>.");
+  else {
+    say("your money lines, tried after the built-in ones (# the amount, * any text):");
+    for (var rlI = 0; rlI < RL.length; rlI++) plain(lpad(rlI + 1, 3) + ". " + rpad(RL[rlI].s > 0 ? "in" : "out", 4) + rpad(CO.srcName(RL[rlI].c), 18) + RL[rlI].p);
+    say("COFFERS RULE DEL <n> removes one.");
+  }
+}
+else if (c === "rule") {
+  // COFFERS RULE IN|OUT <source> = <line> / RULE DEL <n>
+  var ruTxt = (CO.argRaw || "").replace(/^\S+\s*/, "").replace(/^\S+\s*/, "");
+  if (p1 === "del" || p1 === "delete" || p1 === "remove") {
+    var ruN = parseInt(p2, 10);
+    if (isNaN(ruN) || ruN < 1 || ruN > CO.rules.length) say("no rule " + p2 + ". COFFERS RULES lists them.", "orange");
+    else {
+      var ruGone = CO.rules.splice(ruN - 1, 1)[0];
+      CO.rulesSave();
+      say("rule " + ruN + " removed (" + ruGone.p + "). Moves it already explained stay explained.", "lime");
+    }
+  } else if (p1 === "in" || p1 === "out") {
+    var ruEq = ruTxt.indexOf("=");
+    var ruSrc = ruEq > 0 ? ruTxt.slice(0, ruEq).trim() : "", ruPat = ruEq > 0 ? ruTxt.slice(ruEq + 1).trim() : "";
+    if (!ruSrc || !ruPat) say("usage: COFFERS RULE IN|OUT <source> = <line>, the line as the game shows it with # for the amount and * for any text. Example: COFFERS RULE IN bounties = You receive # gold for *.", "orange");
+    else {
+      var ruR = CO.ruleAdd(ruSrc, ruPat, p1 === "in" ? 1 : -1);
+      if (!ruR) say("'" + ruSrc + "' can't be a source name: use letters, numbers, spaces or dashes.", "orange");
+      else if (ruR.bad) say("that line is nearly all # and *: keep enough of its words that it can't match other lines.", "orange");
+      else { say("rule " + ruR.n + ": \"" + ruPat + "\" is now " + (p1 === "in" ? "income" : "spending") + " from " + CO.srcName(ruR.id) + "." + (ruR.fixed ? " It explains " + F.n(ruR.gold) + " gold in " + ruR.fixed + " kept move(s)." : ""), "lime"); render(); }
+    }
+  } else say("usage: COFFERS RULES, COFFERS RULE IN|OUT <source> = <line>, COFFERS RULE DEL <n>.", "orange");
 }
 else if (c === "new") {
   run_function("coffers_close", [], "coffers");
