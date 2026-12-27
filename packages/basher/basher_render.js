@@ -1,6 +1,7 @@
 // basher_render -- the Basher tab (#123): this area's priority list, in kill
 // order with ▲▼ and an ACTIVE/IGNORED switch per mob type, then the ignored
-// ones (new types marked NEW). Clicks go through window.loomBasher, set up in
+// ones (new types marked NEW). A » switch per type flags it as a chaser,
+// shown beside its name in Here. Clicks go through window.loomBasher, set up in
 // basher_setup (a tab page can't reach client.*).
 var B = client.loom.basher;
 // Tab theme (#310): loom's city palette when one is on, else this tab's own colours.
@@ -13,6 +14,10 @@ function esc(t) { return String(t === undefined || t === null ? "" : t).replace(
 function caps(t, n, c) { return '<div style="font-family:' + SERIF + ';font-variant:small-caps;letter-spacing:0.12em;font-size:11px;color:' + (c || AMBER) + ';margin:8px 0 2px;border-top:1px solid ' + RULE + ';padding-top:5px;">' + t + ' <span style="color:' + MUTED + ';">' + n + '</span></div>'; }
 function btn(label, act, i, on) {
   return '<span ' + (on ? 'onclick="window.loomBasher&&window.loomBasher.act(\'' + act + '\',' + i + ')" ' : '') + 'style="flex:0 0 auto;border:1px solid ' + EDGE + ';background:' + PANEL + ';color:' + (on ? BTN : EDGE) + ';font-size:11px;width:20px;height:18px;line-height:16px;text-align:center;border-radius:3px;cursor:' + (on ? "pointer" : "default") + ';user-select:none;">' + label + '</span>';
+}
+var CHASE = "#ff9a4c";
+function chase(i, on) {
+  return '<span onclick="window.loomBasher&&window.loomBasher.act(\'chase\',' + i + ')" title="' + (on ? "chases: follows you out of the room (shown in Here). Click to unflag" : "click to flag as a mob that chases") + '" style="flex:0 0 auto;border:1px solid ' + (on ? "#8a5a33" : EDGE) + ';background:' + (on ? "rgba(255,154,76,.10)" : PANEL) + ';color:' + (on ? CHASE : DIM) + ';font-size:12px;font-weight:bold;width:20px;height:18px;line-height:16px;text-align:center;border-radius:3px;cursor:pointer;user-select:none;">&raquo;</span>';
 }
 function tog(i, on) {
   return '<span onclick="window.loomBasher&&window.loomBasher.act(\'toggle\',' + i + ')" title="click to ' + (on ? "ignore" : "make active") + '" style="flex:0 0 auto;font-size:10px;padding:1px 6px;border-radius:9px;border:1px solid ' + (on ? "#4e7a52" : EDGE) + ';color:' + (on ? GREEN : DIM) + ';' + (on ? "background:rgba(143,214,148,.08);" : "") + 'cursor:pointer;letter-spacing:.05em;user-select:none;">' + (on ? "ACTIVE" : "IGNORED") + '</span>';
@@ -52,7 +57,7 @@ if (!B.area) {
     html += '<div style="display:flex;align-items:center;gap:6px;border-bottom:1px dotted ' + RULE + ';padding:3px 0;">' +
       '<span style="flex:0 0 1.8em;text-align:right;font-size:12px;color:' + AMBER + ';">' + (a + 1) + '</span>' +
       '<span style="flex:1 1 auto;font-size:13px;">' + esc(e.name) + hereTag(e.name) + '</span>' +
-      btn("&#9650;", "up", act[a], a > 0) + btn("&#9660;", "down", act[a], a < act.length - 1) + tog(act[a], true) + '</div>';
+      chase(act[a], !!e.chase) + btn("&#9650;", "up", act[a], a > 0) + btn("&#9660;", "down", act[a], a < act.length - 1) + tog(act[a], true) + '</div>';
   }
   html += caps("ignored", ign.length, DIM);
   for (var g = 0; g < ign.length; g++) {
@@ -60,14 +65,14 @@ if (!B.area) {
     html += '<div style="display:flex;align-items:center;gap:6px;border-bottom:1px dotted ' + RULE + ';padding:3px 0;">' +
       '<span style="flex:0 0 1.8em;text-align:right;font-size:12px;color:' + DIM + ';">&ndash;</span>' +
       '<span style="flex:1 1 auto;font-size:13px;color:' + DIM + ';">' + esc(f.name) + (f.isNew ? '<span style="font-size:9px;color:#e6c25a;border:1px solid #7a6a33;padding:0 3px;margin-left:5px;">NEW</span>' : '') + hereTag(f.name) + '</span>' +
-      tog(ign[g], false) + '</div>';
+      chase(ign[g], !!f.chase) + tog(ign[g], false) + '</div>';
   }
   if (B.area === B.NOAREA) {
     var bsHid = 0;
     for (var hi = 0; hi < l.length; hi++) if (!B.shown(l[hi])) bsHid++;
     html += '<div style="color:' + DIM + ';font-size:10px;margin-top:6px;line-height:1.4;">No area here (an instance such as the Mnemosyne): one kill order for all such places, showing only the types met since you came in' + (bsHid ? ' (' + bsHid + ' more kept from earlier visits, in their places)' : '') + '.</div>';
   }
-  html += '<div style="color:' + DIM + ';font-size:10px;margin-top:6px;line-height:1.4;">New mob types join the ignored list as you meet them. Turn one ACTIVE to add it to the bottom of the kill order, then move it with &#9650;&#9660;.</div>';
+  html += '<div style="color:' + DIM + ';font-size:10px;margin-top:6px;line-height:1.4;">New mob types join the ignored list as you meet them. Turn one ACTIVE to add it to the bottom of the kill order, then move it with &#9650;&#9660;. &raquo; flags a type that chases you; Here shows it beside the name.</div>';
 }
 html += '</div>';
 try {

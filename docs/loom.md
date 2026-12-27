@@ -3,7 +3,7 @@
 *The suite package: lists what's installed, checks for updates, holds every integration between packages, and a few shared helpers.*
 
 <!-- loom:version loom -->
-*This page describes loom 1.1.13.*
+*This page describes loom 1.1.14.*
 <!-- /loom:version -->
 
 ## What it is
@@ -83,7 +83,7 @@ Every link:
 | `room-social` | [room](room.md) | [social](social.md) | A green leaf in the Online tab on people last seen with a newbie title |
 | `room-comms` | [room](room.md) | [comms](comms.md) | A green leaf on newbies' names in the Comms tab |
 | `social-basher` | [social](social.md) | [basher](basher.md) | An enemy arriving ends the basher's run after the current fight |
-| `basher-room` | [basher](basher.md) | [room](room.md) | Here shows the basher's kill order and state |
+| `basher-room` | [basher](basher.md) | [room](room.md) | Here shows the basher's kill order and state, and the mobs flagged as chasers |
 | `magi-room` | [magi](magi.md) | [room](room.md) | Pearl-dropping oysters and pearls shown green in Here |
 | `partycomms-room` | [partycomms](partycomms.md) | [room](room.md) | Party members' targets shown on the mobs in Here |
 | `room-basher` | [room](room.md) | [basher](basher.md) | The basher skips mobs that are someone's loyal (found by Here's probe) |

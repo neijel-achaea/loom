@@ -3,7 +3,7 @@
 *The Here tab: the room you're in, who and what is in it, and your target, live.*
 
 <!-- loom:version room -->
-*This page describes room 1.3.1.*
+*This page describes room 1.4.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -78,7 +78,7 @@ Room reads nothing from other packages on its own. With others installed, Loom's
 | `atlas-room` | atlas | With Atlas's own walking on (`ATLAS WALK CUSTOM`), GO BACK (and `ROOM BACK`, and the pinned row in Waypoints) walks Atlas's route, step by step; otherwise the game's `PATH FIND`. The button's hover says which. |
 | `magi-room` | [magi](magi.md) | Barnacle encrusted oysters (they drop pearls) and glistening iridescent pearls show with a green name and a green ◉; hover says why. Corpses stay grey; your target's glow still wins. |
 | `harvesting-room` | harvesting and patrolling | A small line under the description with the plants this environment should hold: **green** here and stocked, **yellow** here but below your minimum, **red** missing, with a "⚠ N plants missing" warning. It appears once patrolling's plant check has seen the room (with `PATROLLING ON`). Hover a plant for its stock and minimum. |
-| `basher-room` | basher | Each living mob's place in the basher's kill order as a numbered badge (filled on your target, outlined in gold on the next one), types the basher ignores in this area dimmed, and the basher's state beside the room name (⚔ PRIMED, RUNNING or FLEEING). |
+| `basher-room` | basher | Each living mob's place in the basher's kill order as a numbered badge (filled on your target, outlined in gold on the next one), types the basher ignores in this area dimmed, the basher's state beside the room name (⚔ PRIMED, RUNNING or FLEEING), and an orange » after the name of mob types flagged in the Basher tab as chasers (hover: "chases you"). |
 | `waypoints-room` | [waypoints](waypoints.md) | A room you've saved as a waypoint shows ⚑ and its name as a tag on the exits line, where the details go; hover it for the note. |
 | `partycomms-room` | partycomms | Party members' targets: each mob row ends with the names of the members targeting it (◂ Filune · Ojec, small, in blue), from their reports under 30 seconds old; hover says "targeted by …". Not on corpses. |
 

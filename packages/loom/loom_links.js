@@ -793,9 +793,12 @@ L.addLink({
 // its queue or state changes, so Here redraws as mobs come and go.
 L.addLink({
   id: "basher-room", src: "basher", dst: "room", issue: 163,
-  desc: "Here shows the basher's kill order and state",
+  desc: "Here shows the basher's kill order and state, and the mobs flagged as chasers",
   answers: {
-    "room.queue": function () { var b = client.loom.basher; return b && b.look && b.look.queue ? b.look.queue() : undefined; }
+    "room.queue": function () { var b = client.loom.basher; return b && b.look && b.look.queue ? b.look.queue() : undefined; },
+    // Ricardo: a mob type flagged in the Basher tab as one that chases gets
+    // an icon after its name in Here. Arg: the mob's name.
+    "mob.chases": function (name) { var b = client.loom.basher; return (b && b.look && b.look.chases && b.look.chases(name)) ? true : undefined; }
   }
 });
 
