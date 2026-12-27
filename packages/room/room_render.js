@@ -260,6 +260,11 @@ if (!R.info) {
     // names after the mob's, small, and in the hover.
     var pty = (!/d/.test(mob.attrib || "") && LLi && LLi.answer) ? LLi.answer("room", "mob.party", String(mob.id)) : undefined;
     // In the names' own font and size, as Players and the mob's name (#365).
+    // A chaser (mob.chases, flagged in the Basher tab through basher-room,
+    // Ricardo): a » right after the name, in the hover too. Living mobs only.
+    var chs = (!/d/.test(mob.attrib || "") && LLi && LLi.answer) ? !!LLi.answer("room", "mob.chases", mob.name) : false;
+    var chsTag = chs ? '<span title="chases: follows you out of the room" style="font-family:' + SERIF + ';font-size:14px;font-weight:bold;color:' + FLAG.bad + ';margin-left:4px;text-shadow:none;">&raquo;</span>' : '';
+    if (chs) mfTitle = (mfTitle ? mfTitle + " \u00b7 " : "") + "chases you";
     var ptyTag = (pty && pty.length) ? ' <span style="font-family:' + SERIF + ';font-size:14px;color:' + PARTY + ';white-space:nowrap;text-shadow:none;">&#9666; ' + esc(pty.join(" \u00b7 ")) + '</span>' : '';
     if (pty && pty.length) mfTitle = (mfTitle ? mfTitle + " \u00b7 " : "") + "targeted by " + pty.join(", ");
     // Someone's loyal (found by PROBE), Ricardo: a knight on the left (in the
@@ -290,14 +295,14 @@ if (!R.info) {
     var ignored = useQ && rank === undefined && !/d/.test(mob.attrib || "") && BQ.active && BQ.active[mob.name] === false;
     if (mob === tgtMob) {
       var tHp = (R.target && String(R.target.id) === String(mob.id) && R.target.hp !== "") ? R.target.hp + "%" : "target";
-      html += row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + GLOW + ';text-shadow:0 0 6px ' + GLOW + ',0 0 2px ' + GLOW + ';">' + esc(mob.name) + '</span>' + ptyTag, "your target" + (rank ? " \u00b7 " + rank + " in the kill order" : "") + (mfTitle ? " \u00b7 " + mfTitle : ""), tHp, GLOW, false, loyIcon + (rank ? badge(rank, true) : "") + flagIcon(mf));
+      html += row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + GLOW + ';text-shadow:0 0 6px ' + GLOW + ',0 0 2px ' + GLOW + ';">' + esc(mob.name) + '</span>' + chsTag + ptyTag, "your target" + (rank ? " \u00b7 " + rank + " in the kill order" : "") + (mfTitle ? " \u00b7 " + mfTitle : ""), tHp, GLOW, false, loyIcon + (rank ? badge(rank, true) : "") + flagIcon(mf));
     } else if (ignored) {
-      html += '<div style="opacity:.45;">' + row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + mfCol + ';">' + esc(mob.name) + '</span>' + ptyTag, "ignored by the basher in this area" + (mfTitle ? " \u00b7 " + mfTitle : ""), "ignored", false, false, (loyIcon || '<span style="color:' + DIM + ';">&ndash;</span>') + flagIcon(mf)) + '</div>';
+      html += '<div style="opacity:.45;">' + row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + mfCol + ';">' + esc(mob.name) + '</span>' + chsTag + ptyTag, "ignored by the basher in this area" + (mfTitle ? " \u00b7 " + mfTitle : ""), "ignored", false, false, (loyIcon || '<span style="color:' + DIM + ';">&ndash;</span>') + flagIcon(mf)) + '</div>';
     } else {
       // Dead ones are greyed out; their name already says "the corpse of…".
       var dead = /d/.test(mob.attrib || "");
       var bdg = rank ? badge(rank, false, isNext ? GLOW : DIM) : "";
-      html += row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + (dead ? DIM : mfCol) + ';">' + esc(mob.name) + '</span>' + ptyTag, [rank ? (isNext ? "next for the basher" : rank + " in the kill order") : "", mfTitle].filter(Boolean).join(" \u00b7 "), isNext ? "next" : "", isNext ? "#c8a94e" : false, isNext ? "transparent" : false, loyIcon + bdg + flagIcon(mf));
+      html += row(1, '<span style="font-family:' + SERIF + ';font-size:14px;color:' + (dead ? DIM : mfCol) + ';">' + esc(mob.name) + '</span>' + chsTag + ptyTag, [rank ? (isNext ? "next for the basher" : rank + " in the kill order") : "", mfTitle].filter(Boolean).join(" \u00b7 "), isNext ? "next" : "", isNext ? "#c8a94e" : false, isNext ? "transparent" : false, loyIcon + bdg + flagIcon(mf));
     }
   }
   var im = merge(items);

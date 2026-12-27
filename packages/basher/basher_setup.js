@@ -9,7 +9,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.basher) client.loom.basher = {};
-client.loom.registry.basher = { version: "1.5.2", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
+client.loom.registry.basher = { version: "1.6.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
 var B = client.loom.basher;
 
 // Wimpy (#121, Ricardo): during a run, flee one room back the way you came
@@ -503,14 +503,18 @@ B.queue = function () {
   return q;
 };
 // Edits from the Basher tab: "up"/"down" among the active ones, "toggle"
-// (turning one active puts it at the end of the kill order). By index into
-// the area's list.
+// (turning one active puts it at the end of the kill order), "chase" (flags
+// the type as one that follows you out of the room, shown in Here; Ricardo).
+// By index into the area's list.
 B.prio = function (act, i) {
   var l = B.list();
   var e = l[i];
   if (!e) return;
   e.isNew = false;
-  if (act === "toggle") {
+  if (act === "chase") {
+    if (e.chase) delete e.chase;
+    else e.chase = true;
+  } else if (act === "toggle") {
     l.splice(i, 1);
     e.on = !e.on;
     if (e.on) {
@@ -582,7 +586,7 @@ B.draw = function () {
 };
 
 // Clicks in the Basher tab (the page shares window with package scripts but
-// can't reach client.*): window.loomBasher.act("up"|"down"|"toggle", i).
+// can't reach client.*): window.loomBasher.act("up"|"down"|"toggle"|"chase", i).
 try {
   window.loomBasher = { act: function (act, i) { client.loom.basher.prio(String(act), Number(i)); } };
 } catch (e) {}
@@ -592,6 +596,13 @@ B.look = {
   // look.flees() -> how many times it has fled since the page loaded
   //   (ripples counts them per ripple).
   flees: function () { return client.loom.basher.flees || 0; },
+  // look.chases(name) -> true when that mob type is flagged as a chaser in
+  //   this area's list (the Basher tab's » button).
+  chases: function (name) {
+    var l = client.loom.basher.list();
+    for (var i = 0; i < l.length; i++) if (l[i].name === name) return !!l[i].chase;
+    return false;
+  },
   queue: function () {
     var b = client.loom.basher;
     var q = b.queue();

@@ -3,7 +3,7 @@
 *An attended basher: you start each fight, it keeps attacking on balance and equilibrium, fires battlerage, breaks shields and steps back when you're hurt.*
 
 <!-- loom:version basher -->
-*This page describes basher 1.5.2.*
+*This page describes basher 1.6.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -109,6 +109,7 @@ The **Basher** tab lists the mob types of the area you're in, in kill order.
 
 - Every new mob type you meet in an area joins the list **ignored** (marked NEW).
 - Click **ACTIVE** to make a type a target; ▲▼ move it up and down the order.
+- Click **»** to flag a type that chases (follows you when you leave the room); it lights orange. Active or ignored, a flagged type shows an orange » after its name in Here (link `basher-room`), so you see who will follow you out. Click it again to unflag. Like the kill order, the flag belongs to the area.
 - While primed, the basher keeps your target on the top active mob in the room, using the game's own `settarget`, but only when that changes (a mob arrives, dies or leaves, or you edit the list). A target you pick yourself stays until then. It never attacks on its own.
 - In a run, after each kill it takes the next one: active types by the list's order, then the room's order. When none are left, the run ends.
 
@@ -138,7 +139,7 @@ Named NPCs are best left ignored.
 | Package | How |
 | --- | --- |
 | hunting | Required: the main attack, battlerage costs and keys, shieldbreak and attack lines all come from hunting's class data (read only). |
-| room | Link `basher-room`: Here numbers each living mob in the kill order (filled on your target, outlined in gold on the next), dims the types this area ignores, and shows the basher's state beside the room name (⚔ PRIMED, RUNNING, FLEEING). |
+| room | Link `basher-room`: Here numbers each living mob in the kill order (filled on your target, outlined in gold on the next), dims the types this area ignores, and shows the basher's state beside the room name (⚔ PRIMED, RUNNING, FLEEING), and puts an orange » after the name of each mob type you flagged as a chaser. |
 | social | Link `social-basher`: an enemy arriving during a run is named as such when the basher finishes the fight ("[basher] Grulk (enemy) is here: finishing a forest rat, nothing new after it."). |
 | ripples | Link `basher-ripples`: the Ripples tab counts the basher's flees in each ripple of the Mnemosyne. |
 
