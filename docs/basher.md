@@ -3,7 +3,7 @@
 *An attended basher: you start each fight, it keeps attacking on balance and equilibrium, fires battlerage, breaks shields and steps back when you're hurt.*
 
 <!-- loom:version basher -->
-*This page describes basher 1.6.0.*
+*This page describes basher 1.7.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -40,6 +40,7 @@ Along the way it fires battlerage on its own clock, razes a shielded target, ask
 | `BASHER WIMPY DIR <direction\|OFF>` | where to flee when the way back isn't known |
 | `BASHER RAZE [ON\|OFF]` | raze a shielded target with your class's shieldbreak (default ON); no word: show it |
 | `BASHER RAGE [ON\|OFF]` | battlerage during a run (default ON), in the class's order; no word: show it |
+| `BASHER RAGE KEEP <1-200\|OFF>` | never spend battlerage below this much rage, say 30 to keep a fear ready (default OFF, remembered); razes still spend it |
 | `BASHER HEAL [ON\|OFF]` | dragons: DRAGONHEAL when cracked ribs or a skull fracture last 6s, with half your mana or more (default ON); no word: show it |
 | `BASHER INTERRUPT [ON\|OFF]` | players arriving, tells and your city channel end the run after this fight (default ON, remembered); no word: show it |
 | `BASHER DEBUG` | internal state: the run, its target and why, the room |
@@ -87,7 +88,9 @@ On by default (`BASHER RAGE OFF` leaves it to you). During a run, rage abilities
 - by default, the 36-rage hit, then the 14-rage hit, then the 25-rage hit while the 36 stays affordable;
 - a class can set its own order with conditions. Magi, for instance, cast Firefall first on a clumsy target, then Squeeze, Windlash and Stormbolt.
 
-`BASHER RAGE` shows the order for your class. The basher notes clumsiness (and a few other afflictions) on mobs as their lines come in, for those conditions.
+`BASHER RAGE KEEP <n>` holds some rage back: the basher fires only abilities that leave you at least that much, so `BASHER RAGE KEEP 30` keeps a fear ready, and `BASHER RAGE KEEP 100` holds 100 for a boon that pays per rage held (it spends only what you gain above it). `BASHER RAGE KEEP OFF` spends down to zero again. It's remembered across loads. Razes don't keep it: a shield stops the run, so the shieldbreak goes out whenever you can afford it.
+
+`BASHER RAGE` shows the order for your class, and the rage kept. The basher notes clumsiness (and a few other afflictions) on mobs as their lines come in, for those conditions.
 
 ### Shields
 

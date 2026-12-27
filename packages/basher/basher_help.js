@@ -13,6 +13,7 @@ var hlRows = [
   ["BASHER WIMPY DIR <direction|OFF>", "where to flee when the way back isn't known"],
   ["BASHER RAZE [ON|OFF]", "raze a shielded target with your class's shieldbreak (default ON); no word: show it"],
   ["BASHER RAGE [ON|OFF]", "battlerage during a run (default ON), in the class's order; no word: show it"],
+  ["BASHER RAGE KEEP <1-200|OFF>", "never spend battlerage below this much rage, say 30 to keep a fear ready (default OFF, remembered); razes still spend it"],
   ["BASHER HEAL [ON|OFF]", "dragons: DRAGONHEAL when cracked ribs or a skull fracture last 6s, with half your mana or more (default ON); no word: show it"],
   ["BASHER INTERRUPT [ON|OFF]", "players arriving, tells and your city channel end the run after this fight (default ON, remembered); no word: show it"],
   ["BASHER DEBUG", "internal state: the run, its target and why, the room"],
