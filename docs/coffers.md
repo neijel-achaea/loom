@@ -3,7 +3,7 @@
 *Gold tracker: fortune, income and spending by session and by day, ranks, records and a goal.*
 
 <!-- loom:version coffers -->
-*This page describes coffers 1.4.2.*
+*This page describes coffers 1.5.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -33,6 +33,9 @@ Everything goes through one command, `COFFERS`. Commands aren't case-sensitive. 
 | `COFFERS SESSIONS [n] / DAYS [n]` | the books, as tables, with how much of the money is explained |
 | `COFFERS LOG [n]` | the last moves of money (20 by default), with their sources |
 | `COFFERS LOG UNKNOWN [n]` | the last unexplained moves (5 by default), with the game lines that came with them |
+| `COFFERS FILE <source>` | file the line picked under an unknown move (Accounts view) under a source of yours |
+| `COFFERS RULE IN\|OUT <source> = <line>` | a money line of your own: # the amount, * any text |
+| `COFFERS RULES / RULE DEL <n>` | your money lines, numbered / remove one |
 | `COFFERS NEW` | close this session now |
 | `COFFERS GAP <5-240>` | minutes without a prompt that close a session |
 | `COFFERS GOAL <amount\|OFF>` | earn this much from now (50000, 50k, 1.5m) |
@@ -78,7 +81,10 @@ Every time your fortune changes, Coffers keeps the change as a **move**, with wh
 | Command | What it does |
 | --- | --- |
 | `COFFERS LOG [n]` | The last *n* moves (default 20, up to 200), newest last: time, amount and source. A move can have several sources, and an unknown part ("picked up +500 · shops -200 · unknown -50"). |
-| `COFFERS LOG UNKNOWN [n]` | Only the moves with an unknown part (default 5), each with the game lines that came just before it. Copy the line that moved the money into an [issue](https://github.com/neijel-achaea/loom/issues/new/choose) and it can become a source, so the unknown share shrinks over time. |
+| `COFFERS LOG UNKNOWN [n]` | Only the moves with an unknown part (default 5), each with the game lines that came just before it. |
+| `COFFERS FILE <source>` | Files the line you picked in the Accounts view (below) under a source: one of the built-in ones or a name of yours ("bounties", "sales"). |
+| `COFFERS RULE IN\|OUT <source> = <line>` | A money line of your own, typed: the line as the game shows it, with `#` for the amount and `*` for any text. `COFFERS RULE IN bounties = The bounty officer hands you # gold sovereigns for the head of *.` |
+| `COFFERS RULES` / `RULE DEL <n>` | Your own lines, numbered, and removing one. Moves a removed line already explained stay explained. |
 
 `COFFERS SESSIONS` and `COFFERS DAYS` have an **explained** column: the share of the money moved that a source names. Sessions and days from before coffers 1.4.0 show `-`.
 
@@ -94,6 +100,8 @@ The sources Coffers knows so far:
 | shops | You pay N sovereigns and receive (an item). / You purchase N (a commodity) for N gold. |
 
 **Lines with no amount.** Some lines don't say how much ("You pick up a small pile of golden sovereigns."). Such a line takes whatever the lines with amounts leave unexplained on that move, and only if it goes the right way (a pickup only explains money coming in). Otherwise the move stays unknown.
+
+**Your own sources.** When a move stays unknown, open it in the Accounts view, click the game line that moved the money and pick a source under it (or `COFFERS FILE <name>` for a new one). Coffers turns the line into a pattern: the number equal to the unknown amount becomes the amount (`#`), any other number becomes `*`; a line with no number takes whatever its move leaves unexplained. The new line counts from then on, and also explains the moves still kept with their lines, so the donuts, sessions and days catch up at once. The pattern keeps everything else word for word, so for a line whose wording changes ("for the head of a wolf", "of a boar"), copy the `COFFERS RULE` command shown under it, put `*` where it changes and send it. Your own lines are tried after the built-in ones, and stay through `COFFERS WIPE`. Lines that would help everyone are still welcome in an [issue](https://github.com/neijel-achaea/loom/issues/new/choose).
 
 **Gold in containers.** The game counts only the gold you carry, so taking gold out of a pack counts as income and putting it back as spending. *Out of containers* names the first; putting gold away is unknown until its line is added.
 
@@ -159,7 +167,7 @@ The tab opens on **Wealth**: fortune, goal, the Session and Today boxes, records
 **Accounts** shows, for the session, today or the last 7 days (click to switch):
 
 - two donuts, **Income** and **Spending**, one slice per source and unknown always last, in orange. The middle says how much of that side is explained. Each source counts in full, so when money comes and goes on the same prompt (you pick up 500 and pay 200), the donuts show 500 in and 200 out while the Wealth view's in counts the net 300;
-- **Recent moves**, newest first. *unknown only* hides the rest. Click an unknown move to see the game lines kept with it.
+- **Recent moves**, newest first. Moves of the same kind in a row (the same sources, the same way, less than 10 minutes apart, on the same day) fold into one line with the total and how many there were ("8:53–8:59 +828 picked up ×8"); click it to see each one. Unknown moves are never folded. *unknown only* hides the rest. Click an unknown move to see the game lines kept with it, and click one of those lines to file it under a source.
 
 The tab remembers which view you left it on.
 
@@ -167,7 +175,7 @@ The tab remembers which view you left it on.
 
 | Command | What it does |
 | --- | --- |
-| `COFFERS WIPE CONFIRM` | Burns everything: graphs, days, sessions, records, moves, your goal, pending proposals and dismissals. Only your settings stay. `COFFERS WIPE` alone only asks for confirmation. |
+| `COFFERS WIPE CONFIRM` | Burns everything: graphs, days, sessions, records, moves, your goal, pending proposals and dismissals. Only your settings and your own money lines stay. `COFFERS WIPE` alone only asks for confirmation. |
 | `COFFERS RESET` | Rebuilds the formatting helpers and the rank table, after editing them, without reloading the page. Your books are untouched. |
 | `COFFERS DEBUG` | Shows the raw state: the last gold and bank readings, the open session, how much is stored, and the settings. Useful when reporting a problem. |
 

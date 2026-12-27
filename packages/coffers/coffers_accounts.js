@@ -76,30 +76,108 @@ ac += '<div style="color:' + acMuted + ';margin-top:2px;">' + (acAll === null ? 
   : "<span title=\"Each source counts in full, so these totals can run above the Wealth view's in and out when money comes and goes on the same prompt.\"><span style=\"color:" + (acAll >= 100 ? acUp : acGold) + ";\">" + acAll + "%</span> of the money moved " + (CO.period === "session" ? "this session" : (CO.period === "today" ? "today" : "in the last 7 days")) + " is explained.</span>") + '</div>';
 ac += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;">' + acDonut(acO, 0, "Income", acUp) + acDonut(acO, 1, "Spending", acDown) + '</div>';
 
-// Recent moves, newest first; unknown rows open to the lines captured with them.
+// Recent moves, newest first. Moves of the same kind in a row (the same
+// sources, the same way, under 10 minutes apart) fold into one line: a hunt's
+// pickups read as one "picked up x16". Unknown moves stay on their own and
+// open to the lines captured with them; a click on one of those lines picks
+// it, to file it under a source (CO.ruleAdd).
 var acM = CO.moves || [], acShown = 0, acList = "", acUnk = 0;
 for (var mi = acM.length - 1; mi >= 0; mi--) if (acM[mi].u) acUnk++;
-for (var mj = acM.length - 1; mj >= 0 && acShown < 60; mj--) {
+function acSig(mv) {
+  if (mv.u) return "";
+  var ids = [];
+  for (var i = 0; i < mv.l.length; i++) if (ids.indexOf(mv.l[i][0]) < 0) ids.push(mv.l[i][0]);
+  return (mv.d > 0 ? "+" : "-") + ids.sort().join(",");
+}
+function acWhen(t) { return (F.dayKey(t) === F.dayKey(acNow) ? "" : F.date(t) + " ") + F.hm(t); }
+var acG = [], acCur = null;
+for (var mj = acM.length - 1; mj >= 0; mj--) {
   var mv = acM[mj];
   if (CO.unknownOnly && !mv.u) continue;
+  var sig = acSig(mv);
+  if (acCur && sig && acCur.sig === sig && acCur.from - mv.t <= 600 && F.dayKey(acCur.from) === F.dayKey(mv.t)) {
+    acCur.m.push(mv); acCur.from = mv.t; acCur.d += mv.d; continue;
+  }
+  if (acG.length >= 60) break;
+  acCur = { sig: sig, m: [mv], from: mv.t, to: mv.t, d: mv.d };
+  acG.push(acCur);
+  if (!sig) acCur = null;
+}
+// A folded line in words: each source with its sum, a detail only when they all share it.
+function acGroupText(g) {
+  var by = {}, order = [], det = {}, i, j;
+  for (i = 0; i < g.m.length; i++) for (j = 0; j < g.m[i].l.length; j++) {
+    var L = g.m[i].l[j];
+    if (by[L[0]] === undefined) { by[L[0]] = 0; order.push(L[0]); det[L[0]] = L[2]; }
+    by[L[0]] += L[1];
+    if (det[L[0]] !== L[2]) det[L[0]] = "";
+  }
+  var parts = [];
+  for (i = 0; i < order.length; i++) parts.push(CO.srcName(order[i]) + (det[order[i]] ? " (" + det[order[i]] + ")" : "") + (order.length > 1 ? " " + F.s(by[order[i]]) : ""));
+  return parts.join(" \u00b7 ");
+}
+for (var gi = 0; gi < acG.length; gi++) {
+  var g = acG[gi];
+  mv = g.m[0];
   acShown++;
+  if (g.m.length > 1) {
+    var gOpen = CO.openGroup === mv.n;
+    acList += '<div onclick="window.loomCoffers&&window.loomCoffers.group(' + mv.n + ')" title="' + g.m.length + ' moves; click to ' + (gOpen ? "fold them" : "see each one") + '" style="cursor:pointer;display:flex;gap:8px;border-bottom:1px dotted ' + acRule + ';padding:1px 0;">';
+    acList += '<span style="color:' + acMuted + ';min-width:7.5em;white-space:nowrap;">' + acWhen(g.from) + (F.hm(g.from) === F.hm(g.to) ? "" : "&ndash;" + F.hm(g.to)) + '</span>';
+    acList += '<span style="min-width:5.5em;text-align:right;color:' + (g.d > 0 ? acUp : acDown) + ';">' + F.s(g.d) + '</span>';
+    acList += '<span style="flex:1 1 auto;min-width:0;">' + acEsc(acGroupText(g)) + ' <span style="color:' + acMuted + ';">&times;' + g.m.length + ' ' + (gOpen ? "&#9652;" : "&#9662;") + '</span></span></div>';
+    if (gOpen) {
+      for (var gk = 0; gk < g.m.length; gk++) {
+        var gm = g.m[gk];
+        acList += '<div style="display:flex;gap:8px;padding:0 0 0 1em;color:' + acMuted + ';">';
+        acList += '<span style="min-width:4.5em;white-space:nowrap;">' + F.hm(gm.t) + '</span>';
+        acList += '<span style="min-width:5.5em;text-align:right;">' + F.s(gm.d) + '</span>';
+        acList += '<span style="flex:1 1 auto;min-width:0;">' + acEsc(CO.describe(gm)) + '</span></div>';
+      }
+    }
+    continue;
+  }
   var mvOpen = mv.u && CO.openRow === mv.n;
   var mvClick = mv.u ? ' onclick="window.loomCoffers&&window.loomCoffers.open(' + mv.n + ')" title="' + (mv.x && mv.x.length ? "Show the lines that came with it" : "No lines were kept for this one") + '" style="cursor:pointer;' : ' style="';
   acList += '<div' + mvClick + 'display:flex;gap:8px;border-bottom:1px dotted ' + acRule + ';padding:1px 0;">';
-  acList += '<span style="color:' + acMuted + ';min-width:5.5em;white-space:nowrap;">' + (F.dayKey(mv.t) === F.dayKey(acNow) ? "" : F.date(mv.t) + " ") + F.hm(mv.t) + '</span>';
+  acList += '<span style="color:' + acMuted + ';min-width:7.5em;white-space:nowrap;">' + acWhen(mv.t) + '</span>';
   acList += '<span style="min-width:5.5em;text-align:right;color:' + (mv.d > 0 ? acUp : acDown) + ';">' + F.s(mv.d) + '</span>';
   var mvTxt = acEsc(CO.describe(mv));
   if (mv.u) mvTxt = mvTxt.replace(/unknown( [+\-][\d,]+)?$/, '<span style="color:' + UNK + ';">unknown$1 ' + (mvOpen ? "&#9652;" : "&#9662;") + '</span>');
   acList += '<span style="flex:1 1 auto;min-width:0;">' + mvTxt + '</span></div>';
   if (mvOpen) {
-    var mvX = mv.x || [];
-    acList += '<div style="margin:1px 0 4px 6em;padding:2px 6px;border-left:2px solid ' + UNK + ';color:' + acMuted + ';white-space:pre-wrap;word-break:break-word;">' +
-      (mvX.length ? mvX.map(acEsc).join("\n") : "No lines were kept for this one (only the newest " + CO.movesLines + " unknown moves keep them).") + '</div>';
+    var mvX = mv.x || [], mvU = mv.xu || [];
+    acList += '<div style="margin:1px 0 4px 8em;padding:2px 6px;border-left:2px solid ' + UNK + ';color:' + acMuted + ';word-break:break-word;">';
+    if (!mvX.length) acList += "No lines were kept for this one (only the newest " + CO.movesLines + " unknown moves keep them).";
+    for (var xi = 0; xi < mvX.length; xi++) {
+      var xPick = CO.pick && CO.pick.n === mv.n && CO.pick.i === xi;
+      if (mvU.indexOf(xi) >= 0) { acList += '<div style="opacity:0.55;" title="Already counted by one of your sources">' + acEsc(mvX[xi]) + '</div>'; continue; }
+      acList += '<div onclick="window.loomCoffers&&window.loomCoffers.pick(' + mv.n + ',' + xi + ')" title="' + (xPick ? "Click again to let it go" : "This is the line that moved the money: pick it to file it under a source") + '" style="cursor:pointer;' + (xPick ? 'color:' + acTxt + ';background:rgba(224,145,63,0.15);' : '') + '">' + acEsc(mvX[xi]) + '</div>';
+      if (xPick) acList += acFileBox(mv, mvX[xi]);
+    }
+    acList += '</div>';
   }
+}
+// Under a picked line: what it will be filed as, and the sources to file it under.
+function acFileBox(mv, line) {
+  var sign = mv.u > 0 ? 1 : -1, b = '<div style="margin:3px 0 5px;padding:3px 6px;border:1px dotted ' + UNK + ';">';
+  var known = CO.match(line);
+  if (known && !known.D.rule) return b + 'Coffers already knows this line as <span style="color:' + acTxt + ';">' + acEsc(CO.srcName(known.D.id)) + '</span>: its amount didn\'t add up with the rest of this move, so another line moved the rest.</div>';
+  var pat = CO.linePattern(line, mv.u);
+  b += '<div>As ' + (sign > 0 ? "income" : "spending") + ': <span style="color:' + acTxt + ';">' + acEsc(pat) + '</span></div>';
+  b += '<div style="font-style:italic;font-family:' + acSerif + ';">' + (pat.indexOf("#") >= 0 ? "# is the amount, * any text." : "No amount in it: it will take whatever its move leaves unexplained.") + '</div>';
+  var ids = [], i;
+  for (i = 0; i < CO.srcDefs.length; i++) if (CO.srcDefs[i].sign === sign && ids.indexOf(CO.srcDefs[i].id) < 0) ids.push(CO.srcDefs[i].id);
+  for (i = 0; i < CO.rules.length; i++) if (CO.rules[i].s === sign && ids.indexOf(CO.rules[i].c) < 0) ids.push(CO.rules[i].c);
+  b += '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;">File under ';
+  for (i = 0; i < ids.length; i++) b += '<span onclick="event.stopPropagation();window.loomCoffers&&window.loomCoffers.file(\'' + acEsc(ids[i]) + '\')" style="cursor:pointer;color:' + acColour(ids[i]) + ';border-bottom:1px solid ' + acColour(ids[i]) + ';">' + acEsc(CO.srcName(ids[i])) + '</span>';
+  b += '</div><div style="margin-top:2px;">or a new source: <span style="color:' + acGold + ';">COFFERS FILE &lt;name&gt;</span></div>';
+  b += '<div style="margin-top:2px;">To catch more lines like it, copy this, put * where it changes and send it: <span style="color:' + acGold + ';user-select:all;-webkit-user-select:all;">COFFERS RULE ' + (sign > 0 ? "IN" : "OUT") + ' &lt;source&gt; = ' + acEsc(pat) + '</span></div>';
+  return b + '</div>';
 }
 var acHead = '<div style="display:flex;justify-content:space-between;align-items:baseline;">' + acCaps("Recent moves") +
   acPick(CO.unknownOnly ? "show all" : "unknown only (" + acUnk + ")", CO.unknownOnly, "window.loomCoffers&&window.loomCoffers.unknown()") + '</div>';
 if (!acShown) acList = '<div style="color:' + acMuted + ';font-family:' + acSerif + ';font-style:italic;">' + (CO.unknownOnly ? "No unknown moves kept." : "None yet: every change of fortune lands here, with what it was.") + '</div>';
-else acList += '<div style="color:' + acMuted + ';font-family:' + acSerif + ';font-style:italic;margin-top:3px;">Click an unknown move for the lines that came with it. COFFERS LOG UNKNOWN prints them to copy.</div>';
+else acList += '<div style="color:' + acMuted + ';font-family:' + acSerif + ';font-style:italic;margin-top:3px;">Click an unknown move for the lines that came with it, and the line that moved the money to file it under a source. COFFERS RULES lists yours.</div>';
 ac += '<div style="border-top:1px solid ' + acRule + ';margin-top:8px;padding-top:5px;">' + acHead + acList + '</div>';
 CO.acctHtml = ac;

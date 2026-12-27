@@ -139,6 +139,7 @@ The API key is in the browser's localStorage (`loom_chronicle_key`), never in a 
 | `coffers_moves` | data | 1.2 | the last changes of fortune with their sources, and the game lines kept with unknown ones |  |
 | `coffers_view` | setting | 1.2 | the tab's view: "accounts" (absent: Wealth) |  |
 | `coffers_period` | setting | 1.2 | the Accounts view's period: "today" or "week" (absent: session) |  |
+| `coffers_rules` | setting | 1.2 | your own money lines (`[{ c: source, p: pattern, s: 1 in / -1 out }]`); absent when there are none |  |
 | `gc_min` | legacy | 0.1 | old name of coffers_min |  |
 | `gc_days` | legacy | 0.1 | old name of coffers_days |  |
 | `gc_sessions` | legacy | 0.1 | old name of coffers_sessions |  |
