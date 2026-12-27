@@ -60,27 +60,33 @@ if (miA[0] === "" || miA[0] === "status") {
     MI.say("MINING ACCEPT <commodity> <" + MI.sizes.join("|") + "|OFF>.", "orange");
   }
 } else if (miA[0] === "claim") {
-  // CLAIM <id> CITY|PERSONAL|NONE: who a free lode goes to, for the report.
+  // CLAIM <id> CITY|PERSONAL|SKIP|NONE: who a free lode goes to, for the
+  // report; a skipped one is left out of it.
   var miLs = MI.lodes(), miLo = null;
   for (var miJ = 0; miJ < miLs.length; miJ++) if (String(miLs[miJ].id) === miA[1] || miLs[miJ].room === miA[1]) miLo = miLs[miJ];
-  if (!miLo || ["city", "personal", "none"].indexOf(miA[2]) < 0) {
-    MI.say("MINING CLAIM <id|room> CITY|PERSONAL|NONE, with the ID from PROSPECT REPORTS.", "orange");
+  if (!miLo || ["city", "personal", "skip", "none"].indexOf(miA[2]) < 0) {
+    MI.say("MINING CLAIM <id|room> CITY|PERSONAL|SKIP|NONE, with the ID from PROSPECT REPORTS.", "orange");
   } else {
     miLo.claim = miA[2] === "none" ? "" : miA[2];
     MI.save();
-    MI.say(miLo.comm + " at " + miLo.room + (miLo.claim ? ": claimed as " + miLo.claim + " mine." : ": not claimed."), "lime");
+    MI.say(miLo.comm + " at " + miLo.room + (miLo.claim == "skip" ? ": skipped, left out of the report." : miLo.claim ? ": claimed as " + miLo.claim + " mine." : ": not claimed."), "lime");
   }
 } else if (miA[0] === "lodes") {
   var miLz = MI.lodes();
   if (!miLz.length) MI.say("no lodes known: PROSPECT REPORTS lists them.");
   for (var miZ = 0; miZ < miLz.length; miZ++) {
     var miX = miLz[miZ], miV = MI.verdict(miX.comm, miX.size);
-    MI.say(miX.id + ". " + (miX.size ? miX.size + " " : "") + miX.comm + " at " + miX.room + " (" + miX.name + ")" + (miX.pct ? ", " + miX.pct + "% mined" : "") + (miV == "take" ? ": worth taking" : miV == "skip" ? ": too small" : miV == "other" ? ": not on your list" : ": size unknown (PROSPECT HERE)") + (miX.claim ? ", claimed as " + miX.claim + " mine" : "") + ".", miV == "take" ? "lime" : miV == "skip" ? "orange" : "cyan");
+    MI.say(miX.id + ". " + (miX.size ? miX.size + " " : "") + miX.comm + " at " + miX.room + " (" + miX.name + ")" + (miX.pct ? ", " + miX.pct + "% mined" : "") + (miV == "take" ? ": worth taking" : miV == "skip" ? ": too small" : miV == "other" ? ": not on your list" : ": size unknown (PROSPECT HERE)") + (miX.claim == "skip" ? ", skipped" : miX.claim ? ", claimed as " + miX.claim + " mine" : "") + ".", miV == "take" ? "lime" : miV == "skip" ? "orange" : "cyan");
   }
 } else if (miA[0] === "where") {
   // Read yesterday's and today's clan log, then rank; WHERE CACHED skips the read.
   if (miA[1] === "cached") run_function("mining_where", [], "mining");
   else MI.read(function () { run_function("mining_where", [], "mining"); });
+} else if (miA[0] === "mines" && miA[1] === "remove") {
+  // MINES REMOVE <id>: a mine that collapsed unseen, off the list.
+  var miGone = MI.removeMine(miA[2]);
+  if (miGone) MI.say("#" + (miGone.id || "?") + " " + (miGone.comm || "") + " mine at " + (miGone.name || "room " + miGone.room) + " taken off your list.", "lime");
+  else MI.say("MINING MINES REMOVE <id>, with the number MINING MINES shows. A mine not yet numbered goes from the tab's Mines view.", "orange");
 } else if (miA[0] === "mines") {
   // MINES: what MINE LIST and MINE SHOW said, and the collapses seen.
   var miKs = Object.keys(MI.mines);
