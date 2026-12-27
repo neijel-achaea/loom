@@ -75,7 +75,9 @@ The map itself isn't a Nexus variable: it's kept in the browser's IndexedDB (dat
 |---|---|---|---|---|
 | `basher_priorities` | setting | 0.6 | kill order per area: which mobs are active, in order; places with no area (the Mnemosyne) under `(no area)` (1.1); `chase: true` on a type flagged as a chaser (1.6) |  |
 | `basher_rage` | setting | 0.6 | battlerage use (BASHER RAGE) |  |
+| `basher_rage_keep` | setting | 1.7 | rage battlerage never spends below (BASHER RAGE KEEP); 0 keeps none |  |
 | `basher_raze` | setting | 0.6 | raze shielded targets (BASHER RAZE) |  |
+| `basher_heal` | setting | 1.5 | DRAGONHEAL on lingering fractures (BASHER HEAL) |  |
 | `basher_interrupt` | setting | 1.0 | finish the fight and stop when someone shows up (BASHER INTERRUPT) |  |
 | `basher_flee_health` | setting | 0.6 | health percent that steps you back (wimpy) |  |
 | `basher_flee_mana` | setting | 0.6 | mana percent that steps you back (wimpy) |  |

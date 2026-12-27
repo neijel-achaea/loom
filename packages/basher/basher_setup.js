@@ -9,7 +9,7 @@
 if (!client.loom) client.loom = {};
 if (!client.loom.registry) client.loom.registry = {};
 if (!client.loom.basher) client.loom.basher = {};
-client.loom.registry.basher = { version: "1.6.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
+client.loom.registry.basher = { version: "1.7.0", keyword: "BASHER", desc: "{{description}}", redraw: function () { if (client.loom.basher && client.loom.basher.draw) client.loom.basher.draw(); } };
 var B = client.loom.basher;
 
 // Wimpy (#121, Ricardo): during a run, flee one room back the way you came
@@ -89,6 +89,10 @@ B.rageSent = B.rageSent || null;   // { name, at }: a rage ability sent, not yet
 
 // Battlerage on by default (#119); BASHER RAGE OFF leaves it to you.
 if (!get_variable("basher_rage")) set_variable("basher_rage", "on");
+// The rage the rotation never spends below (Ricardo: 30 kept for a fear, or
+// 100 for a boon that pays per rage held); 0, the default, keeps none.
+// BASHER RAGE KEEP <n|OFF>. Razes don't keep it: a shield stops the run.
+B.rageKeep = function () { return Math.max(0, to_number(get_variable("basher_rage_keep")) || 0); };
 // Raze shielded targets (#125) on by default; BASHER RAZE OFF waits for fades.
 if (!get_variable("basher_raze")) set_variable("basher_raze", "on");
 if (!get_variable("basher_heal")) set_variable("basher_heal", "on");
@@ -333,12 +337,13 @@ B.rotationText = function () {
   for (var i = 0; i < rot.length; i++) {
     w.push(rot[i].name + (rot[i].when ? " (" + rot[i].when.join("/") + ")" : "") + (rot[i].keep ? " (keep " + rot[i].keep + ")" : ""));
   }
-  return w.length ? w.join(" > ") : "none for this class";
+  return (w.length ? w.join(" > ") : "none for this class") + (B.rageKeep() ? ", keeping " + B.rageKeep() + " rage" : "");
 };
 
 // The first rotation row that can go now, or null: off its cooldown and the
 // global one, affordable (hunting's own reading, as its keys light), its
-// "when" met on the target, and its "keep" still affordable after it.
+// "when" met on the target, its "keep" still affordable after it, and the
+// rage left no lower than BASHER RAGE KEEP.
 B.rageNext = function () {
   var hu = B.hunting();
   if (!hu || !hu.glob) return null;
@@ -346,9 +351,10 @@ B.rageNext = function () {
   var rage = to_number(hu.rage);
   var affs = B.affs[B.targetName()] || {};
   var rot = B.rotation();
+  var keep = B.rageKeep();
   for (var i = 0; i < rot.length; i++) {
     var r = rot[i];
-    if (hu.cd[r.name] === false || rage < r.cost) continue;
+    if (hu.cd[r.name] === false || rage < r.cost || rage - r.cost < keep) continue;
     if (r.when) {
       var ok = false;
       for (var j = 0; j < r.when.length; j++) if (affs[r.when[j]]) ok = true;

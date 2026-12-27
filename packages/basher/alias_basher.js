@@ -77,12 +77,25 @@ if (bsSub === "" || bsSub === "status") {
   }
 } else if (bsSub === "rage") {
   var bsR = bsW[1];
-  if (bsR === "on" || bsR === "off") {
+  var bsKv = bsW[2] || "";
+  if (bsR === "keep") {
+    // BASHER RAGE KEEP <n|OFF>: the rage the rotation never spends below.
+    if (bsKv === "") {
+      display_notice("[basher] rage kept: " + (B.rageKeep() ? B.rageKeep() + " (battlerage fires only what leaves you that much)" : "none") + ". BASHER RAGE KEEP <1-200|OFF>.", "cyan");
+    } else if (bsKv === "off" || bsKv === "0" || (/^\d+$/.test(bsKv) && to_number(bsKv) >= 1 && to_number(bsKv) <= 200)) {
+      var bsKn = (bsKv === "off") ? 0 : to_number(bsKv);
+      set_variable("basher_rage_keep", String(bsKn));
+      B.rageSent = null;
+      display_notice("[basher] rage kept: " + (bsKn ? bsKn + ": battlerage fires only what leaves you at least that much (razes still spend it)." : "none: battlerage spends down to zero."), "lime");
+    } else {
+      display_notice("[basher] BASHER RAGE KEEP <1-200|OFF>: the rage battlerage never spends below.", "orange");
+    }
+  } else if (bsR === "on" || bsR === "off") {
     set_variable("basher_rage", bsR);
     B.rageSent = null;
     display_notice("[basher] battlerage " + bsR.toUpperCase() + (bsR === "on" ? ": " + B.rotationText() + "." : ": the basher fires none; your keys still work."), "lime");
   } else {
-    display_notice("[basher] battlerage " + String(get_variable("basher_rage")).toUpperCase() + ", in this order: " + B.rotationText() + ". BASHER RAGE ON|OFF.", "cyan");
+    display_notice("[basher] battlerage " + String(get_variable("basher_rage")).toUpperCase() + ", in this order: " + B.rotationText() + ". BASHER RAGE ON|OFF, BASHER RAGE KEEP <n|OFF>.", "cyan");
   }
 } else if (bsSub === "debug") {
   // BASHER DEBUG (#137): the state a run decides on, on two lines.
