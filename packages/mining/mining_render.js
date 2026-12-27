@@ -89,18 +89,20 @@ if (MI.view === "prospect") {
     if (c.returned && c.found > c.taken && !ls.length) {
       html += section("Lodes", "", quiet((c.found - c.taken) + " free: PROSPECT REPORTS lists them, PROSPECT HERE in each gives its size."));
     } else if (ls.length) {
-      var rows = "";
+      var rows = "", nSkip = 0;
       for (var li = 0; li < ls.length; li++) {
         var l = ls[li], v = MI.verdict(l.comm, l.size);
         var vt = v == "take" ? '<span style="color:' + OK + ';">worth taking</span>' : v == "skip" ? '<span style="color:' + BAD + ';">too small (' + esc(MI.accept[l.comm]) + '+)</span>' : v == "other" ? '<span style="color:' + MUTED + ';">not on your list</span>' : '<span style="color:' + MUTED + ';">size? PROSPECT HERE there</span>';
         var right = l.yielded ? chip("yielded to " + esc(l.yielded), DEEP) : l.claim == "built" ? chip("your mine", DEEP) :
           '<span onclick="window.loomMining&&window.loomMining.claim(' + li + ',\'city\')" style="cursor:pointer;">' + chip("city", l.claim == "city" ? ACC : EDGE, l.claim == "city") + '</span> ' +
-          '<span onclick="window.loomMining&&window.loomMining.claim(' + li + ',\'personal\')" style="cursor:pointer;">' + chip("personal", l.claim == "personal" ? ACC : EDGE, l.claim == "personal") + '</span>';
-        rows += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted ' + RULE + ';">' +
+          '<span onclick="window.loomMining&&window.loomMining.claim(' + li + ',\'personal\')" style="cursor:pointer;">' + chip("personal", l.claim == "personal" ? ACC : EDGE, l.claim == "personal") + '</span> ' +
+          '<span onclick="window.loomMining&&window.loomMining.claim(' + li + ',\'skip\')" title="leave it out of the report" style="cursor:pointer;">' + chip("skip", l.claim == "skip" ? BAD : EDGE, l.claim == "skip") + '</span>';
+        if (l.claim == "skip") { nSkip++; vt = '<span style="color:' + MUTED + ';">skipped: left out of the report</span>'; }
+        rows += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted ' + RULE + ';' + (l.claim == "skip" ? 'opacity:.55;' : '') + '">' +
           '<div><span style="color:' + DIM + ';">' + l.id + '</span> <span style="color:' + HI + ';">' + esc((l.size ? l.size + " " : "") + l.comm) + '</span> <span style="color:' + MUTED + ';">(' + esc(l.room) + ')</span><br>' + vt + '</div>' +
           '<div style="white-space:nowrap;">' + right + '</div></div>';
       }
-      html += section("Lodes", ls.length + " free", rows);
+      html += section("Lodes", ls.length + " free" + (nSkip ? " · " + nSkip + " skipped" : ""), rows);
     }
     var draft = MI.draftReport();
     if (draft) {
@@ -158,7 +160,8 @@ if (MI.view === "mines") {
     if (m.squads) for (var si = 0; si < m.squads.length; si++) { var sq = MI.squads[m.squads[si]]; if (sq && MI.isMiner(sq)) miners++; else soldiers++; }
     cards += '<div style="background:' + PANEL + ';border:1px solid ' + EDGE + ';border-radius:3px;padding:5px 7px;margin-bottom:6px;">' +
       '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="font-family:' + SERIF + ';font-size:13px;color:' + HI + ';"><span style="color:' + DIM + ';font-family:' + MONO + ';font-size:11px;">' + (m.id ? "#" + esc(m.id) : "new") + '</span> ' + esc((m.size ? m.size + " " : "") + (m.comm || "?")) + ' mine</span>' +
-      (m.lode ? '<span style="color:' + MUTED + ';">on a ' + esc(m.lode) + ' lode</span>' : '') + '</div>' +
+            '<span style="white-space:nowrap;">' + (m.lode ? '<span style="color:' + MUTED + ';">on a ' + esc(m.lode) + ' lode</span> ' : '') +
+      '<span onclick="window.loomMining&&window.loomMining.unmine(\'' + js(keys[mi]) + '\')" title="take it off the list (a mine that collapsed while Mining didn\'t see it)" style="cursor:pointer;color:' + DIM + ';padding:0 2px;">&#10005;</span></span></div>' +
       '<div style="color:' + MUTED + ';">' + esc(m.name || "room " + m.room) + (m.room ? " (" + esc(m.room) + ")" : "") + (m.place ? ", " + esc(m.place) : "") + '</div>' +
       '<div style="display:flex;gap:12px;margin-top:3px;flex-wrap:wrap;">' +
       '<span>' + caps("upkeep", DIM, 10) + ' ' + (m.upkeep ? fmt(m.upkeep) + "/h" : "?") + '</span>' +
@@ -172,7 +175,8 @@ if (MI.view === "mines") {
     for (var ki = MI.collapses.length - 1; ki >= 0 && ki >= MI.collapses.length - 5; ki--) {
       var x = MI.collapses[ki], got = [];
       for (var gi = 0; gi < (x.got || []).length; gi++) got.push((x.got[gi].n > 1 ? fmt(x.got[gi].n) + " " : "") + x.got[gi].what + (x.got[gi].to && x.got[gi].to != "rift" ? " (" + x.got[gi].to + ")" : ""));
-      col += '<div style="padding:2px 0;border-bottom:1px dotted ' + RULE + ';"><span style="color:' + HI + ';">' + esc(x.comm) + '</span> at ' + esc(x.where) + ' <span style="color:' + MUTED + ';">' + MI.age(now - x.at) + ' ago</span><br><span style="color:' + MUTED + ';">' + esc(got.join(", ")) + '</span></div>';
+      col += '<div style="display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px dotted ' + RULE + ';"><div><span style="color:' + HI + ';">' + esc(x.comm) + '</span> at ' + esc(x.where) + ' <span style="color:' + MUTED + ';">' + MI.age(now - x.at) + ' ago</span><br><span style="color:' + MUTED + ';">' + esc(got.join(", ")) + '</span></div>' +
+        '<span onclick="window.loomMining&&window.loomMining.uncollapse(' + ki + ')" title="remove from the list" style="cursor:pointer;color:' + DIM + ';padding:0 2px;">&#10005;</span></div>';
     }
     html += section("Collapses", MI.collapses.length + " seen", col);
   }

@@ -3,7 +3,7 @@
 *Times your prospects, picks the stronghold from the clan log, and drafts the clan log lines.*
 
 <!-- loom:version mining -->
-*This page describes mining 0.6.1.*
+*This page describes mining 0.7.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -24,7 +24,7 @@ By default the lines are only shown, as a `WRITELOG CMG …` command to copy. Wi
 
 When the crew finds free lodes, `PROSPECT REPORTS` lists them (commodity and room); Mining reads the table and says which are on your list. In a lode's room, `PROSPECT HERE` gives its size, and Mining says whether it's worth taking: by default **ironore and coal medium and up, carbon, silver and gold small and up** (Thundarsa: the city doesn't take small coal or most small lodes, and never passes carbon, silver or gold unless tiny). Walking into a lode's room (the game notes "there should be a coal lode here"), Mining reminds you to `PROSPECT HERE`. A lode you give away with `PROSPECT YIELD <id> TO <name>` (in its room) is noted, goes into the report as "yielded to …", and Mining reminds you to message the minister for your finder's fee. With AUTOREPORT on, Mining says when the scribe has recorded its line. `MINING ACCEPT coal small` or `MINING ACCEPT rawstone medium` changes the list, `MINING ACCEPT carbon OFF` takes one off. A partly mined lode (a % in the line) is flagged for you to judge.
 
-`MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
+`MINING LODES` shows the free lodes of your last prospect with their sizes and verdicts. `MINING CLAIM <id> CITY|PERSONAL` (the ID from `PROSPECT REPORTS`) marks the one you take, and `MINING REPORT <found> <built>` then writes the lodes left for you, claim included. `MINING CLAIM <id> SKIP` marks a lode you're passing on: it's left out of the report's list of lodes, and when every lode left is skipped, the line stops at the mines built (`…, with 3 built.`). With `MINING AUTOCLT ON`, a report with free lodes is also told on the clan's channel (`CLAN CMG TELL`, which leaves your current clan channel alone).
 
 ## The Mining tab
 
@@ -32,9 +32,9 @@ Make a custom tab called **Mining**. It has four views, like Ripples, under a he
 
 ![The Mining tab](img/mining.png)
 
-- **Prospect**: the prospect under way (report and next-prospect bars), its free lodes with their verdicts and a city / personal claim to click, and the report line as it stands, with **write to the log** and **tell the clan** buttons. With nothing under way, it names the stronghold to go to next.
+- **Prospect**: the prospect under way (report and next-prospect bars), its free lodes with their verdicts and a city / personal / skip to click (a skipped lode is greyed out and left out of the report), and the report line as it stands, with **write to the log** and **tell the clan** buttons. With nothing under way, it names the stronghold to go to next.
 - **Where**: every stronghold as a chip, as many per row as fit, the one left alone longest first, each with a clock that fills as its lodes come back (hover for who prospected it last and the last report); all / mainland / Meropis. Click one to walk there (with Atlas); **read the log** reads the clan log again.
-- **Mines**: your mines (lode, upkeep, squads) and the last collapses.
+- **Mines**: your mines (lode, upkeep, squads) and the last collapses. The ✕ on a mine takes it off the list (one that collapsed while Mining didn't see the message); the ✕ on a collapse clears it.
 - **Legions**: your squads from `LEGION LIST` (and `MORE`), miners first, then soldiers grouped by type. Inside your mine, the tab says where you are, and a free squad's tile deploys it with one click (`LEGION DEPLOY SQUAD <n>`): miners at the end of the tunnel, soldiers at the entrance.
 
 The tab moves on its own only three times: to Prospect when a crew returns, to Legions when you enter your mine, and back when you leave.
@@ -45,7 +45,7 @@ The tab moves on its own only three times: to Prospect when a crew returns, to L
 
 `MINING READY` checks what building needs, with ✓ and ✗: **1,100 stone and 460 iron** in the rift (the clan guide: 550 stone and 230 iron, twice over; read from `RIFT COMMODITIES` and kept up to date by every "You store" and "You remove"), and **100,000** in the bank. After a build, Mining says what's short now.
 
-A collapse arrives as a message. When you read it (`MESSAGES`), Mining notes what came out and where it went (the rift, and the warehouse when the rift is full: "261 coal were transferred to warehouse #1"), adds it up ("1,917 coal: 1,656 in your rift, 261 in your warehouse #1"), takes the mine off the list, and reminds you: rare minerals are yours; for a city mine, forward the message to the minister and hand the commodities to an aide. Commodities sent to your inventory decay, and Mining says so.
+A collapse arrives as a message. When you read it (`MESSAGES`), Mining notes what came out and where it went (the rift, and the warehouse when the rift is full: "261 coal were transferred to warehouse #1"), adds it up ("1,917 coal: 1,656 in your rift, 261 in your warehouse #1"), takes the mine off the list (matched by its room's name, also when `MINE LIST` cut that name short), and reminds you: rare minerals are yours; for a city mine, forward the message to the minister and hand the commodities to an aide. Commodities sent to your inventory decay, and Mining says so. A mine that collapsed without Mining seeing it stays listed until the next `MINE LIST`, the ✕ in the tab, or `MINING MINES REMOVE <id>`.
 
 ## Where to prospect
 
@@ -74,11 +74,12 @@ Mining works on its own. Loom's integrations add to it; each is a link, on as so
 | `MINING REPORT <found> <built> [note]` | the report line for your last prospect; built: the mines already there; the note defaults to the lodes left |
 | `MINING LODES` | the free lodes of your last prospect, with size and verdict |
 | `MINING ACCEPT [<commodity> <size>\|OFF]` | the smallest lode worth taking per commodity (default ironore and coal medium; carbon, silver, gold small) |
-| `MINING CLAIM <id> CITY\|PERSONAL\|NONE` | who a free lode goes to, for the report line |
+| `MINING CLAIM <id> CITY\|PERSONAL\|SKIP\|NONE` | who a free lode goes to, for the report line; SKIP leaves it out of the report |
 | `MINING AUTOCLT [ON\|OFF]` | tell report lines with free lodes on the clan's channel (default OFF) |
 | `MINING AUTOREPORT [ON\|OFF]` | write log lines to the clan log yourself, or let Mining (default OFF) |
 | `MINING WHERE [CACHED]` | reads the clan log (yesterday and today) and ranks the strongholds, longest left alone first; CACHED uses what was read |
 | `MINING MINES` | your mines (from MINE LIST and MINE SHOW): lode, upkeep, squads; the last collapse |
+| `MINING MINES REMOVE <id>` | take a mine off the list (one that collapsed while Mining didn't see it) |
 | `MINING READY` | what building needs: 1,100 stone and 460 iron in the rift (RIFT COMMODITIES), 100,000 in the bank |
 | `MINING STRONGHOLDS` | every stronghold, its room, and your last prospect there |
 | `MINING RESET` | forget the prospect under way, the cooldown and a clan log read in progress (history kept) |

@@ -12,7 +12,7 @@ if (!client.loom.mining) client.loom.mining = {};
 var MI = client.loom.mining;
 // busy (#318): true while a READLOG it sent is unanswered, so other packages
 // reading game output wait for it.
-client.loom.registry.mining = { version: "0.6.1", keyword: "MINING", desc: "{{description}}",
+client.loom.registry.mining = { version: "0.7.0", keyword: "MINING", desc: "{{description}}",
   redraw: function () { if (client.loom.mining && client.loom.mining.draw) client.loom.mining.draw(); },
   busy: function () {
   var m = client.loom.mining;
@@ -160,6 +160,8 @@ MI.reportLine = function (found, taken, note, place) {
   if (!found) return MI.tag(place) + "Prospect Report: no lodes found.";
   var left = Math.max(0, found - taken);
   var head = MI.tag(place) + "Prospect Report: " + found + " lode" + (found == 1 ? "" : "s") + " found, with " + taken + " built";
+  // null: every lode left was skipped, so the line stops at the mines built.
+  if (note === null) return head + ".";
   note = String(note || "").trim().replace(/^and\s+/i, "").replace(/[.\s]+$/, "");
   if (note) return head + ", and " + note + ".";
   return head + (left ? ", and " + left + " available." : ", none available.");
@@ -611,9 +613,12 @@ MI.here = function (size, comm, tail) {
 };
 // The note for the report line from the lodes left: "1 small coal available,
 // claimed as city mine, and 1 small carbon available".
+// Lodes marked skip are left out (Ricardo: they shouldn't show in the
+// report); null when every lode listed was skipped.
 MI.autoNote = function () {
-  var ls = MI.lodes(), claimed = [], free = {}, order = [];
+  var ls = MI.lodes(), claimed = [], free = {}, order = [], skipped = 0;
   for (var i = 0; i < ls.length; i++) {
+    if (ls[i].claim == "skip") { skipped++; continue; }
     var d = (ls[i].size ? ls[i].size + " " : "") + ls[i].comm;
     if (ls[i].claim) claimed.push("1 " + d + " available, claimed as " + ls[i].claim + " mine");
     else if (ls[i].yielded) claimed.push("1 " + d + " available, yielded to " + ls[i].yielded);
@@ -623,6 +628,7 @@ MI.autoNote = function () {
   var fr = [];
   for (var j = 0; j < order.length; j++) fr.push(free[order[j]] + " " + order[j]);
   if (fr.length) bits.push(fr.join(" and ") + " available");
+  if (!bits.length && skipped) return null;
   return bits.join(", and ");
 };
 // AUTOCLT: a find announced on the clan's channel without switching it.
@@ -673,8 +679,8 @@ MI.built = function (size) {
   var l = MI.lodeAt(MI.room);
   var key = "room" + (MI.room || "?");
   MI.mines[key] = { id: "", room: MI.room, name: "", size: String(size || ""), comm: l ? l.comm : "", lode: l ? (l.size || "") : "",
-    place: MI.current ? MI.current.place : "", claim: l ? (l.claim || "") : "", at: Date.now() };
-  if (l && !l.claim) l.claim = "built";
+    place: MI.current ? MI.current.place : "", claim: l && l.claim != "skip" ? (l.claim || "") : "", at: Date.now() };
+  if (l && (!l.claim || l.claim == "skip")) l.claim = "built";
   // A large mine takes 550 stone and 230 iron from the rift (the guide).
   if (MI.rift.stone !== undefined) MI.rift.stone = Math.max(0, MI.rift.stone - 550);
   if (MI.rift.iron !== undefined) MI.rift.iron = Math.max(0, MI.rift.iron - 230);
@@ -791,6 +797,37 @@ MI.collapseTotals = function (got) {
   for (var j = 0; j < order.length; j++) out.push(MI.fmt(t[order[j]].n) + " " + order[j] + (t[order[j]].parts.length > 1 ? " (" + t[order[j]].parts.join(", ") + ")" : " (in your " + t[order[j]].parts[0].replace(/^.* in your /, "") + ")"));
   return out;
 };
+// The mine a collapse names, by its room's name. MINE LIST can cut a long
+// name short, so a name that starts the collapse's counts too.
+MI.mineAt = function (where, comm) {
+  var w = String(where || "").toLowerCase(), c = MI.comm(comm), best = null;
+  for (var k in MI.mines) {
+    if (!MI.mines.hasOwnProperty(k)) continue;
+    var m = MI.mines[k], n = String(m.name || "").toLowerCase();
+    if (!n || (m.comm && m.comm != c)) continue;
+    if (n == w) return k;
+    if (n.length >= 10 && w.indexOf(n) == 0) best = k;
+  }
+  return best;
+};
+// MINING MINES REMOVE / the tab's remove: a mine the game no longer has (one
+// that collapsed while Mining didn't see it). key: a mine's id or its key.
+MI.removeMine = function (key) {
+  key = String(key || "").replace(/^#/, "");
+  var k = MI.mines[key] ? key : null;
+  if (!k) for (var o in MI.mines) if (MI.mines.hasOwnProperty(o) && String(MI.mines[o].id) === key) k = o;
+  if (!k) return null;
+  var m = MI.mines[k];
+  delete MI.mines[k];
+  MI.saveMines();
+  return m;
+};
+// The tab's remove on a collapse: off the list of collapses.
+MI.removeCollapse = function (i) {
+  if (!MI.collapses[i]) return;
+  MI.collapses.splice(i, 1);
+  MI.saveMines();
+};
 // The collapse message.
 MI.collapsed = function (size, comm, where, why, rest) {
   var key = [size, comm, where, rest].join("|");
@@ -805,8 +842,7 @@ MI.collapsed = function (size, comm, where, why, rest) {
     }
     return;
   }
-  var mine = null;
-  for (var k in MI.mines) if (MI.mines.hasOwnProperty(k) && MI.mines[k].name == where && (!MI.mines[k].comm || MI.mines[k].comm == MI.comm(comm))) mine = k;
+  var mine = MI.mineAt(where, comm);
   var rec = { key: key, at: Date.now(), size: size, comm: MI.comm(comm), where: where, why: why, got: got, id: mine && MI.mines[mine].id || "", claim: mine && MI.mines[mine].claim || "" };
   MI.collapses.push(rec);
   if (mine) delete MI.mines[mine];
@@ -879,7 +915,7 @@ MI.deployed = function () {
 };
 // "This mine can only have up to 480 troops deployed within it at once."
 MI.full = function (cap) { MI.cap = parseInt(cap, 10) || 480; MI.deploying = null; MI.say("this mine is full (" + MI.cap + " troops).", "orange"); MI.draw(); };
-// Clicked: a free lode's claim.
+// Clicked: a free lode's claim (city, personal, or skip: left out of the report).
 MI.setClaim = function (i, kind) {
   var l = MI.lodes()[i];
   if (!l) return;
@@ -958,6 +994,8 @@ window.loomMining.view = function (v) { var X = client.loom && client.loom.minin
 window.loomMining.region = function (r) { var X = client.loom && client.loom.mining; if (X) { X.region = r; X.draw(); } };
 window.loomMining.deploy = function (id) { var X = client.loom && client.loom.mining; if (X) X.deploy(id); };
 window.loomMining.claim = function (i, k) { var X = client.loom && client.loom.mining; if (X) X.setClaim(i, k); };
+window.loomMining.unmine = function (k) { var X = client.loom && client.loom.mining; if (X) { var m = X.removeMine(k); if (m) X.say((m.comm || "the") + " mine at " + (m.name || "room " + m.room) + " taken off your list."); } };
+window.loomMining.uncollapse = function (i) { var X = client.loom && client.loom.mining; if (X) X.removeCollapse(i); };
 window.loomMining.report = function (how) { var X = client.loom && client.loom.mining; if (X) X.sendReport(how); };
 window.loomMining.walk = function (room) { var X = client.loom && client.loom.mining; if (X) X.walk(room); };
 window.loomMining.read = function () { var X = client.loom && client.loom.mining; if (X) X.read(function () { X.draw(); }); };
