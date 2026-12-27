@@ -3,7 +3,7 @@
 *Room-by-room plant checks for patrols, an area to patrol next, and fire, lightning and replanting reports to your clan.*
 
 <!-- loom:version patrolling -->
-*This page describes patrolling 1.0.0.*
+*This page describes patrolling 1.1.0.*
 <!-- /loom:version -->
 
 ## What it is
@@ -35,6 +35,9 @@ It also:
 | `PATROLLING STAMP [area]` | mark an area as patrolled (no area: the one you're in) |
 | `PATROLLING FIRE` | tell your clan there's a fire here |
 | `PATROLLING CLAN <clan\|OFF>` | clan for fire alerts, lightning reports and replanting logs |
+| `PATROLLING LIGHTNING` | areas whose lightning strikes aren't reported |
+| `PATROLLING LIGHTNING IGNORE [area]` | stop reporting strikes there (no area: the one you're in) |
+| `PATROLLING LIGHTNING REPORT [area]` | report strikes there again |
 | `PATROLLING GODS` | friendly and hostile gods; every other god is neutral |
 | `PATROLLING GODS FRIENDLY <god>` | marked friendly in Here |
 | `PATROLLING GODS HOSTILE <god>` | marked hostile in Here, with a warning in its header |
@@ -65,7 +68,7 @@ Every god is neutral until you sort them:
 `PATROLLING CLAN <clan>` names the clan that hears about fires and lightning and keeps the replanting log:
 
 - `PATROLLING FIRE` sends "Fire at me! <room> (<number>) at <area>" on the clan channel.
-- A lightning strike you see is reported as "Lightning strike at <area>".
+- A lightning strike you see is reported as "Lightning strike at <area>". Areas that can't catch fire can be left out: `PATROLLING LIGHTNING IGNORE` adds the area you're in (or name one), `PATROLLING LIGHTNING REPORT` takes it back off, and `PATROLLING LIGHTNING` lists them.
 - When you replant ("You reach down and dig a small hole for…"), the log gets "<date> - Replanted <plant> at <room> (<number>) in <area>".
 
 `PATROLLING CLAN OFF` stops all three.

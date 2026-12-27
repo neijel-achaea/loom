@@ -6,7 +6,7 @@ if (!client.loom.patrolling) client.loom.patrolling = {};
 // busy (#318): true while the room check's PLANTS answer is still coming
 // (until the plant list ends), so Here's loyal probe waits its turn. A check
 // with no end for 5 s no longer counts.
-client.loom.registry.patrolling = { version: "1.0.0", keyword: "PATROLLING", desc: "{{description}}", busy: function () {
+client.loom.registry.patrolling = { version: "1.1.0", keyword: "PATROLLING", desc: "{{description}}", busy: function () {
   var Pb = client.loom.patrolling;
   return !!(Pb && Pb.active && Date.now() - (Pb.activeAt || 0) < 5000);
 } };
@@ -73,6 +73,19 @@ P.look = {
     }
     return { kind: km[1].toLowerCase(), god: "", stance: "neutral" };
   }
+};
+// Areas whose lightning strikes aren't reported (Ricardo): places that can't
+// catch fire. patrolling_lightning_ignore = ["Prin", ...], as GMCP names them.
+P.lightningIgnore = [];
+try { P.lightningIgnore = JSON.parse(get_variable("patrolling_lightning_ignore") || "[]") || []; } catch (e) { P.lightningIgnore = []; }
+P.lightningIgnored = function (area) {
+  var a = String(area || "").trim().toLowerCase();
+  if (!a) return false;
+  for (var i = 0; i < P.lightningIgnore.length; i++) { if (String(P.lightningIgnore[i]).toLowerCase() === a) return true; }
+  return false;
+};
+P.saveLightning = function () {
+  set_variable("patrolling_lightning_ignore", JSON.stringify(P.lightningIgnore));
 };
 if (!get_variable("patrolling_last")) set_variable("patrolling_last", {});
 

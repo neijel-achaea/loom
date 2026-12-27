@@ -38,6 +38,27 @@ if (paSub === "" || paSub === "status") {
   var paClan = get_variable("patrolling_clan");
   if (!paClan) display_notice("[patrolling] no clan set. PATROLLING CLAN <clan>.", "orange");
   else { send_command("clan switch " + paClan); send_command("clt Fire at me! " + P.room.name + " (" + P.room.id + ") at " + P.room.area); }
+} else if (paSub === "lightning") {
+  // PATROLLING LIGHTNING [IGNORE|REPORT [area]]: areas whose strikes aren't
+  // reported; no area means the one you're in.
+  var paLw = paRest.split(/\s+/);
+  var paLs = String(paLw[0] || "").toLowerCase();
+  var paLa = paLw.slice(1).join(" ").trim() || P.room.area || "";
+  if (paRest === "") {
+    display_notice("[patrolling] lightning ignored in: " + (P.lightningIgnore.length ? P.lightningIgnore.slice().sort().join(", ") : "nowhere") + ".", C);
+  } else if ((paLs === "ignore" || paLs === "report") && !paLa) {
+    display_notice("[patrolling] no area known here yet. PATROLLING LIGHTNING " + paLs.toUpperCase() + " <area>.", "orange");
+  } else if (paLs === "ignore") {
+    if (P.lightningIgnored(paLa)) display_notice("[patrolling] lightning in " + paLa + " is already ignored.", C);
+    else { P.lightningIgnore.push(paLa); P.saveLightning(); display_notice("[patrolling] lightning in " + paLa + " won't be reported.", "lime"); }
+  } else if (paLs === "report") {
+    var paKeep = [];
+    for (var paLi = 0; paLi < P.lightningIgnore.length; paLi++) { if (String(P.lightningIgnore[paLi]).toLowerCase() !== paLa.toLowerCase()) paKeep.push(P.lightningIgnore[paLi]); else paLa = P.lightningIgnore[paLi]; }
+    if (paKeep.length === P.lightningIgnore.length) display_notice("[patrolling] lightning in " + paLa + " wasn't ignored.", C);
+    else { P.lightningIgnore = paKeep; P.saveLightning(); display_notice("[patrolling] lightning in " + paLa + " will be reported again.", "lime"); }
+  } else {
+    display_notice("[patrolling] usage: PATROLLING LIGHTNING [IGNORE|REPORT [area]]", "orange");
+  }
 } else if (paSub === "gods") {
   // PATROLLING GODS [FRIENDLY|HOSTILE|NEUTRAL <god>] (#164)
   var paGw = paRest.split(/\s+/);

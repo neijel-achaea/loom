@@ -454,6 +454,7 @@ Crystalism's and artificing's settings, merged into magi in 0.1.0 (the old names
 | `patrolling_on` | setting | 0.2 | silent PLANTS check on entering a room |  |
 | `patrolling_clan` | setting | 0.2 | clan that hears reports |  |
 | `patrolling_gods` | setting | 0.5 | god stances | `patrolling_god` |
+| `patrolling_lightning_ignore` | setting | 1.1 | areas whose lightning strikes aren't reported |  |
 | `patrolling_last` | data | 0.2 | the last report | `patrol_last` |
 | `patrolling_god` | legacy | 0.2 | one god before stances |  |
 | `patrol_last` | legacy | 0.1 | old name of patrolling_last |  |
