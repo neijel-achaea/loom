@@ -3,7 +3,7 @@
 *Harvests the plants your rift is short of as you walk, and stores them, one after another.*
 
 <!-- loom:version harvesting -->
-*This page describes harvesting 1.0.2.*
+*This page describes harvesting 1.0.3.*
 <!-- /loom:version -->
 
 ## What it is
@@ -60,4 +60,5 @@ Harvesting reads nothing from other packages. With others installed, Loom's inte
 
 - **It harvests nothing.** Check it's on (`HARVESTING`), your rift has been read (`HARVESTING STOCK`), and the plant grows in this environment.
 - **It keeps harvesting something you have plenty of.** The stock it knows may be old: `HARVESTING STOCK` reads the rift again.
+- **One plant shows another's count** (myrrh reading the same total as ginseng, say) **and keeps being harvested.** Before 1.0.3 a full rift slot could make harvesting learn the wrong rift name for a plant. 1.0.3 puts this right by itself when it loads; `HARVESTING DEBUG` shows the names it uses (`map=`).
 - **It got stuck mid-queue.** `HARVESTING RESET`.

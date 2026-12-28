@@ -7,7 +7,7 @@ if (!client.loom.harvesting) client.loom.harvesting = {};
 // while a room's harvest is under way (from the first HARVEST until the
 // queue is empty), so Here's loyal probe waits until the room is
 // harvested. 10 s without a send from harvesting no longer counts.
-client.loom.registry.harvesting = { version: "1.0.2", keyword: "HARVESTING", desc: "{{description}}", busy: function () {
+client.loom.registry.harvesting = { version: "1.0.3", keyword: "HARVESTING", desc: "{{description}}", busy: function () {
   var Hb = client.loom.harvesting;
   return !!(Hb && (Hb.quiet || Hb.current) && Date.now() - (Hb.sentAt || 0) < 10000);
 } };
@@ -51,6 +51,17 @@ H.readTable = function (name, dflt) {
 H.min = H.readTable("harvesting_min", {});
 // Plant name -> name in the rift, where they differ. Learnt from INR lines too.
 H.map = H.readTable("harvesting_map", { myrrh: "myrrh gum" });
+// A plant's rift name is the plant's own name, or begins with it ("myrrh gum").
+H.riftNameFits = function (plant, rift) {
+  var pl = String(plant || "").toLowerCase(), rn = String(rift || "").toLowerCase();
+  return rn === pl || rn.indexOf(pl + " ") === 0;
+};
+// Drop names learnt from another plant's store line (myrrh -> ginseng),
+// which made one plant read another's stock.
+for (var hvMk in H.map) {
+  if (H.map.hasOwnProperty(hvMk) && !H.riftNameFits(hvMk, H.map[hvMk])) delete H.map[hvMk];
+}
+if (!H.map.myrrh) H.map.myrrh = "myrrh gum";
 H.stock = H.readTable("harvesting_stock", {});
 
 if (!get_variable("harvesting_on")) set_variable("harvesting_on", "off");
