@@ -123,7 +123,7 @@
           "script": "@file:trigger_harvest_failure_1.js"
         }
       ],
-      "text": "^(?:What do you wish to harvest\\?|That plant has been fully harvested\\.)$",
+      "text": "^(?:What do you wish to harvest\\?|That plant has been fully harvested\\.|You have already harvested from this plant recently\\.)$",
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true
@@ -156,6 +156,22 @@
         }
       ],
       "text": "^You store ([\\d,]+) (.+), bringing the total in the rift to ([\\d,]+)\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Rift full",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_rift_full.js"
+        }
+      ],
+      "text": "^You may not store any more of that type of thing\\.$",
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true
