@@ -22,7 +22,7 @@ A room can't be extracted from again for a while, so a room extracted this sessi
 
 `TRANSMUTATION BALANCE` evens out your minerals with `TRANSMUTATE`, the fill-the-bucket way: the mineral your rift holds most of is poured into the others, lowest first, until they all stand at one level and it keeps at least that much itself. It reads your rift first (`IR MINERALS`, hidden), works the plan out and runs it. `TRANSMUTATION PREVIEW` does the same reading and shows the plan without sending anything: how much goes into each mineral, the level they end at, and the free transmutations the game last said were left in your stipend.
 
-Reactants are limited (the city stipend is 200 a month, more cost gold at the alchemists), so a run spends at most `BALANCE MAX` reactants (200 by default), filling the lowest first; the plan says when that's what held the level down. `TRANSMUTATION BALANCE MAX 1000` raises it.
+Reactants are limited (the city stipend is 200 a month, more cost gold at the alchemists), so a run spends at most `BALANCE MAX` reactants (200 by default), or the free transmutations the game said are left in your stipend when that's fewer (from the last hour), filling the lowest first; the plan says when that's what held the level down. `TRANSMUTATION BALANCE MAX 1000` raises it.
 
 Balancing works on the minerals seen in your rift. `TRANSMUTATION BALANCE SKIP antimony` leaves one out; `BALANCE USE quartz` puts one in though you hold none, or puts back one left out; `BALANCE SKIP` lists both. A mineral the game says you don't have the skill to transmutate into is left out by itself, from then on, and the run goes on: `BALANCE USE` it once you've learnt it.
 

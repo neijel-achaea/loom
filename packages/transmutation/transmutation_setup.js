@@ -268,11 +268,15 @@ TR.plan = function () {
     for (var j = 0; j < others.length; j++) { if (others[j].s < L) x += L - others[j].s; }
     return x;
   };
+  // The reactants this run may spend: BALANCE MAX, or fewer when the game
+  // said in the last hour that fewer free ones are left in the stipend.
+  var B = TR.bMax, by = "BALANCE MAX " + TR.bMax + " reactants";
+  if (TR.stipend && TR.stipend.left > 0 && TR.stipend.left < B && Date.now() - TR.stipend.at < 3600000) { B = TR.stipend.left; by = "the " + B + " free transmutations left in your stipend"; }
   // The highest level the donor and the reactants allow.
   var lo = 0, hi = D;
   while (lo < hi) {
     var mid = Math.ceil((lo + hi) / 2), x = need(mid);
-    if (mid + x <= D && x <= TR.bMax) lo = mid; else hi = mid - 1;
+    if (mid + x <= D && x <= B) lo = mid; else hi = mid - 1;
   }
   var steps = [], total = 0;
   for (i = 0; i < others.length; i++) {
@@ -280,7 +284,7 @@ TR.plan = function () {
   }
   steps.sort(TR.byMost);
   // What held the level down: the donor, or the reactants.
-  var capped = need(lo + 1) > TR.bMax && (lo + 1) + need(lo + 1) <= D;
+  var capped = need(lo + 1) > B && (lo + 1) + need(lo + 1) <= D ? by : "";
   return { from: from, have: D, level: lo, steps: steps, total: total, capped: capped, pool: pool.length, at: Date.now() };
 };
 TR.byMost = function (a, b) { return b.n - a.n; };
@@ -298,14 +302,14 @@ TR.balanceShow = function (p) {
   var parts = [];
   for (var i = 0; i < p.steps.length; i++) parts.push(p.steps[i].to + " " + p.steps[i].had + "+" + p.steps[i].n);
   TR.say("balance plan: " + p.total + " of your " + p.have + " " + p.from + " into " + p.steps.length + " minerals, bringing each to " + p.level + " (" + p.from + " keeps " + (p.have - p.total) + ")" +
-    (p.capped ? ", held to BALANCE MAX " + TR.bMax + " reactants" : "") + ".");
+    (p.capped ? ", held to " + p.capped : "") + ".");
   TR.say(parts.join(", ") + ".");
   TR.say(p.steps.length + " transmutations of 100 mana each, in a transmutation laboratory" +
     (TR.stipend ? "; " + TR.stipend.left + " free transmutations were left in your stipend after the last one" : "") + ". TRANSMUTATION BALANCE to do it.", "yellow");
 };
 TR.balanceStart = function (p) {
   TR.brun = { from: p.from, steps: p.steps, i: 0, cur: null, fails: 0, failed: [], cant: [], moved: 0, made: 0 };
-  TR.say("balancing: " + p.total + " " + p.from + " into " + p.steps.length + " minerals, each to " + p.level + (p.capped ? " (held to BALANCE MAX " + TR.bMax + ")" : "") + ". TRANSMUTATION BALANCE STOP to stop.", "lime");
+  TR.say("balancing: " + p.total + " " + p.from + " into " + p.steps.length + " minerals, each to " + p.level + (p.capped ? " (held to " + p.capped + ")" : "") + ". TRANSMUTATION BALANCE STOP to stop.", "lime");
   if (TR.bal && TR.eq && !TR.paused() && !TR.othersBusy()) TR.balanceStep();
 };
 // The game's answers to our TRANSMUTATE. "…to force out a ferrum flake,
