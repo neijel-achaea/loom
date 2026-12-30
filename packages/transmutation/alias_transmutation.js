@@ -13,36 +13,31 @@ if (trA[0] === "" || trA[0] === "status") {
   TR.wantRead = true;
   TR.decide();
   TR.say("ON: reading your rift (IR MINERALS), then extracting what's short in each mountain or underground room you enter.", "lime");
+} else if (trA[0] === "preview" || (trA[0] === "balance" && !trA[1])) {
+  // PREVIEW shows the plan; BALANCE works it out afresh and runs it.
+  if (TR.brun) TR.say("a balance run is on (TRANSMUTATION BALANCE STOP to stop it).", "orange");
+  else {
+    TR.bNext = trA[0] === "preview" ? "preview" : "run";
+    TR.reading = true;
+    TR.sentAt = Date.now();
+    send_command("ir minerals");
+  }
 } else if (trA[0] === "balance") {
-  // BALANCE [CONFIRM|STOP|MAX <n>|SKIP <mineral>|USE <mineral>]
-  var trB = trA[1] || "";
-  if (trB === "") {
-    if (TR.brun) TR.say("a balance run is on (TRANSMUTATION BALANCE STOP to stop it).", "orange");
-    else {
-      TR.bShow = true;
-      TR.reading = true;
-      TR.sentAt = Date.now();
-      send_command("ir minerals");
-    }
-  } else if (trB === "confirm") {
-    if (TR.brun) TR.say("a balance run is already on.", "orange");
-    else if (!TR.bPlan || Date.now() - TR.bPlan.at > 600000) { TR.bPlan = null; TR.say("no balance plan to confirm: TRANSMUTATION BALANCE first.", "orange"); }
-    else TR.balanceStart();
-  } else if (trB === "stop") {
+  // BALANCE STOP | MAX <n> | SKIP [<mineral>] | USE <mineral>
+  var trB = trA[1];
+  if (trB === "stop") {
     if (TR.brun) TR.balanceEnd("stopped");
-    else { TR.bPlan = null; TR.say("no balance run on.", "lime"); }
+    else { TR.bNext = ""; TR.say("no balance run on.", "lime"); }
   } else if (trB === "max" && /^\d+$/.test(trA[2] || "") && parseInt(trA[2], 10) > 0) {
     TR.bMax = parseInt(trA[2], 10);
     set_variable("transmutation_balance_max", TR.bMax);
     if (client.loom.notify) client.loom.notify("transmutation");
-    TR.bPlan = null;
     TR.say("a balance run spends at most " + TR.bMax + " reactants.", "lime");
   } else if (trB === "max") {
     TR.say("TRANSMUTATION BALANCE MAX <n>: the most reactants one run may spend (now " + TR.bMax + ").", "orange");
   } else if ((trB === "skip" || trB === "use") && trA.length == 3 && TR.known(trA[2])) {
     TR.skip[trA[2]] = trB === "skip";
     TR.save();
-    TR.bPlan = null;
     TR.say(trA[2] + (trB === "skip" ? " is left out of balancing." : " is balanced, even while your rift holds none."), "lime");
   } else if (trB === "skip" && trA.length == 2) {
     var trSk = [], trUs = [];
@@ -51,7 +46,7 @@ if (trA[0] === "" || trA[0] === "status") {
   } else if ((trB === "skip" || trB === "use") && trA.length == 3) {
     TR.say("'" + trA[2] + "' isn't a mineral (HELP MINERALS lists them).", "orange");
   } else {
-    TR.say("TRANSMUTATION BALANCE, then BALANCE CONFIRM; BALANCE STOP, BALANCE MAX <n>, BALANCE SKIP|USE <mineral>.", "orange");
+    TR.say("TRANSMUTATION PREVIEW, TRANSMUTATION BALANCE; BALANCE STOP, BALANCE MAX <n>, BALANCE SKIP|USE <mineral>.", "orange");
   }
 } else if (trA[0] === "off") {
   if (TR.brun) TR.balanceEnd("stopped");
@@ -108,8 +103,7 @@ if (trA[0] === "" || trA[0] === "status") {
   }
 } else if (trA[0] === "reset") {
   TR.brun = null;
-  TR.bPlan = null;
-  TR.bShow = false;
+  TR.bNext = "";
   TR.want = null;
   TR.current = null;
   TR.probing = null;
@@ -122,7 +116,7 @@ if (trA[0] === "" || trA[0] === "status") {
   TR.decide();
   TR.say("reset: what's out cleared, rooms extracted this session forgotten, state reloaded from saved variables.", "lime");
 } else if (trA[0] === "debug") {
-  TR.say("on=" + TR.on + " here=" + TR.here + " area=" + TR.area + " room=" + TR.room + " want=" + JSON.stringify(TR.want) + " current=" + JSON.stringify(TR.current) + " probing=" + JSON.stringify(TR.probing) + " reading=" + TR.reading + " wantRead=" + TR.wantRead + " bal=" + TR.bal + " eq=" + TR.eq + " waitingOn=" + (TR.othersBusy() || "-") + " balancing=" + (TR.brun ? TR.brun.i + "/" + TR.brun.steps.length + " from " + TR.brun.from + " cur=" + JSON.stringify(TR.brun.cur) : "-") + " bMax=" + TR.bMax + " skip=" + JSON.stringify(TR.skip) + " noneSeen=" + JSON.stringify(TR.noneSeen) + " done=" + Object.keys(TR.done).length + " rooms");
+  TR.say("on=" + TR.on + " here=" + TR.here + " area=" + TR.area + " room=" + TR.room + " want=" + JSON.stringify(TR.want) + " current=" + JSON.stringify(TR.current) + " probing=" + JSON.stringify(TR.probing) + " reading=" + TR.reading + " wantRead=" + TR.wantRead + " bal=" + TR.bal + " eq=" + TR.eq + " waitingOn=" + (TR.othersBusy() || "-") + " balancing=" + (TR.brun ? TR.brun.i + "/" + TR.brun.steps.length + " from " + TR.brun.from + " cur=" + JSON.stringify(TR.brun.cur) : "-") + " bMax=" + TR.bMax + " stipend=" + (TR.stipend ? TR.stipend.left : "?") + " skip=" + JSON.stringify(TR.skip) + " noneSeen=" + JSON.stringify(TR.noneSeen) + " done=" + Object.keys(TR.done).length + " rooms");
 } else {
   TR.say("unknown command '" + trA[0] + "'. TRANSMUTATION HELP for commands.", "orange");
 }

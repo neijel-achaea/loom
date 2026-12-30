@@ -68,11 +68,12 @@ if (TR.current === undefined) TR.current = null;
 if (TR.probing === undefined) TR.probing = null;
 if (TR.reading === undefined) TR.reading = false;
 if (TR.wantRead === undefined) TR.wantRead = false;
-// The balance plan last shown, the run under way, and a plan waiting on the
-// rift reading.
-if (TR.bPlan === undefined) TR.bPlan = null;
+// The balance run under way, and what waits on the rift reading: "preview"
+// (show the plan) or "run" (start it).
 if (TR.brun === undefined) TR.brun = null;
-if (TR.bShow === undefined) TR.bShow = false;
+if (TR.bNext === undefined) TR.bNext = "";
+// Free transmutations left in the stipend, from the game's line after one.
+if (TR.stipend === undefined) TR.stipend = null;
 TR.inRift = false;
 TR.ownRift = false;
 TR.dashes = 0;
@@ -135,7 +136,7 @@ TR.prompt = function () {
   if (!TR.probing) TR.spot = null;
   // A balance run goes on whether extraction is on or not.
   if (TR.brun) { TR.balanceStep(); return; }
-  if (TR.bShow && TR.reading && now - TR.sentAt > TR.timeoutMs) { TR.bShow = false; TR.reading = false; TR.ownRift = false; TR.say("the rift reading never came, so no balance plan.", "orange"); }
+  if (TR.bNext && TR.reading && now - TR.sentAt > TR.timeoutMs) { TR.bNext = ""; TR.reading = false; TR.ownRift = false; TR.say("the rift reading never came, so no balance plan.", "orange"); }
   if (!TR.on) return;
   // A rift reading whose listing never came stops waiting.
   if (TR.reading && now - TR.sentAt > TR.timeoutMs) { TR.reading = false; TR.ownRift = false; }
@@ -283,30 +284,62 @@ TR.plan = function () {
   return { from: from, have: D, level: lo, steps: steps, total: total, capped: capped, pool: pool.length, at: Date.now() };
 };
 TR.byMost = function (a, b) { return b.n - a.n; };
-TR.balanceShow = function () {
+// The rift has been read for PREVIEW or BALANCE.
+TR.balanceRead = function () {
+  var what = TR.bNext;
+  TR.bNext = "";
   var p = TR.plan();
-  TR.bPlan = null;
-  if (!p) { TR.say("balance needs at least two minerals not skipped (TRANSMUTATION BALANCE USE <mineral>).", "orange"); return; }
-  if (!p.steps.length) { TR.say("balance: nothing to move. " + p.from + " is the most, at " + p.have + ", and the others are as level as it allows.", "lime"); return; }
-  TR.bPlan = p;
+  if (!p) { TR.say("balancing needs at least two minerals not skipped (TRANSMUTATION BALANCE USE <mineral>).", "orange"); return; }
+  if (!p.steps.length) { TR.say("nothing to balance: " + p.from + " is the most, at " + p.have + ", and the others are as level as it allows.", "lime"); return; }
+  if (what == "preview") TR.balanceShow(p);
+  else if (what == "run") TR.balanceStart(p);
+};
+TR.balanceShow = function (p) {
   var parts = [];
   for (var i = 0; i < p.steps.length; i++) parts.push(p.steps[i].to + " " + p.steps[i].had + "+" + p.steps[i].n);
   TR.say("balance plan: " + p.total + " of your " + p.have + " " + p.from + " into " + p.steps.length + " minerals, bringing each to " + p.level + " (" + p.from + " keeps " + (p.have - p.total) + ")" +
     (p.capped ? ", held to BALANCE MAX " + TR.bMax + " reactants" : "") + ".");
   TR.say(parts.join(", ") + ".");
-  TR.say("It takes " + p.total + " reactants (one per mineral; the stipend is 200 a month), " + p.steps.length + " transmutations of 100 mana each, in your laboratory. TRANSMUTATION BALANCE CONFIRM to start it.", "yellow");
+  TR.say(p.steps.length + " transmutations of 100 mana each, in a transmutation laboratory" +
+    (TR.stipend ? "; " + TR.stipend.left + " free transmutations were left in your stipend after the last one" : "") + ". TRANSMUTATION BALANCE to do it.", "yellow");
 };
-TR.balanceStart = function () {
-  var p = TR.bPlan;
-  TR.bPlan = null;
-  TR.brun = { from: p.from, steps: p.steps, i: 0, cur: null, fails: 0, failed: [], moved: 0, made: 0 };
-  TR.say("balancing: " + p.steps.length + " transmutations from " + p.from + ". TRANSMUTATION BALANCE STOP to stop.", "lime");
+TR.balanceStart = function (p) {
+  TR.brun = { from: p.from, steps: p.steps, i: 0, cur: null, fails: 0, failed: [], cant: [], moved: 0, made: 0 };
+  TR.say("balancing: " + p.total + " " + p.from + " into " + p.steps.length + " minerals, each to " + p.level + (p.capped ? " (held to BALANCE MAX " + TR.bMax + ")" : "") + ". TRANSMUTATION BALANCE STOP to stop.", "lime");
   if (TR.bal && TR.eq && !TR.paused() && !TR.othersBusy()) TR.balanceStep();
 };
+// The game's answers to our TRANSMUTATE. "…to force out a ferrum flake,
+// which you filter and collect.": it worked.
+TR.transmuted = function () {
+  var r = TR.brun;
+  if (!r || !r.cur || r.cur.ok) return;
+  r.cur.ok = true;
+};
+// "You do not possess sufficient skill to transmutate minerals into
+// cinnabar.": that one is left out of balancing from now on (USE puts it
+// back once you've learnt it), and the run goes on.
+TR.noSkill = function (name) {
+  var m = String(name || "").toLowerCase();
+  if (TR.known(m) && TR.skip[m] !== true) { TR.skip[m] = true; TR.save(); }
+  var r = TR.brun;
+  if (!r || !r.cur || r.cur.to != m) return;
+  r.cant.push(m);
+  r.cur = null;
+  r.fails = 0;
+};
+// "You must be in a transmutation lab to transmutate.": the run stops.
+TR.noLab = function () {
+  if (TR.brun) TR.balanceEnd("stopped: you must be in a transmutation laboratory", true);
+};
+// "You have enough reactants for 199 more free transmutations remaining in
+// your stipend."
+TR.stipendLeft = function (n) {
+  TR.stipend = { left: n, at: Date.now() };
+};
 // At each prompt while a run is on: settle the TRANSMUTATE out, then send the
-// next. One that took balance worked; one that didn't within three prompts
-// failed (the game said why), and two failures in a row stop the run: no
-// laboratory, reactants or mana, most likely.
+// next. The success line, or balance taken, means it worked; neither within
+// three prompts means it failed for a reason the game gave above (no
+// reactants or mana, most likely), and two of those in a row stop the run.
 TR.balanceStep = function () {
   var r = TR.brun;
   if (!r) return;
@@ -314,7 +347,8 @@ TR.balanceStep = function () {
     var c = r.cur;
     c.prompts++;
     if (!TR.bal) c.lost = true;
-    if (c.lost && TR.bal) {
+    if (c.ok || (c.lost && TR.bal)) {
+      if (!TR.bal) return;
       r.cur = null;
       r.fails = 0;
       r.moved += c.n;
@@ -329,16 +363,21 @@ TR.balanceStep = function () {
   if (r.i >= r.steps.length) { TR.balanceEnd("done"); return; }
   if (TR.paused() || !TR.bal || !TR.eq || TR.othersBusy()) return;
   var s = r.steps[r.i++];
-  r.cur = { to: s.to, n: s.n, at: Date.now(), prompts: 0, lost: false };
+  r.cur = { to: s.to, n: s.n, at: Date.now(), prompts: 0, lost: false, ok: false };
   send_command("transmutate " + s.n + " " + r.from + " to " + s.to);
 };
-// The run ends: say what was done and re-read the rift for the real counts.
-TR.balanceEnd = function (why) {
+// The run ends: say what was done and re-read the rift for the real counts
+// (not after one that never started).
+TR.balanceEnd = function (why, warn) {
   var r = TR.brun;
   TR.brun = null;
   if (!r) return;
   TR.say("balance " + why + ": " + r.made + " transmutations, " + r.moved + " " + r.from + " transmuted" +
-    (r.failed.length ? "; failed: " + r.failed.join(", ") + " (TRANSMUTATION BALANCE SKIP <mineral> for one you can't make)" : "") + ". Re-reading your rift.", r.failed.length ? "orange" : "lime");
+    (r.cant.length ? "; not skilled enough for " + r.cant.join(", ") + ", so left out of balancing from now on (BALANCE USE <mineral> once you've learnt it)" : "") +
+    (r.failed.length ? "; failed: " + r.failed.join(", ") : "") +
+    (TR.stipend && Date.now() - TR.stipend.at < 60000 ? "; " + TR.stipend.left + " free transmutations left in your stipend" : "") +
+    (r.made ? ". Re-reading your rift." : "."), (warn || r.failed.length) ? "orange" : "lime");
+  if (!r.made) return;
   TR.reading = true;
   TR.sentAt = Date.now();
   send_command("ir minerals");

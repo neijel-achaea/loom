@@ -20,13 +20,13 @@ A room can't be extracted from again for a while, so a room extracted this sessi
 
 ### Balancing
 
-`TRANSMUTATION BALANCE` evens out your minerals with `TRANSMUTATE`, the fill-the-bucket way: the mineral your rift holds most of is poured into the others, lowest first, until they all stand at one level and it keeps at least that much itself. It reads your rift first (`IR MINERALS`, hidden) and shows the plan: how much goes into each mineral, the level they end at, and the reactants it takes. Nothing is sent until you say `TRANSMUTATION BALANCE CONFIRM` (within ten minutes).
+`TRANSMUTATION BALANCE` evens out your minerals with `TRANSMUTATE`, the fill-the-bucket way: the mineral your rift holds most of is poured into the others, lowest first, until they all stand at one level and it keeps at least that much itself. It reads your rift first (`IR MINERALS`, hidden), works the plan out and runs it. `TRANSMUTATION PREVIEW` does the same reading and shows the plan without sending anything: how much goes into each mineral, the level they end at, and the free transmutations the game last said were left in your stipend.
 
-Every mineral transmuted uses one reactant: the city stipend is 200 a month, and more cost gold at the alchemists. So a run spends at most `BALANCE MAX` reactants (200 by default), filling the lowest first; the plan says when that's what held the level down. `TRANSMUTATION BALANCE MAX 1000` raises it.
+Reactants are limited (the city stipend is 200 a month, more cost gold at the alchemists), so a run spends at most `BALANCE MAX` reactants (200 by default), filling the lowest first; the plan says when that's what held the level down. `TRANSMUTATION BALANCE MAX 1000` raises it.
 
-Balancing works on the minerals seen in your rift. `TRANSMUTATION BALANCE SKIP antimony` leaves one out (one you can't transmute to yet, or don't want); `BALANCE USE quartz` puts one in though you hold none; `BALANCE SKIP` lists both.
+Balancing works on the minerals seen in your rift. `TRANSMUTATION BALANCE SKIP antimony` leaves one out; `BALANCE USE quartz` puts one in though you hold none, or puts back one left out; `BALANCE SKIP` lists both. A mineral the game says you don't have the skill to transmutate into is left out by itself, from then on, and the run goes on: `BALANCE USE` it once you've learnt it.
 
-A run sends one `TRANSMUTATE <n> <most> TO <mineral>` per mineral filled, each when balance and equilibrium are back (2.75 seconds of balance and 100 mana each). Stand in your laboratory. One that doesn't take balance has failed (the game says why above); the run names it and goes on, and two in a row stop it, since that's usually the laboratory, reactants or mana. At the end it reads your rift again for the real counts. `TRANSMUTATION BALANCE STOP` (or `TRANSMUTATION OFF`) stops it after the transmutation out. Balancing doesn't need `TRANSMUTATION ON`, and nothing is extracted while it runs.
+A run sends one `TRANSMUTATE <n> <most> TO <mineral>` per mineral filled, each when balance and equilibrium are back (2.75 seconds of balance and 100 mana each). Stand in a transmutation laboratory: "You must be in a transmutation lab" stops the run at once. Any other transmutation that neither worked nor took balance has failed (the game says why above, often reactants or mana); the run names it and goes on, and two in a row stop it. At the end it reads your rift again for the real counts. `TRANSMUTATION BALANCE STOP` (or `TRANSMUTATION OFF`) stops it after the transmutation out. Balancing doesn't need `TRANSMUTATION ON`, and nothing is extracted while it runs.
 
 It sends nothing while Loom is paused (`LOOM PAUSE ON`), and it loads off: every session starts with `TRANSMUTATION ON`.
 
@@ -41,8 +41,9 @@ It sends nothing while Loom is paused (`LOOM PAUSE ON`), and it loads off: every
 | `TRANSMUTATION MIN <mineral> <n>` | minimum for one mineral (DEFAULT to go back to the default) |
 | `TRANSMUTATION AREAS [mineral]` | the areas known, by mineral (or where to find one) |
 | `TRANSMUTATION FORGET HERE\|<area>` | look the area's mineral up again (CONFIRM) |
-| `TRANSMUTATION BALANCE` | plan: your rift's most abundant mineral transmuted into its others, lowest first, to one level |
-| `TRANSMUTATION BALANCE CONFIRM\|STOP` | run the plan just shown, in your laboratory; or stop it |
+| `TRANSMUTATION PREVIEW` | the balance plan: your rift's most abundant mineral into its others, lowest first, to one level |
+| `TRANSMUTATION BALANCE` | work the plan out afresh and run it, in a transmutation laboratory |
+| `TRANSMUTATION BALANCE STOP` | stop a balance run |
 | `TRANSMUTATION BALANCE MAX <n>` | most reactants one run spends (default 200, the monthly stipend) |
 | `TRANSMUTATION BALANCE SKIP\|USE <mineral>` | leave a rift mineral out, or put one in you hold none of (SKIP alone lists) |
 | `TRANSMUTATION STOCK` | re-read your rift now |
@@ -65,7 +66,7 @@ It sends nothing while Loom is paused (`LOOM PAUSE ON`), and it loads off: every
 
 ## Daily use
 
-Turn it on when you go out to extract, walk the areas whose mineral you need, and turn it off when you're done. Back in your laboratory, `TRANSMUTATION BALANCE` and `BALANCE CONFIRM` even out what you brought home.
+Turn it on when you go out to extract, walk the areas whose mineral you need, and turn it off when you're done. Back in your laboratory, `TRANSMUTATION PREVIEW` shows how `TRANSMUTATION BALANCE` would even out what you brought home.
 
 ## Working with other packages
 
@@ -75,6 +76,6 @@ Transmutation reads nothing from other packages. It waits its turn while any oth
 
 - **It extracts nothing.** Check it's on (`TRANSMUTATION`), the room is a mountain or underground one, the area's mineral is known (`TRANSMUTATION AREAS`) and short. `TRANSMUTATION DEBUG` shows what it wants and, in `waitingOn`, a package it's waiting for.
 - **An area shows "no minerals" but has some.** `TRANSMUTATION FORGET HERE CONFIRM` and walk on.
-- **A balance run fails on one mineral.** You may not know how to transmute to it yet: `TRANSMUTATION BALANCE SKIP <mineral>`.
-- **A balance run stops at once.** Check you're in your laboratory with reactants and mana; the game's lines above say which.
+- **A mineral isn't balanced any more.** The game said you lacked the skill for it, so it was left out: `TRANSMUTATION BALANCE SKIP` lists it, `BALANCE USE <mineral>` puts it back.
+- **A balance run stops early.** Check you're in a transmutation laboratory with reactants and mana; the game's lines above say which.
 - **It keeps extracting something you have plenty of.** The stock it knows may be old: `TRANSMUTATION STOCK`.

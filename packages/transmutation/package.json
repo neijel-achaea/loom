@@ -219,6 +219,70 @@
       "matching": "regexp",
       "whole_words": false,
       "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Transmuted",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_transmuted.js"
+        }
+      ],
+      "text": "^You place your minerals and reactants into a large glass flask, .+ which you filter and collect\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Transmute no skill",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_no_skill.js"
+        }
+      ],
+      "text": "^You do not possess sufficient skill to transmutate minerals into (\\w+)\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Transmute no lab",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_no_lab.js"
+        }
+      ],
+      "text": "^You must be in a transmutation lab to transmutate\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
+    },
+    {
+      "type": "trigger",
+      "name": "Transmute stipend",
+      "enabled": true,
+      "actions": [
+        {
+          "type": "script",
+          "enabled": true,
+          "script": "@file:trigger_stipend.js"
+        }
+      ],
+      "text": "^You have enough reactants for ([\\d,]+) more free transmutations? remaining in your stipend\\.$",
+      "matching": "regexp",
+      "whole_words": false,
+      "case_sensitive": true
     }
   ],
   "description": "Extracts the minerals your rift is short of as you walk the mountains"
