@@ -366,8 +366,10 @@ TR.balanceStep = function () {
   r.cur = { to: s.to, n: s.n, at: Date.now(), prompts: 0, lost: false, ok: false };
   send_command("transmutate " + s.n + " " + r.from + " to " + s.to);
 };
-// The run ends: say what was done and re-read the rift for the real counts
-// (not after one that never started).
+// The run ends: say what was done, store what was made (TRANSMUTATE leaves it
+// in your inventory) and re-read the rift for the real counts; nothing after
+// a run that made nothing. Stopped mid-run, both wait in the queue for the
+// balance the last TRANSMUTATE took.
 TR.balanceEnd = function (why, warn) {
   var r = TR.brun;
   TR.brun = null;
@@ -376,11 +378,12 @@ TR.balanceEnd = function (why, warn) {
     (r.cant.length ? "; not skilled enough for " + r.cant.join(", ") + ", so left out of balancing from now on (BALANCE USE <mineral> once you've learnt it)" : "") +
     (r.failed.length ? "; failed: " + r.failed.join(", ") : "") +
     (TR.stipend && Date.now() - TR.stipend.at < 60000 ? "; " + TR.stipend.left + " free transmutations left in your stipend" : "") +
-    (r.made ? ". Re-reading your rift." : "."), (warn || r.failed.length) ? "orange" : "lime");
+    (r.made ? ". Storing it all (INR ALL) and re-reading your rift." : "."), (warn || r.failed.length) ? "orange" : "lime");
   if (!r.made) return;
   TR.reading = true;
   TR.sentAt = Date.now();
-  send_command("ir minerals");
+  if (TR.bal) { send_command("inr all"); send_command("ir minerals"); }
+  else { send_command("queue add be inr all"); send_command("queue add be ir minerals"); }
 };
 
 // The read-only look other packages see through loom (#159), the same shape
