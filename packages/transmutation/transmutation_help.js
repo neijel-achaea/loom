@@ -1,7 +1,7 @@
 // transmutation_help -- the HELP screen. Printed in a monospace block through
 // nexusclient.add_html_line when this Nexus has it, so the columns line up;
 // otherwise as plain notices.
-var hlTitle = "[transmutation] extracts the minerals your rift is short of as you walk. Commands:";
+var hlTitle = "[transmutation] extracts the minerals your rift is short of as you walk, and balances them in a laboratory. Commands:";
 // [command, what it does]; a one-element row is a note or section line.
 var hlRows = [
   ["TRANSMUTATION", "status: the area here and what is below its minimum"],
@@ -10,6 +10,11 @@ var hlRows = [
   ["TRANSMUTATION MIN <mineral> <n>", "minimum for one mineral (DEFAULT to go back to the default)"],
   ["TRANSMUTATION AREAS [mineral]", "the areas known, by mineral (or where to find one)"],
   ["TRANSMUTATION FORGET HERE|<area>", "look the area's mineral up again (CONFIRM)"],
+  ["TRANSMUTATION PREVIEW", "the balance plan: your rift's most abundant mineral into its others, lowest first, to one level"],
+  ["TRANSMUTATION BALANCE", "work the plan out afresh and run it, in a transmutation laboratory"],
+  ["TRANSMUTATION BALANCE STOP", "stop a balance run"],
+  ["TRANSMUTATION BALANCE MAX <n>", "most reactants one run spends (default 200, the monthly stipend)"],
+  ["TRANSMUTATION BALANCE SKIP|USE <mineral>", "leave a rift mineral out, or put one in you hold none of (SKIP alone lists)"],
   ["TRANSMUTATION STOCK", "re-read your rift now"],
   ["TRANSMUTATION RESET", "clear what's out and the rooms extracted this session, reload saved state"],
   ["TRANSMUTATION DEBUG", "internal state"],

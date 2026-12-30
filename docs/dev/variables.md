@@ -246,6 +246,8 @@ The API key is in the browser's localStorage (`loom_chronicle_key`), never in a 
 | `transmutation_areas` | data | 1.2 | area to its mineral ("" for none) |  |
 | `transmutation_stock` | data | 1.2 | rift stock of minerals last seen |  |
 | `transmutation_arg` | state | 1.2 | argument of AREAS, deleted at once |  |
+| `transmutation_balance_max` | setting | 1.2 | most reactants one BALANCE run spends (200) |  |
+| `transmutation_balance_skip` | setting | 1.2 | minerals left out of balancing (true) or put in (false) |  |
 
 ## remedies
 

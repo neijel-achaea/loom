@@ -4,6 +4,6 @@ if (client.loom && client.loom.transmutation && client.loom.transmutation.inRift
   TR.dashes++;
   if (TR.dashes >= 2) {
     TR.inRift = false;
-    if (TR.ownRift) { TR.ownRift = false; TR.reading = false; TR.decide(); }
+    if (TR.ownRift) { TR.ownRift = false; TR.reading = false; TR.decide(); if (TR.bNext) TR.balanceRead(); }
   }
 }
