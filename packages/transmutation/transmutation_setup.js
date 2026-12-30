@@ -13,8 +13,9 @@ var TR = client.loom.transmutation;
 // busy (#318): true only while something it sent is out (an EXTRACT with
 // its INR, a MINERALS, the rift reading), so Here's probe, harvesting and
 // gathering wait for it, and it for them, without both waiting on each other.
-client.loom.registry.transmutation = { version: "0.1.2", keyword: "TRANSMUTATION", desc: "{{description}}", busy: function () {
+client.loom.registry.transmutation = { version: "0.2.0", keyword: "TRANSMUTATION", desc: "{{description}}", busy: function () {
   var t = client.loom.transmutation;
+  if (t && t.brun) return true;
   return !!(t && t.on && (t.current || t.probing || t.reading) && Date.now() - (t.sentAt || 0) < 15000);
 } };
 
@@ -45,6 +46,14 @@ TR.stock = TR.readTable("transmutation_stock", {});
 TR.areas = TR.readTable("transmutation_areas", {});
 if (!to_number(get_variable("transmutation_default_min"))) set_variable("transmutation_default_min", 500);
 TR.defMin = to_number(get_variable("transmutation_default_min"));
+// Balancing (TRANSMUTATION BALANCE): it works on the minerals seen in your
+// rift; transmutation_balance_skip holds the exceptions, true for one left out
+// (SKIP), false for one put in though you hold none (USE). And the most
+// reactants one run may spend (each mineral transmuted takes one; the city
+// stipend is 200 a month).
+TR.skip = TR.readTable("transmutation_balance_skip", {});
+if (!to_number(get_variable("transmutation_balance_max"))) set_variable("transmutation_balance_max", 200);
+TR.bMax = to_number(get_variable("transmutation_balance_max"));
 
 // Runtime state. The switch is never remembered: transmutation loads off.
 if (TR.on === undefined) TR.on = false;
@@ -59,6 +68,11 @@ if (TR.current === undefined) TR.current = null;
 if (TR.probing === undefined) TR.probing = null;
 if (TR.reading === undefined) TR.reading = false;
 if (TR.wantRead === undefined) TR.wantRead = false;
+// The balance plan last shown, the run under way, and a plan waiting on the
+// rift reading.
+if (TR.bPlan === undefined) TR.bPlan = null;
+if (TR.brun === undefined) TR.brun = null;
+if (TR.bShow === undefined) TR.bShow = false;
 TR.inRift = false;
 TR.ownRift = false;
 TR.dashes = 0;
@@ -75,6 +89,7 @@ TR.save = function () {
   set_variable("transmutation_min", TR.min);
   set_variable("transmutation_stock", TR.stock);
   set_variable("transmutation_areas", TR.areas);
+  set_variable("transmutation_balance_skip", TR.skip);
   if (client.loom.notify) client.loom.notify("transmutation");
 };
 // Is any other package waiting for an answer to something it sent (#318)?
@@ -118,6 +133,9 @@ TR.prompt = function () {
   var now = Date.now();
   // A MINERALS you typed ends with its packet.
   if (!TR.probing) TR.spot = null;
+  // A balance run goes on whether extraction is on or not.
+  if (TR.brun) { TR.balanceStep(); return; }
+  if (TR.bShow && TR.reading && now - TR.sentAt > TR.timeoutMs) { TR.bShow = false; TR.reading = false; TR.ownRift = false; TR.say("the rift reading never came, so no balance plan.", "orange"); }
   if (!TR.on) return;
   // A rift reading whose listing never came stops waiting.
   if (TR.reading && now - TR.sentAt > TR.timeoutMs) { TR.reading = false; TR.ownRift = false; }
@@ -141,7 +159,7 @@ TR.prompt = function () {
   TR.pump();
 };
 TR.pump = function () {
-  if (!TR.on || TR.paused() || TR.current || TR.probing || TR.reading) return;
+  if (!TR.on || TR.brun || TR.paused() || TR.current || TR.probing || TR.reading) return;
   if (!TR.wantRead && !TR.want) return;
   if (!TR.bal || !TR.eq || TR.othersBusy()) return;
   TR.sentAt = Date.now();
@@ -226,6 +244,104 @@ TR.stored = function (name, total, storing) {
   TR.stock[m] = total;
   if (storing && TR.current && TR.current.m == m) TR.current = null;
   TR.save();
+};
+
+// Balancing: the most abundant mineral in the rift is transmuted into the
+// others, filling the lowest first ("fill the bucket"), until they all reach
+// one level L and the donor is left with at least L, or the run's reactants
+// (BALANCE MAX) run out. One TRANSMUTATE per mineral filled.
+TR.plan = function () {
+  var pool = [], i;
+  for (i = 0; i < TR.minerals.length; i++) {
+    var bm = TR.minerals[i];
+    if (TR.skip[bm] === true || (TR.skip[bm] !== false && TR.have(bm) === null)) continue;
+    pool.push({ m: bm, s: TR.have(bm) || 0 });
+  }
+  if (pool.length < 2) return null;
+  var d = 0;
+  for (i = 1; i < pool.length; i++) { if (pool[i].s > pool[d].s) d = i; }
+  var from = pool[d].m, D = pool[d].s, others = [];
+  for (i = 0; i < pool.length; i++) { if (i != d) others.push(pool[i]); }
+  var need = function (L) {
+    var x = 0;
+    for (var j = 0; j < others.length; j++) { if (others[j].s < L) x += L - others[j].s; }
+    return x;
+  };
+  // The highest level the donor and the reactants allow.
+  var lo = 0, hi = D;
+  while (lo < hi) {
+    var mid = Math.ceil((lo + hi) / 2), x = need(mid);
+    if (mid + x <= D && x <= TR.bMax) lo = mid; else hi = mid - 1;
+  }
+  var steps = [], total = 0;
+  for (i = 0; i < others.length; i++) {
+    if (others[i].s < lo) { steps.push({ to: others[i].m, n: lo - others[i].s, had: others[i].s }); total += lo - others[i].s; }
+  }
+  steps.sort(TR.byMost);
+  // What held the level down: the donor, or the reactants.
+  var capped = need(lo + 1) > TR.bMax && (lo + 1) + need(lo + 1) <= D;
+  return { from: from, have: D, level: lo, steps: steps, total: total, capped: capped, pool: pool.length, at: Date.now() };
+};
+TR.byMost = function (a, b) { return b.n - a.n; };
+TR.balanceShow = function () {
+  var p = TR.plan();
+  TR.bPlan = null;
+  if (!p) { TR.say("balance needs at least two minerals not skipped (TRANSMUTATION BALANCE USE <mineral>).", "orange"); return; }
+  if (!p.steps.length) { TR.say("balance: nothing to move. " + p.from + " is the most, at " + p.have + ", and the others are as level as it allows.", "lime"); return; }
+  TR.bPlan = p;
+  var parts = [];
+  for (var i = 0; i < p.steps.length; i++) parts.push(p.steps[i].to + " " + p.steps[i].had + "+" + p.steps[i].n);
+  TR.say("balance plan: " + p.total + " of your " + p.have + " " + p.from + " into " + p.steps.length + " minerals, bringing each to " + p.level + " (" + p.from + " keeps " + (p.have - p.total) + ")" +
+    (p.capped ? ", held to BALANCE MAX " + TR.bMax + " reactants" : "") + ".");
+  TR.say(parts.join(", ") + ".");
+  TR.say("It takes " + p.total + " reactants (one per mineral; the stipend is 200 a month), " + p.steps.length + " transmutations of 100 mana each, in your laboratory. TRANSMUTATION BALANCE CONFIRM to start it.", "yellow");
+};
+TR.balanceStart = function () {
+  var p = TR.bPlan;
+  TR.bPlan = null;
+  TR.brun = { from: p.from, steps: p.steps, i: 0, cur: null, fails: 0, failed: [], moved: 0, made: 0 };
+  TR.say("balancing: " + p.steps.length + " transmutations from " + p.from + ". TRANSMUTATION BALANCE STOP to stop.", "lime");
+  if (TR.bal && TR.eq && !TR.paused() && !TR.othersBusy()) TR.balanceStep();
+};
+// At each prompt while a run is on: settle the TRANSMUTATE out, then send the
+// next. One that took balance worked; one that didn't within three prompts
+// failed (the game said why), and two failures in a row stop the run: no
+// laboratory, reactants or mana, most likely.
+TR.balanceStep = function () {
+  var r = TR.brun;
+  if (!r) return;
+  if (r.cur) {
+    var c = r.cur;
+    c.prompts++;
+    if (!TR.bal) c.lost = true;
+    if (c.lost && TR.bal) {
+      r.cur = null;
+      r.fails = 0;
+      r.moved += c.n;
+      r.made++;
+    } else if ((!c.lost && c.prompts >= 3) || Date.now() - c.at > TR.timeoutMs) {
+      r.cur = null;
+      r.failed.push(c.to);
+      r.fails++;
+      if (r.fails >= 2) { TR.balanceEnd("stopped after two transmutations in a row failed (see the game's lines above)"); return; }
+    } else return;
+  }
+  if (r.i >= r.steps.length) { TR.balanceEnd("done"); return; }
+  if (TR.paused() || !TR.bal || !TR.eq || TR.othersBusy()) return;
+  var s = r.steps[r.i++];
+  r.cur = { to: s.to, n: s.n, at: Date.now(), prompts: 0, lost: false };
+  send_command("transmutate " + s.n + " " + r.from + " to " + s.to);
+};
+// The run ends: say what was done and re-read the rift for the real counts.
+TR.balanceEnd = function (why) {
+  var r = TR.brun;
+  TR.brun = null;
+  if (!r) return;
+  TR.say("balance " + why + ": " + r.made + " transmutations, " + r.moved + " " + r.from + " transmuted" +
+    (r.failed.length ? "; failed: " + r.failed.join(", ") + " (TRANSMUTATION BALANCE SKIP <mineral> for one you can't make)" : "") + ". Re-reading your rift.", r.failed.length ? "orange" : "lime");
+  TR.reading = true;
+  TR.sentAt = Date.now();
+  send_command("ir minerals");
 };
 
 // The read-only look other packages see through loom (#159), the same shape
